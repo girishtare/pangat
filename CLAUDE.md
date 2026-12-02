@@ -10,6 +10,13 @@ Read `README.md` for how to run it and what is and isn't built.
 - Tag confidence: [Certain], [Likely], [Guessing].
 - Staged, reviewable outputs. Do not build several stages in one go.
 - UK/India English spelling.
+- Never list these as pending or raise them again (owner's calls; settled): the caterer's last-change date (24 Dec), the Wedding (No food) and Reception (Veg only) settings, the guest reply defaults (veg count starts at everyone, arrival at On time), the skipped dry run, groom's side households not yet entered (owner, 21 Nov: "you can skip this") and households without a mobile (owner, 21 Nov: "I will add when I get the numbers").
+
+## Where the code lives and how to work
+
+- GitHub (github.com/girishtare/pangat, private) is the master copy. Since 2 Dec 2026 the PC's working copy is `C:\dev\pangat`, outside OneDrive (OneDrive syncing a git folder behaved oddly); the old `OneDrive\AppStudio\Pangat` copy is retired.
+- The owner also works from the Claude phone app and claude.ai/code (cloud sessions on the same repo, for ideas on the go). So: `git pull` on `main` before starting on the PC; every change goes on a branch and a PR, from any device; merges still need the owner's OK.
+- Cloud and phone sessions have no built-in browser pane (no signed-in live click-through checks) and no notes from the PC's memory, which is why the settled list above lives here. Big live test rounds are done from the PC.
 
 ## The pilot (this is the deadline)
 
@@ -163,5 +170,5 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
 
 ## Do not
 
-- Do not put node_modules-heavy experiments or secrets in this folder; it syncs through OneDrive.
-- Do not open or copy the "Keys & PW" text files in the parent AppStudio folder.
+- Do not put secrets in the repo; keys live in Vercel and Supabase.
+- Do not open or copy the password text files in `OneDrive\AppStudio` ("Keys & PW", "Pangat PWs.txt").
