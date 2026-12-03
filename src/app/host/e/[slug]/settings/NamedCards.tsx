@@ -2,7 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { makeNamedCard } from "../../../../ui/namedCard";
-import { namedCardsToMake, namedCardUploadDone, namedCardUploadStart, type NamedCardsState } from "./actions";
+import { pdfPagesAsJpeg } from "../../../../ui/pdfPages";
+import {
+  cardPagesUploadDone,
+  cardPagesUploadStart,
+  namedCardsToMake,
+  namedCardUploadDone,
+  namedCardUploadStart,
+  type NamedCardsState,
+} from "./actions";
+
+async function upload(url: string, blob: Blob): Promise<void> {
+  const put = await fetch(url, { method: "PUT", body: blob, headers: { "content-type": blob.type, "x-upsert": "true" } });
+  if (!put.ok) throw new Error(`upload ${put.status}`);
+}
 
 /**
  * Guests' cards with their name, made ahead (owner, 3 Dec: the card took 5-6 s
@@ -30,30 +43,50 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
     const s = await namedCardsToMake(slug).catch(() => null);
     if (!s || !s.ok) return setNote(s && !s.ok ? s.message : "Couldn't check the cards. Try again.");
     setState(s);
-    if (s.todo.length === 0) return;
+    if (s.todo.length === 0 && s.pagesTodo.length === 0) return;
     stop.current = false;
     setRunning(true);
     setNote(null);
     const files = new Map<string, ArrayBuffer>();
+    const source = async (path: string) => {
+      if (!files.has(path)) {
+        const res = await fetch(s.sources[path].url);
+        if (!res.ok) throw new Error(`card download ${res.status}`);
+        files.set(path, await res.arrayBuffer());
+      }
+      return files.get(path)!.slice(0);
+    };
     let failed = 0;
     let done = 0;
     try {
+      // The plain card's pages as pictures, once per card (the same for every guest).
+      for (const path of s.pagesTodo) {
+        if (stop.current) break;
+        setProgress({ done, of: s.todo.length, name: "the card's pages", failed });
+        try {
+          const pages = await pdfPagesAsJpeg(await source(path));
+          const start = await cardPagesUploadStart(slug, path, pages.length);
+          if (!start.ok) throw new Error(start.message);
+          await Promise.all(pages.map((p, i) => upload(start.urls[i], p)));
+          if (!(await cardPagesUploadDone(slug, path)).ok) throw new Error("not stored");
+        } catch (e) {
+          console.warn("card pages not made", e);
+          failed++;
+        }
+      }
       for (const t of s.todo) {
         if (stop.current) break;
         setProgress({ done, of: s.todo.length, name: t.name, failed });
         try {
           const src = s.sources[t.source];
-          if (!files.has(t.source)) {
-            const res = await fetch(src.url);
-            if (!res.ok) throw new Error(`card download ${res.status}`);
-            files.set(t.source, await res.arrayBuffer());
-          }
-          const blob = await makeNamedCard(files.get(t.source)!.slice(0), src.type, t.lines, t.layout, family, t.lang);
+          const blob = await makeNamedCard(await source(t.source), src.type, t.lines, t.layout, family, t.lang);
+          // A PDF card: its page 1 (the envelope with their name) as a picture too.
+          const parts = src.type === "application/pdf" ? [blob, ...(await pdfPagesAsJpeg(await blob.arrayBuffer(), 1))] : [blob];
           const start = await namedCardUploadStart(slug, t.householdId, t.lang, t.fingerprint);
           // "changed": edited since the list was made; it shows as still to make next time.
           if (!start.ok) throw new Error(start.message);
-          const put = await fetch(start.url, { method: "PUT", body: blob, headers: { "content-type": blob.type, "x-upsert": "true" } });
-          if (!put.ok) throw new Error(`upload ${put.status}`);
+          if (start.urls.length !== parts.length) throw new Error("unexpected upload links");
+          await Promise.all(parts.map((p, i) => upload(start.urls[i], p)));
           if (!(await namedCardUploadDone(slug, t.householdId, t.lang, t.fingerprint)).ok) throw new Error("not stored");
         } catch (e) {
           console.warn(`card for ${t.name} (${t.lang}) not made`, e);
@@ -69,13 +102,14 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
           ? `Stopped after ${done} of ${s.todo.length}. Press the button again to go on.`
           : failed
             ? `Done, but ${failed} card${failed === 1 ? "" : "s"} couldn't be made. Press the button again to retry them.`
-            : `Done: ${done} card${done === 1 ? "" : "s"} made.`,
+            : `Done: ${done} card${done === 1 ? "" : "s"} made${s.pagesTodo.length ? ", with the card's pages" : ""}.`,
       );
       await load();
     }
   };
 
   const left = state?.ok ? state.total - state.ready : 0;
+  const pagesLeft = state?.ok ? state.pagesTodo.length : 0;
   return (
     <div className="rounded-xl border border-line p-4">
       {/* Loads the card font, which the drawing waits for. */}
@@ -84,7 +118,8 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
       </span>
       <h3 className="font-bold">Guests&apos; cards with their name</h3>
       <p className="mt-1 text-[0.8125rem] text-ink-soft">
-        Made here once and stored, so a guest&apos;s card opens at once. Without it, the guest&apos;s phone makes the card itself (5-6 seconds). After you change a
+        Made here once and stored, with each page as a picture, so a guest&apos;s card opens on their reply page at once. Without it, the guest&apos;s phone makes the card
+        itself and opens it as a PDF (10-15 seconds on Android). After you change a
         household&apos;s name or place, a card or where the name goes, make the missing ones again. Keep this page open while it works.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3" aria-live="polite">
@@ -100,9 +135,9 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
             {left > 0 && !running && <> · {left} to make</>}
           </span>
         )}
-        {state?.ok && left > 0 && !running && (
+        {state?.ok && (left > 0 || pagesLeft > 0) && !running && (
           <button type="button" className="btn btn-primary" onClick={() => void run()}>
-            Make the {left} missing card{left === 1 ? "" : "s"}
+            {left > 0 ? `Make the ${left} missing card${left === 1 ? "" : "s"}` : "Make the card pages"}
           </button>
         )}
         {running && (
@@ -114,7 +149,7 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
       {progress && (
         <div className="mt-3">
           <div className="h-2 overflow-hidden rounded-full bg-sand-soft">
-            <div className="h-full bg-haldi" style={{ width: `${Math.round((progress.done / progress.of) * 100)}%` }} />
+            <div className="h-full bg-haldi" style={{ width: `${Math.round((progress.done / Math.max(1, progress.of)) * 100)}%` }} />
           </div>
           <p className="mt-1 text-[0.8125rem] text-ink-soft">
             {progress.done} of {progress.of} · {progress.name}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { normaliseMobile } from "@/lib/guestlist";
 import { getStore, isDemo } from "@/lib/store";
 import { cardFileName, cardLines, cardTypeOf, type CardLang, type NameLayout } from "@/lib/cardName";
-import { cardSignedUrl, createLookupRequest, namedCardForGuest, readyNamedCardUrl } from "@/lib/store/admin";
+import { cardSignedUrl, createLookupRequest, namedCardForGuest, readyNamedCard } from "@/lib/store/admin";
 import { isPlausibleToken } from "@/lib/token";
 import { normalise, submissionSchema } from "@/lib/validate";
 
@@ -68,8 +68,11 @@ export interface GuestCard {
   lines: string[];
   layout: NameLayout | null;
   fileName: string;
-  /** The card with their name, made ahead and stored (owner, 3 Dec); null = the phone makes it. */
-  ready: string | null;
+  /**
+   * The card with their name, made ahead and stored (owner, 3 Dec): `file` for Save and Share, `pages`
+   * as pictures shown on the reply page (null if they aren't made). Null = the phone makes the card.
+   */
+  ready: { file: string; pages: string[] | null } | null;
 }
 
 /**
@@ -83,7 +86,7 @@ export async function guestCard(token: unknown, lang: unknown): Promise<GuestCar
     const card = await namedCardForGuest(token, lang as CardLang);
     if (!card) return null;
     const type = cardTypeOf(card.path);
-    const ready = card.layout ? await readyNamedCardUrl(card.eventId, card.householdId, lang as CardLang).catch(() => null) : null;
+    const ready = card.layout ? await readyNamedCard(card.eventId, card.householdId, lang as CardLang).catch(() => null) : null;
     return {
       ready,
       url: await cardSignedUrl(card.path),

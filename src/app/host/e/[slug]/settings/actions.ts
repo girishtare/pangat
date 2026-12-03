@@ -19,9 +19,11 @@ import {
   cardSignedUrl,
   cardUploadTarget,
   namedCardJobs,
+  cardPagesStored,
+  cardPagesUploadTargets,
   namedCardsReady,
   namedCardStored,
-  namedCardUploadTarget,
+  namedCardUploadTargets,
   type CardLang,
   deleteAccountIfUnused,
   deleteEvent,
@@ -408,7 +410,15 @@ export interface NamedCardTask {
 }
 
 export type NamedCardsState =
-  | { ok: true; total: number; ready: number; todo: NamedCardTask[]; sources: Record<string, { url: string; type: string }> }
+  | {
+      ok: true;
+      total: number;
+      ready: number;
+      todo: NamedCardTask[];
+      /** PDF cards whose plain pages still need their pictures. */
+      pagesTodo: string[];
+      sources: Record<string, { url: string; type: string }>;
+    }
   | { ok: false; message: string };
 
 /** What is made and what still needs making, with links to the event's cards to make them from (owner only). */
@@ -417,16 +427,42 @@ export async function namedCardsToMake(slug: string): Promise<NamedCardsState> {
   if ("error" in who) return { ok: false, message: who.error };
   const jobs = await namedCardJobs(who.host.event.id);
   const ready = await namedCardsReady(who.host.event.id, jobs);
-  const todo = jobs.filter((j) => !ready.has(j.file));
+  const todo = jobs.filter((j) => !ready.jobs.has(j.file));
+  const pagesTodo = [...new Set(jobs.map((j) => j.source))].filter((src) => cardTypeOf(src) === "application/pdf" && !ready.pages.has(src));
   const sources: Record<string, { url: string; type: string }> = {};
-  for (const path of new Set(todo.map((j) => j.source))) sources[path] = { url: await cardSignedUrl(path), type: cardTypeOf(path) };
+  for (const path of new Set([...todo.map((j) => j.source), ...pagesTodo])) sources[path] = { url: await cardSignedUrl(path), type: cardTypeOf(path) };
   return {
     ok: true,
     total: jobs.length,
     ready: jobs.length - todo.length,
     todo: todo.map(({ householdId, lang, name, source, layout, lines, fingerprint }) => ({ householdId, lang, name, source, layout, lines, fingerprint })),
+    pagesTodo,
     sources,
   };
+}
+
+/** The event's PDF cards that guests' named cards are made from (owner only), or an error. */
+async function namedSources(slug: string): Promise<{ eventId: string; sources: string[] } | { error: string }> {
+  const who = await manager(slug);
+  if ("error" in who) return { error: who.error };
+  const jobs = await namedCardJobs(who.host.event.id);
+  return { eventId: who.host.event.id, sources: [...new Set(jobs.map((j) => j.source))] };
+}
+
+/** Upload links for the pictures of a PDF card's pages (1 to `count`). */
+export async function cardPagesUploadStart(slug: string, source: string, count: number): Promise<{ ok: true; urls: string[] } | { ok: false; message: string }> {
+  const r = await namedSources(slug);
+  if ("error" in r) return { ok: false, message: r.error };
+  if (!r.sources.includes(source) || cardTypeOf(source) !== "application/pdf") return { ok: false, message: "That card isn't in use." };
+  if (!Number.isInteger(count) || count < 1 || count > 40) return { ok: false, message: "Unexpected number of pages." };
+  return { ok: true, urls: await cardPagesUploadTargets(r.eventId, source, count) };
+}
+
+/** The page pictures are uploaded: check they arrived (pictures of cards no longer in use are deleted). */
+export async function cardPagesUploadDone(slug: string, source: string): Promise<{ ok: boolean }> {
+  const r = await namedSources(slug);
+  if ("error" in r || !r.sources.includes(source)) return { ok: false };
+  return { ok: await cardPagesStored(r.eventId, source, r.sources) };
 }
 
 /** The job for one household's card as it stands now; null if it changed since the list was made (made again next time). */
@@ -438,16 +474,16 @@ async function currentJob(slug: string, householdId: string, lang: string, finge
   return job ? { eventId: who.host.event.id, job } : { error: "changed" };
 }
 
-/** Step 1 for one made card: a one-time link to upload it to. */
+/** Step 1 for one made card: one-time links to upload it to: [named card, page 1 picture] (a picture card: just one). */
 export async function namedCardUploadStart(
   slug: string,
   householdId: string,
   lang: string,
   fingerprint: string,
-): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; urls: string[] } | { ok: false; message: string }> {
   const r = await currentJob(slug, householdId, lang, fingerprint);
   if ("error" in r) return { ok: false, message: r.error ?? "" };
-  return { ok: true, url: await namedCardUploadTarget(r.job.file) };
+  return { ok: true, urls: await namedCardUploadTargets(r.job) };
 }
 
 /** Step 2: it is uploaded; check it arrived (older versions of it are deleted). */

@@ -1149,16 +1149,20 @@ export async function namedCardForGuest(
 /* ---------- Named cards made ahead (owner, 3 Dec) ---------- */
 //
 // A guest's card with their name was made on their own phone each time they
-// opened it (5-6 s). Now the owner's browser makes every household's card once
-// (Event settings → Invitation card) and stores it at
-//   cards/<event>/named/<household>-<lang>-<fingerprint>.<pdf|jpg>
-// The fingerprint covers the card file, the name placement and the lines
-// written, so a renamed household, a moved place or a new card simply has no
-// stored card until it is made again; meanwhile the guest's phone makes it as
-// before. Never a stale name.
+// opened it. Now the owner's browser makes every household's card once
+// (Event settings → Invitation card) and stores it in cards/<event>/named/:
+//   <household>-<lang>-<fingerprint>.pdf      the named card, for Save and Share
+//   <household>-<lang>-<fingerprint>-p1.jpg   its page 1 (the envelope) as a picture
+//   page-<card hash>-<n>of<N>.jpg             every page of the plain card, once per card
+// A picture card (JPG/PNG) is stored as <household>-<lang>-<fingerprint>.jpg only.
+// The reply page shows the pictures in place (owner, 3 Dec: a PDF opened in a
+// new tab sat blank for 10-15 s on Android). The fingerprint covers the card
+// file, the name placement and the lines written, so a renamed household, a
+// moved place or a new card simply has no stored card until it is made again;
+// meanwhile the guest's phone makes it as before. Never a stale name.
 
-/** Bump to make every stored card out of date (a change to how names are drawn). */
-const NAMED_CARD_VERSION = 1;
+/** Bump to make every stored card out of date (a change to how cards are made). */
+const NAMED_CARD_VERSION = 2;
 
 export interface NamedCardJob {
   householdId: string;
@@ -1170,17 +1174,26 @@ export interface NamedCardJob {
   layout: NameLayout;
   lines: string[];
   fingerprint: string;
-  /** Where it is stored once made. */
+  /** The named card (PDF, or JPEG for a picture card). */
   file: string;
+  /** Its page 1 as a picture; for a picture card, the same as `file`. */
+  picture: string;
 }
 
 const namedFolder = (eventId: string) => `${eventId}/named`;
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+const isPdf = (path: string) => path.toLowerCase().endsWith(".pdf");
 
 function namedFingerprint(source: string, layout: NameLayout, lines: string[]): string {
   return createHash("sha256")
     .update(JSON.stringify([NAMED_CARD_VERSION, source, layout, lines]))
     .digest("hex")
     .slice(0, 16);
+}
+
+/** "page-<hash>-": the start of the names of one PDF card's page pictures. */
+function pagePrefix(source: string): string {
+  return `page-${createHash("sha256").update(JSON.stringify([NAMED_CARD_VERSION, source])).digest("hex").slice(0, 12)}-`;
 }
 
 /**
@@ -1211,7 +1224,8 @@ export async function namedCardJobs(eventId: string, householdId?: string): Prom
       if (!source || !layout) continue;
       const lines = cardLines(lang, { nameEn: h.name_en, nameMr: h.name_mr ?? null, location: h.location ?? null }, { family: layout.family, placesMr });
       const fingerprint = namedFingerprint(source, layout, lines);
-      const ext = source.toLowerCase().endsWith(".pdf") ? "pdf" : "jpg";
+      const stem = `${namedFolder(eventId)}/${h.id}-${lang}-${fingerprint}`;
+      const pdf = isPdf(source);
       jobs.push({
         householdId: h.id,
         lang,
@@ -1220,14 +1234,15 @@ export async function namedCardJobs(eventId: string, householdId?: string): Prom
         layout,
         lines,
         fingerprint,
-        file: `${namedFolder(eventId)}/${h.id}-${lang}-${fingerprint}.${ext}`,
+        file: pdf ? `${stem}.pdf` : `${stem}.jpg`,
+        picture: pdf ? `${stem}-p1.jpg` : `${stem}.jpg`,
       });
     }
   }
   return jobs;
 }
 
-/** The names of the stored named cards of an event (just the file names, not the folder). */
+/** The names of the stored files in an event's named/ folder (just the file names). */
 async function storedNamedCards(eventId: string, search?: string): Promise<string[]> {
   const names: string[] = [];
   for (let offset = 0; ; offset += 1000) {
@@ -1238,25 +1253,55 @@ async function storedNamedCards(eventId: string, search?: string): Promise<strin
   }
 }
 
-/** Which jobs already have their card stored. */
-export async function namedCardsReady(eventId: string, jobs: NamedCardJob[]): Promise<Set<string>> {
-  const stored = new Set(await storedNamedCards(eventId));
-  return new Set(jobs.filter((j) => stored.has(j.file.slice(j.file.lastIndexOf("/") + 1))).map((j) => j.file));
+/** The page pictures of one PDF card in `names`, in page order, when every page is there; else null. */
+function storedPages(names: string[], source: string): string[] | null {
+  const prefix = pagePrefix(source);
+  const pages = names.filter((n) => n.startsWith(prefix));
+  const m = pages[0]?.slice(prefix.length).match(/^\d+of(\d+)\.jpg$/);
+  if (!m) return null;
+  const count = Number(m[1]);
+  const all = Array.from({ length: count }, (_, i) => `${prefix}${i + 1}of${count}.jpg`);
+  return all.every((n) => pages.includes(n)) ? all : null;
 }
 
-/** A one-time link the owner's browser uploads one made card to. */
-export async function namedCardUploadTarget(file: string): Promise<string> {
-  const { data, error } = await admin().storage.from(CARDS).createSignedUploadUrl(file, { upsert: true });
-  if (error || !data) throw new Error(`card upload link failed: ${error?.message}`);
-  return data.signedUrl;
+/** Which jobs have their files stored, and which PDF cards have their page pictures. */
+export async function namedCardsReady(eventId: string, jobs: NamedCardJob[]): Promise<{ jobs: Set<string>; pages: Set<string> }> {
+  const names = await storedNamedCards(eventId);
+  const stored = new Set(names);
+  return {
+    jobs: new Set(jobs.filter((j) => stored.has(baseName(j.file)) && stored.has(baseName(j.picture))).map((j) => j.file)),
+    pages: new Set([...new Set(jobs.map((j) => j.source))].filter((src) => isPdf(src) && storedPages(names, src))),
+  };
 }
 
-/** After an upload: true when the file is there; then the household's older cards in that language are deleted. */
+/** One-time links the owner's browser uploads made files to. */
+async function uploadTargets(paths: string[]): Promise<string[]> {
+  return Promise.all(
+    paths.map(async (p) => {
+      const { data, error } = await admin().storage.from(CARDS).createSignedUploadUrl(p, { upsert: true });
+      if (error || !data) throw new Error(`card upload link failed: ${error?.message}`);
+      return data.signedUrl;
+    }),
+  );
+}
+
+/** Upload links for one job: [named card, page 1 picture] (a picture card: just the one). */
+export async function namedCardUploadTargets(job: NamedCardJob): Promise<string[]> {
+  return uploadTargets(job.file === job.picture ? [job.file] : [job.file, job.picture]);
+}
+
+/** Upload links for the page pictures of a PDF card with `count` pages. */
+export async function cardPagesUploadTargets(eventId: string, source: string, count: number): Promise<string[]> {
+  const prefix = pagePrefix(source);
+  return uploadTargets(Array.from({ length: count }, (_, i) => `${namedFolder(eventId)}/${prefix}${i + 1}of${count}.jpg`));
+}
+
+/** After an upload: true when the job's files are there; then the household's older ones in that language are deleted. */
 export async function namedCardStored(eventId: string, job: NamedCardJob): Promise<boolean> {
-  const name = job.file.slice(job.file.lastIndexOf("/") + 1);
   const mine = await storedNamedCards(eventId, `${job.householdId}-${job.lang}-`);
-  if (!mine.includes(name)) return false;
-  const old = mine.filter((n) => n !== name && n.startsWith(`${job.householdId}-${job.lang}-`));
+  if (!mine.includes(baseName(job.file)) || !mine.includes(baseName(job.picture))) return false;
+  const keep = `${job.householdId}-${job.lang}-${job.fingerprint}`;
+  const old = mine.filter((n) => n.startsWith(`${job.householdId}-${job.lang}-`) && !n.startsWith(keep));
   if (old.length) {
     const { error } = await admin().storage.from(CARDS).remove(old.map((n) => `${namedFolder(eventId)}/${n}`));
     if (error) console.error("old named cards not deleted", error.message);
@@ -1264,16 +1309,41 @@ export async function namedCardStored(eventId: string, job: NamedCardJob): Promi
   return true;
 }
 
-/** A guest's stored card in this language, when it is up to date: a link that works for an hour; else null. */
-export async function readyNamedCardUrl(eventId: string, householdId: string, lang: CardLang): Promise<string | null> {
-  const job = (await namedCardJobs(eventId, householdId)).find((j) => j.lang === lang);
-  if (!job) return null;
-  const name = job.file.slice(job.file.lastIndexOf("/") + 1);
-  if (!(await storedNamedCards(eventId, `${householdId}-${lang}-`)).includes(name)) return null;
-  return cardSignedUrl(job.file);
+/** After the page pictures are uploaded: true when all are there; page pictures of cards no longer in use are deleted. */
+export async function cardPagesStored(eventId: string, source: string, sources: string[]): Promise<boolean> {
+  const pages = await storedNamedCards(eventId, "page-");
+  if (!storedPages(pages, source)) return false;
+  const current = sources.map(pagePrefix);
+  const old = pages.filter((n) => n.startsWith("page-") && !current.some((c) => n.startsWith(c)));
+  if (old.length) {
+    const { error } = await admin().storage.from(CARDS).remove(old.map((n) => `${namedFolder(eventId)}/${n}`));
+    if (error) console.error("old page pictures not deleted", error.message);
+  }
+  return true;
 }
 
-/** Deletes stored named cards: one household's (deleted household), or the whole event's. */
+/**
+ * A guest's stored card in this language, when it is up to date: links that
+ * work for an hour to the named card (`file`) and to its pages as pictures
+ * (`pages`; null when the pictures aren't all there). Null when not made.
+ */
+export async function readyNamedCard(eventId: string, householdId: string, lang: CardLang): Promise<{ file: string; pages: string[] | null } | null> {
+  const job = (await namedCardJobs(eventId, householdId)).find((j) => j.lang === lang);
+  if (!job) return null;
+  const pdf = isPdf(job.source);
+  const [mine, shared] = await Promise.all([storedNamedCards(eventId, `${householdId}-${lang}-`), pdf ? storedNamedCards(eventId, "page-") : []]);
+  if (!mine.includes(baseName(job.file)) || !mine.includes(baseName(job.picture))) return null;
+  const rest = pdf ? storedPages(shared, job.source) : [];
+  // Page 1 is the household's own (their name); the rest are the plain card's.
+  const pagePaths = rest ? [job.picture, ...rest.slice(1).map((n) => `${namedFolder(eventId)}/${n}`)] : null;
+  const paths = [job.file, ...(pagePaths && pdf ? pagePaths : [])];
+  const { data, error } = await admin().storage.from(CARDS).createSignedUrls(paths, 3600);
+  if (error || !data || data.some((d) => !d.signedUrl)) throw new Error(`card links failed: ${error?.message}`);
+  const urls = data.map((d) => d.signedUrl as string);
+  return { file: urls[0], pages: !pagePaths ? null : pdf ? urls.slice(1) : [urls[0]] };
+}
+
+/** Deletes stored named cards: one household's (deleted household), or the whole event's (page pictures too). */
 export async function deleteNamedCards(eventId: string, householdId?: string): Promise<void> {
   const names = await storedNamedCards(eventId, householdId ? `${householdId}-` : undefined);
   const files = names.filter((n) => !householdId || n.startsWith(`${householdId}-`)).map((n) => `${namedFolder(eventId)}/${n}`);
