@@ -31,7 +31,8 @@ export async function pdfPagesAsJpeg(pdf: ArrayBuffer | Uint8Array, pages?: numb
   const { getDocument } = await pdfjs();
   // PDF.js takes over the bytes it is given; give it a copy.
   const data = pdf instanceof Uint8Array ? pdf.slice() : new Uint8Array(pdf.slice(0));
-  const doc = await getDocument({ data }).promise;
+  const task = getDocument({ data });
+  const doc = await task.promise;
   try {
     const out: Blob[] = [];
     const count = Math.min(doc.numPages, pages ?? doc.numPages);
@@ -51,7 +52,8 @@ export async function pdfPagesAsJpeg(pdf: ArrayBuffer | Uint8Array, pages?: numb
     }
     return out;
   } finally {
-    await doc.destroy();
+    // PDF.js 6 frees a document through its loading task.
+    await task.destroy();
   }
 }
 
