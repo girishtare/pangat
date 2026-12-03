@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { normaliseMobile } from "@/lib/guestlist";
 import { getStore, isDemo } from "@/lib/store";
 import { cardFileName, cardLines, cardTypeOf, type CardLang, type NameLayout } from "@/lib/cardName";
-import { cardSignedUrl, createLookupRequest, namedCardForGuest } from "@/lib/store/admin";
+import { cardSignedUrl, createLookupRequest, namedCardForGuest, readyNamedCardUrl } from "@/lib/store/admin";
 import { isPlausibleToken } from "@/lib/token";
 import { normalise, submissionSchema } from "@/lib/validate";
 
@@ -68,6 +68,8 @@ export interface GuestCard {
   lines: string[];
   layout: NameLayout | null;
   fileName: string;
+  /** The card with their name, made ahead and stored (owner, 3 Dec); null = the phone makes it. */
+  ready: string | null;
 }
 
 /**
@@ -81,7 +83,9 @@ export async function guestCard(token: unknown, lang: unknown): Promise<GuestCar
     const card = await namedCardForGuest(token, lang as CardLang);
     if (!card) return null;
     const type = cardTypeOf(card.path);
+    const ready = card.layout ? await readyNamedCardUrl(card.eventId, card.householdId, lang as CardLang).catch(() => null) : null;
     return {
+      ready,
       url: await cardSignedUrl(card.path),
       type,
       lines: card.layout ? cardLines(lang as CardLang, card, { family: card.layout.family, placesMr: card.placesMr }) : [],
