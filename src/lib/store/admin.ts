@@ -1,10 +1,11 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "../supabase/config";
 import type { MessageKind } from "../outreach";
 import type { FunctionNumbers } from "../pilot";
 import type { Side } from "../types";
-import { readLayouts, readPlaces, type CardKey, type NameLayout } from "../cardName";
+import { cardLines, readLayouts, readPlaces, type CardKey, type NameLayout } from "../cardName";
 import { coOwnerInviteCard } from "../emailDesign";
 import { onlyChangedReplies } from "./changed";
 import { mailConfigured, sendCardMail } from "../mail";
@@ -604,6 +605,8 @@ export async function updateHousehold(
 export async function deleteHousehold(eventId: string, householdId: string): Promise<void> {
   const { error } = await admin().from("households").delete().eq("id", householdId).eq("event_id", eventId);
   if (error) throw new Error(`delete household failed: ${error.message}`);
+  // Its cards made ahead go too (no foreign key on Storage).
+  await deleteNamedCards(eventId, householdId).catch((e) => console.error("named cards not deleted", e));
 }
 
 /** Replies recorded by a host (phone call, in person): what changed is saved with source on_behalf, signed with the host's id. */
@@ -1028,6 +1031,8 @@ export async function deleteEvent(eventId: string): Promise<void> {
     .select("card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path")
     .eq("id", eventId)
     .maybeSingle();
+  // Guests' cards made ahead (named/), while the event is still there to list them.
+  await deleteNamedCards(eventId).catch((e) => console.error("named cards not deleted", e));
   // Bills too (expenses, migration 0029): note them before the rows cascade away.
   const { data: bills } = await admin().from("expenses").select("bill_path").eq("event_id", eventId).not("bill_path", "is", null);
   const { error } = await admin().from("events").delete().eq("id", eventId);
@@ -1108,10 +1113,19 @@ export async function setCardNameLayout(eventId: string, key: CardKey, layout: N
 export async function namedCardForGuest(
   token: string,
   lang: CardLang,
-): Promise<{ path: string; layout: NameLayout | null; nameEn: string; nameMr: string | null; location: string | null; placesMr: Record<string, string> } | null> {
+): Promise<{
+  path: string;
+  layout: NameLayout | null;
+  nameEn: string;
+  nameMr: string | null;
+  location: string | null;
+  placesMr: Record<string, string>;
+  eventId: string;
+  householdId: string;
+} | null> {
   const { data, error } = await admin()
     .from("households")
-    .select("side, name_en, name_mr, location, events(card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr)")
+    .select("id, event_id, side, name_en, name_mr, location, events(card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr)")
     .eq("token", token)
     .maybeSingle();
   if (error) throw new Error(`card lookup failed: ${error.message}`);
@@ -1120,7 +1134,153 @@ export async function namedCardForGuest(
   const path = row?.events?.[`card_${row.side}_${lang}_path`] ?? null;
   if (!path) return null;
   const layout = readLayouts(row.events.card_name_layout)[`${row.side as Side}-${lang}` as CardKey] ?? null;
-  return { path, layout, nameEn: row.name_en, nameMr: row.name_mr ?? null, location: row.location ?? null, placesMr: readPlaces(row.events.place_names_mr) };
+  return {
+    path,
+    layout,
+    nameEn: row.name_en,
+    nameMr: row.name_mr ?? null,
+    location: row.location ?? null,
+    placesMr: readPlaces(row.events.place_names_mr),
+    eventId: row.event_id,
+    householdId: row.id,
+  };
+}
+
+/* ---------- Named cards made ahead (owner, 3 Dec) ---------- */
+//
+// A guest's card with their name was made on their own phone each time they
+// opened it (5-6 s). Now the owner's browser makes every household's card once
+// (Event settings → Invitation card) and stores it at
+//   cards/<event>/named/<household>-<lang>-<fingerprint>.<pdf|jpg>
+// The fingerprint covers the card file, the name placement and the lines
+// written, so a renamed household, a moved place or a new card simply has no
+// stored card until it is made again; meanwhile the guest's phone makes it as
+// before. Never a stale name.
+
+/** Bump to make every stored card out of date (a change to how names are drawn). */
+const NAMED_CARD_VERSION = 1;
+
+export interface NamedCardJob {
+  householdId: string;
+  lang: CardLang;
+  /** The household's name in English, to show progress. */
+  name: string;
+  /** The event's card this is made from. */
+  source: string;
+  layout: NameLayout;
+  lines: string[];
+  fingerprint: string;
+  /** Where it is stored once made. */
+  file: string;
+}
+
+const namedFolder = (eventId: string) => `${eventId}/named`;
+
+function namedFingerprint(source: string, layout: NameLayout, lines: string[]): string {
+  return createHash("sha256")
+    .update(JSON.stringify([NAMED_CARD_VERSION, source, layout, lines]))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/**
+ * Every card the guests of this event can open with their name on it: one per
+ * household and language (its slip language; Both = Marathi and English) where
+ * the side's card is uploaded and the name placement saved. `householdId`
+ * narrows it to one household.
+ */
+export async function namedCardJobs(eventId: string, householdId?: string): Promise<NamedCardJob[]> {
+  const { data: ev, error: evError } = await admin()
+    .from("events")
+    .select("card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr")
+    .eq("id", eventId)
+    .single();
+  if (evError) throw new Error(`card lookup failed: ${evError.message}`);
+  let q = admin().from("households").select("id, side, slip_lang, name_en, name_mr, location").eq("event_id", eventId).order("name_en").range(0, 4999);
+  if (householdId) q = q.eq("id", householdId);
+  const { data: rows, error } = await q;
+  if (error) throw new Error(`household lookup failed: ${error.message}`);
+  const layouts = readLayouts(ev.card_name_layout);
+  const placesMr = readPlaces(ev.place_names_mr);
+  const jobs: NamedCardJob[] = [];
+  for (const h of rows ?? []) {
+    for (const lang of ["mr", "en"] as const) {
+      if (h.slip_lang !== "both" && h.slip_lang !== lang) continue;
+      const source = (ev as unknown as Record<string, string | null>)[`card_${h.side}_${lang}_path`];
+      const layout = layouts[`${h.side as Side}-${lang}` as CardKey];
+      if (!source || !layout) continue;
+      const lines = cardLines(lang, { nameEn: h.name_en, nameMr: h.name_mr ?? null, location: h.location ?? null }, { family: layout.family, placesMr });
+      const fingerprint = namedFingerprint(source, layout, lines);
+      const ext = source.toLowerCase().endsWith(".pdf") ? "pdf" : "jpg";
+      jobs.push({
+        householdId: h.id,
+        lang,
+        name: h.name_en,
+        source,
+        layout,
+        lines,
+        fingerprint,
+        file: `${namedFolder(eventId)}/${h.id}-${lang}-${fingerprint}.${ext}`,
+      });
+    }
+  }
+  return jobs;
+}
+
+/** The names of the stored named cards of an event (just the file names, not the folder). */
+async function storedNamedCards(eventId: string, search?: string): Promise<string[]> {
+  const names: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await admin().storage.from(CARDS).list(namedFolder(eventId), { limit: 1000, offset, search });
+    if (error) throw new Error(`stored cards lookup failed: ${error.message}`);
+    names.push(...(data ?? []).map((f) => f.name));
+    if (!data || data.length < 1000) return names;
+  }
+}
+
+/** Which jobs already have their card stored. */
+export async function namedCardsReady(eventId: string, jobs: NamedCardJob[]): Promise<Set<string>> {
+  const stored = new Set(await storedNamedCards(eventId));
+  return new Set(jobs.filter((j) => stored.has(j.file.slice(j.file.lastIndexOf("/") + 1))).map((j) => j.file));
+}
+
+/** A one-time link the owner's browser uploads one made card to. */
+export async function namedCardUploadTarget(file: string): Promise<string> {
+  const { data, error } = await admin().storage.from(CARDS).createSignedUploadUrl(file, { upsert: true });
+  if (error || !data) throw new Error(`card upload link failed: ${error?.message}`);
+  return data.signedUrl;
+}
+
+/** After an upload: true when the file is there; then the household's older cards in that language are deleted. */
+export async function namedCardStored(eventId: string, job: NamedCardJob): Promise<boolean> {
+  const name = job.file.slice(job.file.lastIndexOf("/") + 1);
+  const mine = await storedNamedCards(eventId, `${job.householdId}-${job.lang}-`);
+  if (!mine.includes(name)) return false;
+  const old = mine.filter((n) => n !== name && n.startsWith(`${job.householdId}-${job.lang}-`));
+  if (old.length) {
+    const { error } = await admin().storage.from(CARDS).remove(old.map((n) => `${namedFolder(eventId)}/${n}`));
+    if (error) console.error("old named cards not deleted", error.message);
+  }
+  return true;
+}
+
+/** A guest's stored card in this language, when it is up to date: a link that works for an hour; else null. */
+export async function readyNamedCardUrl(eventId: string, householdId: string, lang: CardLang): Promise<string | null> {
+  const job = (await namedCardJobs(eventId, householdId)).find((j) => j.lang === lang);
+  if (!job) return null;
+  const name = job.file.slice(job.file.lastIndexOf("/") + 1);
+  if (!(await storedNamedCards(eventId, `${householdId}-${lang}-`)).includes(name)) return null;
+  return cardSignedUrl(job.file);
+}
+
+/** Deletes stored named cards: one household's (deleted household), or the whole event's. */
+export async function deleteNamedCards(eventId: string, householdId?: string): Promise<void> {
+  const names = await storedNamedCards(eventId, householdId ? `${householdId}-` : undefined);
+  const files = names.filter((n) => !householdId || n.startsWith(`${householdId}-`)).map((n) => `${namedFolder(eventId)}/${n}`);
+  for (let i = 0; i < files.length; i += 500) {
+    const { error } = await admin().storage.from(CARDS).remove(files.slice(i, i + 500));
+    if (error) console.error("named cards not deleted", error.message);
+  }
 }
 
 /**

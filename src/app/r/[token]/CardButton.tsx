@@ -19,6 +19,19 @@ function tapStillCounts(): boolean {
   return ua ? ua.isActive : true;
 }
 
+/** The card ready to open, save and (where the phone can) share. */
+function asMade(blob: Blob, fileName: string, fallbackType: string): Made {
+  const typed = blob.type ? blob : new Blob([blob], { type: fallbackType });
+  const file = new File([typed], fileName, { type: typed.type });
+  let shareable = false;
+  try {
+    shareable = !!navigator.canShare?.({ files: [file] });
+  } catch {
+    // No sharing here: Open and Save still work.
+  }
+  return { href: URL.createObjectURL(typed), fileName, file: shareable ? file : null, plain: false };
+}
+
 /** Opens the card in a new tab; false when the browser blocked it (the tap was too long ago). */
 function openInTab(href: string): boolean {
   try {
@@ -65,6 +78,11 @@ export default function CardButton({
     job.current ??= (async (): Promise<Made | null> => {
       const card = await guestCard(token, cardLang);
       if (!card) return null;
+      // Made ahead with their name (owner, 3 Dec): just fetch it. If that fails, make it here as before.
+      if (card.ready) {
+        const r = await fetch(card.ready).catch(() => null);
+        if (r?.ok) return asMade(await r.blob(), card.fileName, card.type);
+      }
       const res = await fetch(card.url);
       if (!res.ok) return { href: card.url, fileName: card.fileName, file: null, plain: true };
       const raw = await res.arrayBuffer();
@@ -79,14 +97,7 @@ export default function CardButton({
           console.warn("named card failed; using the plain card", e);
         }
       }
-      const file = new File([blob], card.fileName, { type: blob.type });
-      let shareable = false;
-      try {
-        shareable = !!navigator.canShare?.({ files: [file] });
-      } catch {
-        // No sharing here: Open and Save still work.
-      }
-      return { href: URL.createObjectURL(blob), fileName: card.fileName, file: shareable ? file : null, plain: false };
+      return asMade(blob, card.fileName, card.type);
     })().catch((e) => {
       console.error("card failed", e);
       return null;

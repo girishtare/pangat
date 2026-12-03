@@ -7,7 +7,7 @@ import { istInputToIso, isValidDate } from "@/lib/events";
 import { normaliseMobile } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
-import { parseLayout } from "@/lib/cardName";
+import { cardTypeOf, parseLayout, type NameLayout } from "@/lib/cardName";
 import { whatsappLink } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
 import type { Side } from "@/lib/types";
@@ -16,7 +16,12 @@ import {
   addCoOwner,
   CARD_MAX_BYTES, CARD_TYPES,
   cardExists,
+  cardSignedUrl,
   cardUploadTarget,
+  namedCardJobs,
+  namedCardsReady,
+  namedCardStored,
+  namedCardUploadTarget,
   type CardLang,
   deleteAccountIfUnused,
   deleteEvent,
@@ -388,6 +393,68 @@ export async function cardRemove(slug: string, side: string, lang: string): Prom
   if (!l || !sd) return { ok: false, message: "Choose a side, and English or Marathi." };
   await setCard(who.host.event.id, sd, l, null);
   return done("Card removed.");
+}
+
+/* ---------- Guests' named cards, made ahead (owner, 3 Dec) ---------- */
+
+export interface NamedCardTask {
+  householdId: string;
+  lang: CardLang;
+  name: string;
+  source: string;
+  layout: NameLayout;
+  lines: string[];
+  fingerprint: string;
+}
+
+export type NamedCardsState =
+  | { ok: true; total: number; ready: number; todo: NamedCardTask[]; sources: Record<string, { url: string; type: string }> }
+  | { ok: false; message: string };
+
+/** What is made and what still needs making, with links to the event's cards to make them from (owner only). */
+export async function namedCardsToMake(slug: string): Promise<NamedCardsState> {
+  const who = await manager(slug);
+  if ("error" in who) return { ok: false, message: who.error };
+  const jobs = await namedCardJobs(who.host.event.id);
+  const ready = await namedCardsReady(who.host.event.id, jobs);
+  const todo = jobs.filter((j) => !ready.has(j.file));
+  const sources: Record<string, { url: string; type: string }> = {};
+  for (const path of new Set(todo.map((j) => j.source))) sources[path] = { url: await cardSignedUrl(path), type: cardTypeOf(path) };
+  return {
+    ok: true,
+    total: jobs.length,
+    ready: jobs.length - todo.length,
+    todo: todo.map(({ householdId, lang, name, source, layout, lines, fingerprint }) => ({ householdId, lang, name, source, layout, lines, fingerprint })),
+    sources,
+  };
+}
+
+/** The job for one household's card as it stands now; null if it changed since the list was made (made again next time). */
+async function currentJob(slug: string, householdId: string, lang: string, fingerprint: string) {
+  const who = await manager(slug);
+  if ("error" in who) return { error: who.error };
+  if (typeof householdId !== "string" || !/^[0-9a-f-]{36}$/i.test(householdId)) return { error: "Unknown household." };
+  const job = (await namedCardJobs(who.host.event.id, householdId)).find((j) => j.lang === lang && j.fingerprint === fingerprint);
+  return job ? { eventId: who.host.event.id, job } : { error: "changed" };
+}
+
+/** Step 1 for one made card: a one-time link to upload it to. */
+export async function namedCardUploadStart(
+  slug: string,
+  householdId: string,
+  lang: string,
+  fingerprint: string,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const r = await currentJob(slug, householdId, lang, fingerprint);
+  if ("error" in r) return { ok: false, message: r.error ?? "" };
+  return { ok: true, url: await namedCardUploadTarget(r.job.file) };
+}
+
+/** Step 2: it is uploaded; check it arrived (older versions of it are deleted). */
+export async function namedCardUploadDone(slug: string, householdId: string, lang: string, fingerprint: string): Promise<{ ok: boolean }> {
+  const r = await currentJob(slug, householdId, lang, fingerprint);
+  if ("error" in r) return { ok: false };
+  return { ok: await namedCardStored(r.eventId, r.job) };
 }
 
 /* ---------- Name on the invitation card ---------- */

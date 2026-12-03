@@ -12,6 +12,7 @@ import DeleteEvent from "./DeleteEvent";
 import CardUpload from "./CardUpload";
 import CardNamePlacer from "./CardNamePlacer";
 import PlacesMarathi from "./PlacesMarathi";
+import NamedCards from "./NamedCards";
 import { cardTypeOf } from "@/lib/cardName";
 import { cardFont } from "../../../../cardFont";
 import { CalendarDays, Pencil, SlidersHorizontal, Users } from "lucide-react";
@@ -207,6 +208,9 @@ export default async function EventSettings({
               </div>
             ))}
             {places.length > 0 && <PlacesMarathi slug={slug} places={places} saved={host.event.placeNamesMr} />}
+            {host.canManage && Object.keys(host.event.cardNameLayout).length > 0 && (
+              <NamedCards slug={slug} family={`${cardFont.style.fontFamily}, serif`} fontClass={cardFont.className} />
+            )}
           </div>
         </Section>
       )}
