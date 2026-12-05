@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, FolderDown } from "lucide-react";
 import { makeZip, uniqueNames } from "@/lib/zip";
+import { chooseFolder, folderSupported, saveInFolder } from "../../../../ui/saveFolder";
 import { namedCardsForZip } from "./actions";
 
 type Side = "all" | "bride" | "groom";
@@ -19,9 +20,14 @@ export default function CardsZip({ slug }: { slug: string }) {
   const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const stop = useRef(false);
+  const [canFolder, setCanFolder] = useState(false);
+  useEffect(() => setCanFolder(folderSupported()), []);
 
-  const run = async () => {
+  const run = async (toFolder: boolean) => {
     setNote(null);
+    // Straight from the tap: the folder picker opens only then (owner, 5 Dec: save where I choose).
+    const dir = toFolder ? await chooseFolder() : null;
+    if (toFolder && !dir) return;
     const list = await namedCardsForZip(slug).catch(() => null);
     if (!list || !list.ok) return setNote(list && !list.ok ? list.message : "Couldn't list the cards. Try again.");
     const cards = list.cards.filter((c) => (side === "all" || c.side === side) && (lang === "all" || c.lang === lang));
@@ -38,7 +44,11 @@ export default function CardsZip({ slug }: { slug: string }) {
           try {
             const res = await fetch(c.url);
             if (!res.ok) throw new Error(String(res.status));
-            files[i + k] = { name: names[i + k], data: new Uint8Array(await res.arrayBuffer()) };
+            if (dir) {
+              // Into the folder as it arrives: nothing held in memory.
+              await saveInFolder(dir, names[i + k], await res.blob());
+              files[i + k] = { name: names[i + k], data: new Uint8Array(0) };
+            } else files[i + k] = { name: names[i + k], data: new Uint8Array(await res.arrayBuffer()) };
           } catch (e) {
             console.warn(`card for ${c.name} not downloaded`, e);
             failed++;
@@ -51,6 +61,9 @@ export default function CardsZip({ slug }: { slug: string }) {
     if (stop.current) return setNote("Stopped. Nothing was saved.");
     const got = files.filter(Boolean);
     if (!got.length) return setNote("No card could be downloaded. Check your connection and try again.");
+    if (dir) {
+      return setNote(`Saved ${got.length} card${got.length === 1 ? "" : "s"} in “${dir.name}”.${failed ? ` ${failed} couldn't be downloaded; run it again for those (saved ones are replaced, not doubled).` : ""}`);
+    }
     const zip = makeZip(got);
     const what = [side === "all" ? "" : side === "bride" ? "Bride's side" : "Groom's side", lang === "all" ? "" : lang === "mr" ? "Marathi" : "English"]
       .filter(Boolean)
@@ -69,10 +82,11 @@ export default function CardsZip({ slug }: { slug: string }) {
 
   return (
     <div className="mt-4 border-t border-line pt-4">
-      <h4 className="font-bold">Download all as one ZIP</h4>
+      <h4 className="font-bold">Download all</h4>
       <p className="mt-1 text-[0.8125rem] text-ink-soft">
         Every card that is made, one PDF per household and language, named like &ldquo;Invitation card - Aarti Tare (Marathi).pdf&rdquo;. Cards still to
-        make are left out.
+        make are left out. &ldquo;Save all in a folder&rdquo; asks for the folder and puts the PDFs straight in it (Chrome or Edge on a computer); the ZIP
+        goes to Downloads.
       </p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="text-sm">
@@ -96,10 +110,18 @@ export default function CardsZip({ slug }: { slug: string }) {
             Stop
           </button>
         ) : (
-          <button type="button" className="btn btn-secondary" onClick={() => void run()}>
-            <Download className="h-5 w-5" aria-hidden="true" />
-            Download ZIP
-          </button>
+          <>
+            {canFolder && (
+              <button type="button" className="btn btn-primary" onClick={() => void run(true)}>
+                <FolderDown className="h-5 w-5" aria-hidden="true" />
+                Save all in a folder
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary" onClick={() => void run(false)}>
+              <Download className="h-5 w-5" aria-hidden="true" />
+              Download ZIP
+            </button>
+          </>
         )}
       </div>
       {progress && (
