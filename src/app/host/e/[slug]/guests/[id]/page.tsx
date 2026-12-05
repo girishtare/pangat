@@ -9,6 +9,7 @@ import { shortDay, shortStamp } from "@/lib/when";
 import { Alert, Section } from "../../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../../HostChrome";
 import { CopyLink, DeleteHousehold, DetailsForm, ReplyForm, SaveAndBack } from "./HouseholdForms";
+import CardDownload from "../CardDownload";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <CopyLink path={hh.linkCode ? `/i/${hh.linkCode}` : `/r/${hh.token}`} />
+          {Object.keys(host.event.cardNameLayout).length > 0 && <CardDownload slug={slug} id={hh.id} name={hh.nameEn} />}
           <Link href={`/host/e/${slug}/slips?tab=print&ids=${hh.id}`} className="btn btn-secondary">
             <Printer className="h-5 w-5" aria-hidden="true" />
             Print this slip

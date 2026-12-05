@@ -5,7 +5,7 @@ import { supabaseConfig } from "../supabase/config";
 import type { MessageKind } from "../outreach";
 import type { FunctionNumbers } from "../pilot";
 import type { Side } from "../types";
-import { cardLines, readLayouts, readPlaces, type CardKey, type NameLayout } from "../cardName";
+import { cardFileName, cardLines, readLayouts, readPlaces, type CardKey, type NameLayout } from "../cardName";
 import { coOwnerInviteCard } from "../emailDesign";
 import { onlyChangedReplies } from "./changed";
 import { mailConfigured, sendCardMail } from "../mail";
@@ -1166,6 +1166,7 @@ const NAMED_CARD_VERSION = 2;
 
 export interface NamedCardJob {
   householdId: string;
+  side: Side;
   lang: CardLang;
   /** The household's name in English, to show progress. */
   name: string;
@@ -1228,6 +1229,7 @@ export async function namedCardJobs(eventId: string, householdId?: string): Prom
       const pdf = isPdf(source);
       jobs.push({
         householdId: h.id,
+        side: h.side as Side,
         lang,
         name: h.name_en,
         source,
@@ -1341,6 +1343,49 @@ export async function readyNamedCard(eventId: string, householdId: string, lang:
   if (error || !data || data.some((d) => !d.signedUrl)) throw new Error(`card links failed: ${error?.message}`);
   const urls = data.map((d) => d.signedUrl as string);
   return { file: urls[0], pages: !pagePaths ? null : pdf ? urls.slice(1) : [urls[0]] };
+}
+
+/** "Invitation card - Aarti Tare (Marathi).pdf": the name a downloaded named card is saved under. */
+export function namedCardFileName(job: NamedCardJob): string {
+  const ext = baseName(job.file).split(".").pop() ?? "pdf";
+  return cardFileName(`${job.name} (${job.lang === "mr" ? "Marathi" : "English"})`, ext);
+}
+
+/**
+ * The stored named cards that are up to date, with links that work for an hour
+ * (owner, 5 Dec: download each guest's patrika). `householdId` narrows it to one
+ * household; `download` makes the link save the file under its name instead of
+ * opening it. Cards not made yet (or out of date) are left out.
+ */
+export async function namedCardDownloads(
+  eventId: string,
+  opts: { householdId?: string; download?: boolean } = {},
+): Promise<{ householdId: string; name: string; side: Side; lang: CardLang; fileName: string; url: string }[]> {
+  const jobs = await namedCardJobs(eventId, opts.householdId);
+  if (!jobs.length) return [];
+  const stored = new Set(await storedNamedCards(eventId, opts.householdId ? `${opts.householdId}-` : undefined));
+  const ready = jobs.filter((j) => stored.has(baseName(j.file)));
+  const out: { householdId: string; name: string; side: Side; lang: CardLang; fileName: string; url: string }[] = [];
+  if (opts.download) {
+    // One link each: the saved name differs per file.
+    for (const j of ready) {
+      const fileName = namedCardFileName(j);
+      const { data, error } = await admin().storage.from(CARDS).createSignedUrl(j.file, 3600, { download: fileName });
+      if (error || !data) throw new Error(`card link failed: ${error?.message}`);
+      out.push({ householdId: j.householdId, name: j.name, side: j.side, lang: j.lang, fileName, url: data.signedUrl });
+    }
+    return out;
+  }
+  for (let i = 0; i < ready.length; i += 200) {
+    const part = ready.slice(i, i + 200);
+    const { data, error } = await admin().storage.from(CARDS).createSignedUrls(part.map((j) => j.file), 3600);
+    if (error || !data) throw new Error(`card links failed: ${error?.message}`);
+    part.forEach((j, k) => {
+      const url = data[k]?.signedUrl;
+      if (url) out.push({ householdId: j.householdId, name: j.name, side: j.side, lang: j.lang, fileName: namedCardFileName(j), url });
+    });
+  }
+  return out;
 }
 
 /** Deletes stored named cards: one household's (deleted household), or the whole event's (page pictures too). */
