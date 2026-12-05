@@ -1424,12 +1424,14 @@ export async function setPlaceNamesMr(eventId: string, places: Record<string, st
 }
 
 /** A short link's household (/i/<code>, migration 0032): its token and language, or null. */
-export async function householdByLinkCode(code: string): Promise<{ token: string; slipLang: "both" | "en" | "mr" } | null> {
-  const { data, error } = await admin().from("households").select("token, slip_lang").eq("link_code", code).maybeSingle();
+export async function householdByLinkCode(
+  code: string,
+): Promise<{ id: string; eventId: string; token: string; slipLang: "both" | "en" | "mr" } | null> {
+  const { data, error } = await admin().from("households").select("id, event_id, token, slip_lang").eq("link_code", code).maybeSingle();
   if (error) throw new Error(`short link lookup failed: ${error.message}`);
   if (!data) return null;
   const lang = data.slip_lang === "en" || data.slip_lang === "mr" ? data.slip_lang : "both";
-  return { token: data.token as string, slipLang: lang };
+  return { id: data.id as string, eventId: data.event_id as string, token: data.token as string, slipLang: lang };
 }
 
 /** A guest's card, by their household's token: their own side's card in that language, if the event has it. */

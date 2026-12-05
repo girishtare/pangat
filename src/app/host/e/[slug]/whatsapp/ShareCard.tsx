@@ -71,6 +71,15 @@ export function ShareCardButton({
       }
       const files: File[] = [];
       for (const c of res.cards) {
+        // Made ahead on Event settings (owner, 5 Dec): just fetch it.
+        if (c.ready) {
+          const got = await fetch(c.ready.url).catch(() => null);
+          if (got?.ok) {
+            const blob = await got.blob();
+            files.push(new File([blob], c.ready.fileName, { type: blob.type || "application/pdf" }));
+            continue;
+          }
+        }
         const r = await fetch(c.url);
         if (!r.ok) throw new Error(`card download answered ${r.status}`);
         const raw = await r.arrayBuffer();

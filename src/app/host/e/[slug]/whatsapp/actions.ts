@@ -5,7 +5,7 @@ import { hostGate } from "@/lib/host";
 import { DEFAULT_TEXT, type MessageKind } from "@/lib/outreach";
 import { readCount } from "@/lib/pilot";
 import { cardLines, cardTypeOf, type CardLang, type NameLayout } from "@/lib/cardName";
-import { addEffort, cardSignedUrl, loadHousehold, namedCardForGuest, recordNudge, saveMessageText, setInviteModes, setInviteSent } from "@/lib/store/admin";
+import { addEffort, cardSignedUrl, loadHousehold, namedCardDownloads, namedCardForGuest, recordNudge, saveMessageText, setInviteModes, setInviteSent } from "@/lib/store/admin";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -38,7 +38,11 @@ export interface CardToShare {
   lines: string[];
   /** For the file name: "Invitation card - <name>.pdf". */
   name: string;
+  /** The card with their name, made ahead (owner, 5 Dec): a link for an hour; null = make it on this phone. */
+  ready: { url: string; fileName: string } | null;
 }
+
+const readyCard = (m: { url: string; fileName: string } | undefined) => (m ? { url: m.url, fileName: m.fileName } : null);
 
 /**
  * The household's invitation card(s) for Share card (owner, 19 Nov): their side's card in their language
@@ -51,6 +55,7 @@ export async function cardsToShare(slug: string, householdId: string): Promise<{
   if (!hh || (gate.host.side && gate.host.side !== hh.side)) return { ok: false, message: "That household isn't on your list." };
   const langs: CardLang[] = hh.slipLang === "both" ? ["mr", "en"] : [hh.slipLang];
   const cards: CardToShare[] = [];
+  const made = await namedCardDownloads(gate.host.event.id, { householdId }).catch(() => []);
   for (const lang of langs) {
     const c = await namedCardForGuest(hh.token, lang);
     if (!c) continue;
@@ -61,6 +66,7 @@ export async function cardsToShare(slug: string, householdId: string): Promise<{
       layout: c.layout,
       lines: c.layout ? cardLines(lang, c, { family: c.layout.family, placesMr: c.placesMr }) : [],
       name: langs.length > 1 ? `${c.nameEn} (${lang === "mr" ? "Marathi" : "English"})` : c.nameEn,
+      ready: readyCard(made.find((m) => m.lang === lang)),
     });
   }
   if (!cards.length) {
