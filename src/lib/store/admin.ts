@@ -1390,13 +1390,18 @@ export async function namedCardDownloads(
 }
 
 /** Deletes stored named cards: one household's (deleted household), or the whole event's (page pictures too). */
-export async function deleteNamedCards(eventId: string, householdId?: string): Promise<void> {
+export async function deleteNamedCards(eventId: string, householdId?: string): Promise<number> {
   const names = await storedNamedCards(eventId, householdId ? `${householdId}-` : undefined);
   const files = names.filter((n) => !householdId || n.startsWith(`${householdId}-`)).map((n) => `${namedFolder(eventId)}/${n}`);
+  let failed = 0;
   for (let i = 0; i < files.length; i += 500) {
     const { error } = await admin().storage.from(CARDS).remove(files.slice(i, i + 500));
-    if (error) console.error("named cards not deleted", error.message);
+    if (error) {
+      console.error("named cards not deleted", error.message);
+      failed += files.slice(i, i + 500).length;
+    }
   }
+  return failed;
 }
 
 /**

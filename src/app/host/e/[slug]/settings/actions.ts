@@ -27,6 +27,7 @@ import {
   namedCardUploadTargets,
   type CardLang,
   deleteAccountIfUnused,
+  deleteNamedCards,
   deleteEvent,
   deleteFunction,
   functionUsage,
@@ -440,6 +441,21 @@ export async function namedCardsToMake(slug: string): Promise<NamedCardsState> {
     pagesTodo,
     sources,
   };
+}
+
+/**
+ * Deletes every stored named card and page picture of the event (owner, 5 Dec:
+ * "delete those available. I will make cards again"). The uploaded cards and
+ * where the name goes stay; until the cards are made again, guests' phones make
+ * their own.
+ */
+export async function namedCardsDeleteAll(slug: string): Promise<{ ok: boolean; message: string }> {
+  const who = await manager(slug);
+  if ("error" in who) return { ok: false, message: who.error };
+  const failed = await deleteNamedCards(who.host.event.id);
+  return failed
+    ? { ok: false, message: `${failed} file${failed === 1 ? "" : "s"} couldn't be deleted. Try again.` }
+    : { ok: true, message: "All made cards deleted. Press Make to make them again." };
 }
 
 /** The event's PDF cards that guests' named cards are made from (owner only), or an error. */
