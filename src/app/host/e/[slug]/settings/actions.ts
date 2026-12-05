@@ -18,6 +18,7 @@ import {
   cardExists,
   cardSignedUrl,
   cardUploadTarget,
+  namedCardDownloads,
   namedCardJobs,
   cardPagesStored,
   cardPagesUploadTargets,
@@ -491,6 +492,18 @@ export async function namedCardUploadDone(slug: string, householdId: string, lan
   const r = await currentJob(slug, householdId, lang, fingerprint);
   if ("error" in r) return { ok: false };
   return { ok: await namedCardStored(r.eventId, r.job) };
+}
+
+export type ZipList =
+  | { ok: true; cards: { name: string; side: "bride" | "groom"; lang: "mr" | "en"; fileName: string; url: string }[] }
+  | { ok: false; message: string };
+
+/** Every guest's patrika that is made and up to date, with links for an hour, for one ZIP (owner only; owner, 5 Dec). */
+export async function namedCardsForZip(slug: string): Promise<ZipList> {
+  const who = await manager(slug);
+  if ("error" in who) return { ok: false, message: who.error };
+  const cards = await namedCardDownloads(who.host.event.id);
+  return { ok: true, cards: cards.map(({ name, side, lang, fileName, url }) => ({ name, side, lang, fileName, url })) };
 }
 
 /* ---------- Name on the invitation card ---------- */

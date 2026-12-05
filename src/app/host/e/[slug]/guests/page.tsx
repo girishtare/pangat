@@ -19,6 +19,7 @@ import ImportForm from "./ImportForm";
 import InviteSent from "./InviteSent";
 import { allSent } from "@/lib/invites";
 import PrintRequest from "./PrintRequest";
+import CardDownload from "./CardDownload";
 import { FunctionIcon } from "../../../../ui/FunctionIcon";
 import PopupButton from "../../../../ui/PopupButton";
 import LookupQueue, { type LookupItem } from "./LookupQueue";
@@ -98,6 +99,8 @@ export default async function GuestList({
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const pageNo = Math.min(pages, Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1));
   const pageRows = shown.slice((pageNo - 1) * PER_PAGE, pageNo * PER_PAGE);
+  // Each household's patrika can be downloaded once the owner has made the named cards (owner, 5 Dec).
+  const namedCards = Object.keys(host.event.cardNameLayout).length > 0;
   const pageHref = (p: number) => {
     const qs = new URLSearchParams();
     if (q) qs.set("q", q);
@@ -339,9 +342,12 @@ export default async function GuestList({
                   {pageRows.map((g) => (
                     <tr key={g.id}>
                       <td className="max-w-[18rem]">
-                        <Link href={link(g.id)} target="_blank" className="wrap-names font-bold text-kumkum underline underline-offset-2 hover:text-kumkum-dark">
-                          {g.nameEn}
-                        </Link>
+                        <span className="inline-flex items-start gap-1">
+                          <Link href={link(g.id)} target="_blank" className="wrap-names font-bold text-kumkum underline underline-offset-2 hover:text-kumkum-dark">
+                            {g.nameEn}
+                          </Link>
+                          {namedCards && <CardDownload slug={slug} id={g.id} name={g.nameEn} compact />}
+                        </span>
                         {g.nameMr ? (
                           <div lang="mr" className="wrap-names text-sm text-ink-soft">
                             {g.nameMr}

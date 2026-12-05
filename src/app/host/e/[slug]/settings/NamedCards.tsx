@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { makeNamedCard } from "../../../../ui/namedCard";
 import { pdfPagesAsJpeg } from "../../../../ui/pdfPages";
+import CardsZip from "./CardsZip";
 import {
   cardPagesUploadDone,
   cardPagesUploadStart,
@@ -108,6 +109,24 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
     }
   };
 
+  // While making: keep the screen on and warn before leaving (the 3 Dec run stopped after 28 cards when the laptop slept).
+  useEffect(() => {
+    if (!running) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+    const awake = () => void nav.wakeLock?.request("screen").then((l) => (lock = l)).catch(() => undefined);
+    awake();
+    const back = () => document.visibilityState === "visible" && awake();
+    const leave = (e: BeforeUnloadEvent) => e.preventDefault();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("beforeunload", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("beforeunload", leave);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [running]);
+
   const left = state?.ok ? state.total - state.ready : 0;
   const pagesLeft = state?.ok ? state.pagesTodo.length : 0;
   return (
@@ -158,6 +177,7 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
         </div>
       )}
       {note && <p className="mt-2 text-[0.8125rem]">{note}</p>}
+      {state?.ok && state.ready > 0 && <CardsZip slug={slug} />}
     </div>
   );
 }
