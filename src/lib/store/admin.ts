@@ -1198,9 +1198,9 @@ function pagePrefix(source: string): string {
 }
 
 /**
- * Every card the guests of this event can open with their name on it: one per
- * household and language (its slip language; Both = Marathi and English) where
- * the side's card is uploaded and the name placement saved. `householdId`
+ * Every card with a guest's name on it: one per household and language
+ * (Marathi and English for every household, owner 5 Dec) where the side's card
+ * is uploaded and the name placement saved. `householdId`
  * narrows it to one household.
  */
 export async function namedCardJobs(eventId: string, householdId?: string): Promise<NamedCardJob[]> {
@@ -1210,7 +1210,7 @@ export async function namedCardJobs(eventId: string, householdId?: string): Prom
     .eq("id", eventId)
     .single();
   if (evError) throw new Error(`card lookup failed: ${evError.message}`);
-  let q = admin().from("households").select("id, side, slip_lang, name_en, name_mr, location").eq("event_id", eventId).order("name_en").range(0, 4999);
+  let q = admin().from("households").select("id, side, name_en, name_mr, location").eq("event_id", eventId).order("name_en").range(0, 4999);
   if (householdId) q = q.eq("id", householdId);
   const { data: rows, error } = await q;
   if (error) throw new Error(`household lookup failed: ${error.message}`);
@@ -1218,8 +1218,9 @@ export async function namedCardJobs(eventId: string, householdId?: string): Prom
   const placesMr = readPlaces(ev.place_names_mr);
   const jobs: NamedCardJob[] = [];
   for (const h of rows ?? []) {
+    // Both languages for every household (owner, 5 Dec), whatever its slip language: the guest's
+    // reply page still offers only theirs, but the hosts can download and send either.
     for (const lang of ["mr", "en"] as const) {
-      if (h.slip_lang !== "both" && h.slip_lang !== lang) continue;
       const source = (ev as unknown as Record<string, string | null>)[`card_${h.side}_${lang}_path`];
       const layout = layouts[`${h.side as Side}-${lang}` as CardKey];
       if (!source || !layout) continue;
