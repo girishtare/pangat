@@ -7,6 +7,7 @@ import CardsZip from "./CardsZip";
 import {
   cardPagesUploadDone,
   cardPagesUploadStart,
+  namedCardsDeleteAll,
   namedCardsToMake,
   namedCardUploadDone,
   namedCardUploadStart,
@@ -127,6 +128,18 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
     };
   }, [running]);
 
+  const [deleting, setDeleting] = useState(false);
+  const deleteAll = async () => {
+    if (!state?.ok) return;
+    if (!confirm(`Delete all ${state.ready} made cards? Guests' phones make their own card until you make them again (about 7 seconds a card here).`)) return;
+    setDeleting(true);
+    setNote(null);
+    const r = await namedCardsDeleteAll(slug).catch(() => ({ ok: false, message: "Couldn't delete. Try again." }));
+    setNote(r.message);
+    await load();
+    setDeleting(false);
+  };
+
   const left = state?.ok ? state.total - state.ready : 0;
   const pagesLeft = state?.ok ? state.pagesTodo.length : 0;
   return (
@@ -157,6 +170,11 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
         {state?.ok && (left > 0 || pagesLeft > 0) && !running && (
           <button type="button" className="btn btn-primary" onClick={() => void run()}>
             {left > 0 ? `Make the ${left} missing card${left === 1 ? "" : "s"}` : "Make the card pages"}
+          </button>
+        )}
+        {state?.ok && state.ready > 0 && !running && (
+          <button type="button" className="btn btn-secondary" disabled={deleting} onClick={() => void deleteAll()}>
+            {deleting ? "Deleting…" : "Delete all made cards"}
           </button>
         )}
         {running && (
