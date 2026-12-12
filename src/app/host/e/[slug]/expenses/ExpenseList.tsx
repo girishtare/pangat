@@ -10,6 +10,7 @@ import {
   formatRupees,
   paidBy,
   paidOf,
+  pricingLines,
   SIDE_NAME,
   splitLabel,
   STATUS_LABEL,
@@ -276,7 +277,14 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                   </td>
                   <td className="text-left!">{nameOf(e)}</td>
                   <td>{CATEGORY_LABEL[e.category]}</td>
-                  <td className="whitespace-nowrap font-semibold">{formatRupees(e.amount)}</td>
+                  <td className="whitespace-nowrap">
+                    <span className="font-semibold">{formatRupees(e.amount)}</span>
+                    {pricingLines(e.pricing).map((line) => (
+                      <div key={line} className="text-[0.8125rem] text-ink-soft">
+                        {line}
+                      </div>
+                    ))}
+                  </td>
                   <td className="min-w-[10rem]">
                     <Bar bridePct={(e.brideShare / e.amount) * 100} className="mx-auto h-2 w-36 max-w-full" />
                     <div className="mt-1 whitespace-nowrap text-[0.8125rem]">{splitLabel(e)}</div>
@@ -368,6 +376,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                   </>
                 )}
               </p>
+              {e.pricing && <p className="text-sm text-ink-soft">{pricingLines(e.pricing).join(" · ")}</p>}
               <Bar bridePct={(e.brideShare / e.amount) * 100} className="mt-3 h-2" />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>

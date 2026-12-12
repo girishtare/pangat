@@ -118,6 +118,110 @@ export function parsePct(raw: unknown): number | null {
   return bp <= 10_000 ? bp : null;
 }
 
+/* ---------- Discount and GST ---------- */
+
+// One discount and one GST rate per expense (owner, 12 Dec). The discount comes
+// off first; GST is then either added on top or already in the price. An
+// expense's `amount` is always the result (what is to be paid), so payments,
+// the split, settle up and due soon need nothing else.
+
+/** The rates offered in the pop-up, in per cent; any other rate can be typed. */
+export const GST_RATES = ["3", "5", "18", "40"] as const;
+
+export type Discount = { kind: "amount"; paise: number } | { kind: "pct"; bp: number };
+
+export interface Pricing {
+  price: number; // paise, as on the bill, before the discount
+  discount: Discount | null;
+  gstBp: number | null; // 1800 = 18%
+  gstIncluded: boolean; // true: the price already has the GST in it
+}
+
+export interface Breakdown {
+  price: number;
+  discount: number;
+  gst: number;
+  /** What is to be paid. */
+  total: number;
+}
+
+/** round(a × b ÷ c) as a whole number of rupees, in paise. */
+const wholeRupees = (a: number, b: number, c: number) => mulDivRound(a, b, c * 100) * 100;
+
+/**
+ * Discount and GST worked out from a percentage are rounded half up to the whole
+ * rupee (as GST is on a bill), so a total never picks up odd paise.
+ */
+export function breakdown(p: Pricing): Breakdown {
+  const d = p.discount;
+  const discount = !d ? 0 : d.kind === "amount" ? d.paise : Math.min(p.price, wholeRupees(p.price, d.bp, 10_000));
+  const after = p.price - discount;
+  const rate = p.gstBp ?? 0;
+  const gst = rate === 0 ? 0 : wholeRupees(after, rate, p.gstIncluded ? 10_000 + rate : 10_000);
+  return { price: p.price, discount, gst, total: p.gstIncluded ? after : after + gst };
+}
+
+/** The pop-up's boxes, as typed. */
+export interface PricingText {
+  price: string;
+  discount: string;
+  discountKind: string; // "amount" | "pct"
+  gst: string; // "" (none), one of GST_RATES, or "other"
+  gstOther: string;
+  gstMode: string; // "extra" | "included"
+}
+
+export type PricingResult =
+  | { ok: true; pricing: Pricing | null; breakdown: Breakdown }
+  | { ok: false; field: "price" | "discount" | "gst"; message: string };
+
+/** Reads the boxes (the browser and the server both use this). No discount and no GST = `pricing` null. */
+export function readPricing(t: PricingText): PricingResult {
+  const no = (field: "price" | "discount" | "gst", message: string): PricingResult => ({ ok: false, field, message });
+  const price = parseRupees(t.price);
+  if (!price.ok || price.paise === null || price.paise <= 0) return no("price", "Enter the amount in rupees, for example 1,20,000.");
+  if (price.paise > MAX_PAISE) return no("price", "That amount is too large.");
+
+  let discount: Discount | null = null;
+  if (t.discount.trim() !== "") {
+    if (t.discountKind === "pct") {
+      const bp = parsePct(t.discount);
+      if (bp === null) return no("discount", "Enter the discount as a percentage from 0 to 100 (up to two decimals).");
+      if (bp > 0) discount = { kind: "pct", bp };
+    } else {
+      const d = parseRupees(t.discount);
+      if (!d.ok) return no("discount", "Enter the discount in rupees, for example 5,000.");
+      if (d.paise) {
+        if (d.paise > price.paise) return no("discount", "The discount is more than the amount.");
+        discount = { kind: "amount", paise: d.paise };
+      }
+    }
+  }
+
+  let gstBp: number | null = null;
+  if (t.gst !== "") {
+    const bp = parsePct(t.gst === "other" ? t.gstOther : t.gst);
+    if (bp === null) return no("gst", "Enter the GST rate as a percentage from 0 to 100 (up to two decimals).");
+    if (bp > 0) gstBp = bp;
+  }
+
+  const pricing: Pricing = { price: price.paise, discount, gstBp, gstIncluded: gstBp !== null && t.gstMode === "included" };
+  const b = breakdown(pricing);
+  if (b.total <= 0) return no("discount", "Nothing is left to pay after the discount.");
+  if (b.total > MAX_PAISE) return no("price", "That amount is too large.");
+  return { ok: true, pricing: discount || gstBp !== null ? pricing : null, breakdown: b };
+}
+
+/** How the total was reached, one line each; none when there is no discount or GST. */
+export function pricingLines(p: Pricing | null): string[] {
+  if (!p) return [];
+  const b = breakdown(p);
+  const lines = [`Price ${formatRupees(b.price)}`];
+  if (p.discount) lines.push(`Discount ${p.discount.kind === "pct" ? `${pctText(p.discount.bp)}% ` : ""}−${formatRupees(b.discount)}`);
+  if (p.gstBp !== null) lines.push(p.gstIncluded ? `Incl. GST ${pctText(p.gstBp)}% ${formatRupees(b.gst)}` : `GST ${pctText(p.gstBp)}% +${formatRupees(b.gst)}`);
+  return lines;
+}
+
 /* ---------- Split ---------- */
 
 export type SplitInput =
@@ -168,7 +272,10 @@ export interface Expense {
   vendorPhone: string | null;
   functionId: string | null;
   category: Category;
+  /** What is to be paid: after the discount, with GST. */
   amount: number;
+  /** How `amount` was reached; null = no discount or GST. */
+  pricing: Pricing | null;
   split: Split;
   brideShare: number;
   groomShare: number;

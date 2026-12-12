@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  breakdown,
   brideShareOfPaid,
   checkAmountCoversPayments,
   checkPayment,
@@ -9,6 +10,8 @@ import {
   parsePct,
   parseRupees,
   pctText,
+  pricingLines,
+  readPricing,
   rupeesInput,
   splitLabel,
   splitShares,
@@ -16,6 +19,7 @@ import {
   summarise,
   type Expense,
   type Payment,
+  type PricingText,
   type Settlement,
 } from "@/lib/expenses";
 
@@ -32,6 +36,7 @@ function exp(e: Partial<Expense> & { title: string; amount: number; brideShare: 
     vendorPhone: null,
     functionId: null,
     category: "other",
+    pricing: null,
     split: "shared_amount",
     bridePctBp: null,
     dueDate: null,
@@ -187,5 +192,57 @@ describe("due soon", () => {
       exp({ title: "no date", amount: R(10), brideShare: R(10), groomShare: 0 }),
     ];
     expect(dueSoon(list, "2026-12-10").map((e) => e.title)).toEqual(["overdue", "soon"]);
+  });
+});
+
+describe("discount and GST", () => {
+  const boxes = (t: Partial<PricingText>): PricingText => ({ price: "1,00,000", discount: "", discountKind: "amount", gst: "", gstOther: "", gstMode: "extra", ...t });
+  const read = (t: Partial<PricingText>) => {
+    const r = readPricing(boxes(t));
+    if (!r.ok) throw new Error(r.message);
+    return r;
+  };
+
+  it("leaves an expense with neither as it was", () => {
+    expect(read({})).toEqual({ ok: true, pricing: null, breakdown: { price: R(100000), discount: 0, gst: 0, total: R(100000) } });
+    expect(read({ discount: "0", gst: "other", gstOther: "0", gstMode: "included" }).pricing).toBeNull();
+  });
+  it("takes the discount off first, then adds GST", () => {
+    expect(read({ discount: "5,000", gst: "18" }).breakdown).toEqual({ price: R(100000), discount: R(5000), gst: R(17100), total: R(112100) });
+    expect(read({ discount: "10", discountKind: "pct", gst: "5" }).breakdown).toEqual({ price: R(100000), discount: R(10000), gst: R(4500), total: R(94500) });
+  });
+  it("leaves the total alone when GST is in the price, and shows the GST part", () => {
+    expect(read({ price: "1,18,000", gst: "18", gstMode: "included" }).breakdown).toEqual({ price: R(118000), discount: 0, gst: R(18000), total: R(118000) });
+    expect(read({ discount: "5,000", gst: "18", gstMode: "included" }).breakdown).toEqual({ price: R(100000), discount: R(5000), gst: R(14492), total: R(95000) });
+  });
+  it("rounds a percentage discount and GST to the whole rupee", () => {
+    expect(read({ price: "12,345", gst: "5" }).breakdown).toEqual({ price: R(12345), discount: 0, gst: R(617), total: R(12962) });
+    expect(read({ price: "999", discount: "33.33", discountKind: "pct" }).breakdown.discount).toBe(R(333));
+  });
+  it("takes a typed rate", () => {
+    expect(read({ gst: "other", gstOther: "12" }).pricing).toEqual({ price: R(100000), discount: null, gstBp: 1200, gstIncluded: false });
+  });
+  it("refuses what can't be paid or read", () => {
+    const fails = (t: Partial<PricingText>) => {
+      const r = readPricing(boxes(t));
+      return r.ok ? null : r.field;
+    };
+    expect(fails({ price: "" })).toBe("price");
+    expect(fails({ discount: "2,00,000" })).toBe("discount");
+    expect(fails({ discount: "100", discountKind: "pct" })).toBe("discount");
+    expect(fails({ discount: "101", discountKind: "pct" })).toBe("discount");
+    expect(fails({ gst: "other", gstOther: "" })).toBe("gst");
+  });
+  it("says how the total was reached", () => {
+    expect(pricingLines(null)).toEqual([]);
+    expect(pricingLines({ price: R(100000), discount: { kind: "pct", bp: 1000 }, gstBp: 1800, gstIncluded: false })).toEqual(["Price ₹1,00,000", "Discount 10% −₹10,000", "GST 18% +₹16,200"]);
+    expect(pricingLines({ price: R(118000), discount: null, gstBp: 1800, gstIncluded: true })).toEqual(["Price ₹1,18,000", "Incl. GST 18% ₹18,000"]);
+  });
+  it("splits and settles the total, not the price", () => {
+    const pricing = { price: R(100000), discount: { kind: "amount" as const, paise: R(5000) }, gstBp: 1800, gstIncluded: false };
+    const total = breakdown(pricing).total;
+    const e = exp({ title: "Catering", amount: total, pricing, split: "shared_pct", bridePctBp: 5000, brideShare: R(56050), groomShare: R(56050), payments: [pay(112100, "bride")] });
+    expect(statusOf(e)).toBe("paid");
+    expect(summarise([e]).owes).toEqual({ from: "groom", to: "bride", amount: R(56050) });
   });
 });

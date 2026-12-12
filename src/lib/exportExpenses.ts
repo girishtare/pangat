@@ -1,10 +1,12 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import {
+  breakdown,
   CATEGORY_LABEL,
   dueOf,
   METHOD_LABEL,
   paidOf,
+  pctText,
   SIDE_NAME,
   splitLabel,
   STATUS_LABEL,
@@ -55,7 +57,12 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     { header: "Vendor's phone", key: "phone", width: 16, style: { numFmt: "@" } },
     { header: "Function", key: "fn", width: 14 },
     { header: "Category", key: "cat", width: 16 },
-    { header: "Amount", key: "amount", width: 14, style: { numFmt: RUPEE_FORMAT } },
+    { header: "Price", key: "price", width: 14, style: { numFmt: RUPEE_FORMAT } },
+    { header: "Discount", key: "discount", width: 14, style: { numFmt: RUPEE_FORMAT } },
+    { header: "GST rate", key: "gstRate", width: 10 },
+    { header: "GST", key: "gst", width: 14, style: { numFmt: RUPEE_FORMAT } },
+    { header: "GST in price?", key: "gstMode", width: 14 },
+    { header: "Total to pay", key: "amount", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Who pays", key: "split", width: 22 },
     { header: "Bride's side share", key: "bride", width: 16, style: { numFmt: RUPEE_FORMAT } },
     { header: "Groom's side share", key: "groom", width: 16, style: { numFmt: RUPEE_FORMAT } },
@@ -65,8 +72,19 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     { header: "Status", key: "status", width: 12 },
     { header: "Notes", key: "notes", width: 40 },
   ];
+  let discounts = 0;
+  let gstTotal = 0;
   for (const e of sorted) {
+    const b = e.pricing ? breakdown(e.pricing) : { price: e.amount, discount: 0, gst: 0, total: e.amount };
+    const rate = e.pricing?.gstBp;
+    discounts += b.discount;
+    gstTotal += b.gst;
     ex.addRow({
+      price: rupees(b.price),
+      discount: rupees(b.discount),
+      gstRate: rate == null ? "" : `${pctText(rate)}%`,
+      gst: rupees(b.gst),
+      gstMode: rate == null ? "" : e.pricing?.gstIncluded ? "Included" : "Extra",
       title: e.title,
       vendor: e.vendor ?? "",
       phone: e.vendorPhone ?? "",
@@ -86,6 +104,8 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
   const s = summarise(opts.expenses, opts.settlements);
   const total = ex.addRow({
     title: "Total",
+    discount: rupees(discounts),
+    gst: rupees(gstTotal),
     amount: rupees(s.total),
     bride: rupees(s.side.bride.shareOfTotal),
     groom: rupees(s.side.groom.shareOfTotal),

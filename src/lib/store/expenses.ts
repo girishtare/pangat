@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Category, Expense, Method, Payment, Settlement, Split } from "../expenses";
+import type { Category, Expense, Method, Payment, Pricing, Settlement, Split } from "../expenses";
 import type { Side } from "../types";
 import { admin } from "./admin";
 
@@ -26,6 +26,20 @@ const toExpense = (e: any): Expense => ({
   functionId: e.function_id ?? null,
   category: e.category as Category,
   amount: Number(e.amount_paise),
+  pricing:
+    e.price_paise == null
+      ? null
+      : {
+          price: Number(e.price_paise),
+          discount:
+            e.discount_kind === "pct"
+              ? { kind: "pct", bp: Number(e.discount_value) }
+              : e.discount_kind === "amount"
+                ? { kind: "amount", paise: Number(e.discount_value) }
+                : null,
+          gstBp: e.gst_bp ?? null,
+          gstIncluded: !!e.gst_included,
+        },
   split: e.split as Split,
   brideShare: Number(e.bride_share_paise),
   groomShare: Number(e.groom_share_paise),
@@ -56,7 +70,7 @@ export async function loadExpenses(client: SupabaseClient, eventId: string): Pro
     client
       .from("expenses")
       .select(
-        "id, title, vendor, vendor_phone, function_id, category, amount_paise, split, bride_share_paise, groom_share_paise, bride_pct_bp, due_date, bill_path, notes, created_at, expense_payments(id, paid_on, amount_paise, paid_by, method, note)",
+        "id, title, vendor, vendor_phone, function_id, category, amount_paise, split, bride_share_paise, groom_share_paise, bride_pct_bp, due_date, bill_path, notes, created_at, price_paise, discount_kind, discount_value, gst_bp, gst_included, expense_payments(id, paid_on, amount_paise, paid_by, method, note)",
       )
       .eq("event_id", eventId),
     client.from("expense_settlements").select("id, from_side, to_side, amount_paise, paid_on, method, note").eq("event_id", eventId).order("paid_on"),
@@ -71,7 +85,7 @@ export async function findExpense(eventId: string, id: string): Promise<Expense 
   const { data, error } = await admin()
     .from("expenses")
     .select(
-      "id, title, vendor, vendor_phone, function_id, category, amount_paise, split, bride_share_paise, groom_share_paise, bride_pct_bp, due_date, bill_path, notes, created_at, expense_payments(id, paid_on, amount_paise, paid_by, method, note)",
+      "id, title, vendor, vendor_phone, function_id, category, amount_paise, split, bride_share_paise, groom_share_paise, bride_pct_bp, due_date, bill_path, notes, created_at, price_paise, discount_kind, discount_value, gst_bp, gst_included, expense_payments(id, paid_on, amount_paise, paid_by, method, note)",
     )
     .eq("event_id", eventId)
     .eq("id", id)
@@ -87,6 +101,7 @@ export interface ExpenseRow {
   functionId: string | null;
   category: Category;
   amount: number;
+  pricing: Pricing | null;
   split: Split;
   brideShare: number;
   groomShare: number;
@@ -121,6 +136,11 @@ export async function saveExpense(
       function_id: e.functionId,
       category: e.category,
       amount_paise: e.amount,
+      price_paise: e.pricing?.price ?? null,
+      discount_kind: e.pricing?.discount?.kind ?? null,
+      discount_value: !e.pricing?.discount ? null : e.pricing.discount.kind === "pct" ? e.pricing.discount.bp : e.pricing.discount.paise,
+      gst_bp: e.pricing?.gstBp ?? null,
+      gst_included: e.pricing?.gstIncluded ?? false,
       split: e.split,
       bride_share_paise: e.brideShare,
       groom_share_paise: e.groomShare,
