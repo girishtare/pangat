@@ -5,7 +5,7 @@ import type { Expense, Settlement } from "@/lib/expenses";
 vi.mock("server-only", () => ({}));
 
 const R = (rupees: number) => rupees * 100;
-const base = { vendor: null, vendorPhone: null, functionId: null, category: "other" as const, bridePctBp: null, dueDate: null, billPath: null, notes: null, createdAt: "2026-11-18T00:00:00Z" };
+const base = { vendor: null, vendorPhone: null, functionId: null, category: "other" as const, bridePctBp: null, pricing: null, dueDate: null, billPath: null, notes: null, createdAt: "2026-11-18T00:00:00Z" };
 
 const expenses: Expense[] = [
   {
@@ -23,7 +23,7 @@ const expenses: Expense[] = [
     dueDate: "2026-12-24",
     payments: [{ id: "p1", paidOn: "2026-12-12", amount: R(50000), paidBy: "groom", method: "upi", note: "advance" }],
   },
-  { ...base, id: "b", title: "Haldi decor", amount: R(45000), split: "bride", brideShare: R(45000), groomShare: 0, payments: [] },
+  { ...base, id: "b", title: "Haldi decor", amount: R(45000), split: "bride", brideShare: R(45000), groomShare: 0, payments: [], pricing: { price: R(45000), discount: null, gstBp: 500, gstIncluded: true } },
 ];
 const settlements: Settlement[] = [{ id: "s", fromSide: "bride", toSide: "groom", amount: R(1000), paidOn: "2026-12-13", method: "cash", note: null }];
 
@@ -41,16 +41,19 @@ describe("expenses export", () => {
     expect(ex.getRow(2).getCell(1).value).toBe("Haldi decor");
     const mandap = ex.getRow(3);
     expect(mandap.getCell(4).value).toBe("Wedding");
-    expect(mandap.getCell(6).value).toBe(120000);
+    expect(mandap.getCell(6).value).toBe(120000); // price
+    expect(mandap.getCell(11).value).toBe(120000); // total to pay
+    const haldi = ex.getRow(2);
+    expect([8, 9, 10, 11].map((c) => haldi.getCell(c).value)).toEqual(["5%", 2143, "Included", 45000]);
     // ExcelJS drops the backslashes (literal commas) when it reads a format back; the file keeps them.
     expect(RUPEE_FORMAT).toContain(String.raw`#\,##\,##0`);
     expect(mandap.getCell(6).numFmt).toBe(RUPEE_FORMAT.replace(/\\(.)/g, "$1"));
-    expect(mandap.getCell(7).value).toBe("₹70,000 / ₹50,000");
-    expect(mandap.getCell(10).value).toBe(50000);
-    expect(mandap.getCell(11).value).toBe(70000);
-    expect(mandap.getCell(13).value).toBe("Part paid");
+    expect(mandap.getCell(12).value).toBe("₹70,000 / ₹50,000");
+    expect(mandap.getCell(15).value).toBe(50000);
+    expect(mandap.getCell(16).value).toBe(70000);
+    expect(mandap.getCell(18).value).toBe("Part paid");
     expect(ex.getRow(4).getCell(1).value).toBe("Total");
-    expect(ex.getRow(4).getCell(6).value).toBe(165000);
+    expect(ex.getRow(4).getCell(11).value).toBe(165000);
 
     const pay = wb.getWorksheet("Payments")!;
     expect(pay.getRow(2).getCell(1).value).toBe("Mandap decor");

@@ -9,6 +9,7 @@ import {
   METHODS,
   parsePct,
   parseRupees,
+  readPricing,
   splitShares,
   type Category,
   type Method,
@@ -96,10 +97,17 @@ export async function saveExpenseAction(slug: string, id: string | null, _prev: 
   const category = text(fd, "category") as Category;
   if (!CATEGORIES.includes(category)) return { ok: false, message: "Pick a category." };
 
-  const amt = parseRupees(fd.get("amount"));
-  if (!amt.ok || amt.paise === null || amt.paise <= 0) return { ok: false, message: "Enter the total amount in rupees, for example 1,20,000." };
-  if (amt.paise > MAX_PAISE) return { ok: false, message: "That amount is too large." };
-  const amount = amt.paise;
+  // The total is worked out here from what was typed; the browser's figure is never trusted.
+  const priced = readPricing({
+    price: text(fd, "amount"),
+    discount: text(fd, "discount"),
+    discountKind: text(fd, "discountKind"),
+    gst: text(fd, "gst"),
+    gstOther: text(fd, "gstOther"),
+    gstMode: text(fd, "gstMode"),
+  });
+  if (!priced.ok) return { ok: false, message: priced.message };
+  const amount = priced.breakdown.total;
 
   const who2 = text(fd, "split");
   let split: SplitInput;
@@ -163,6 +171,7 @@ export async function saveExpenseAction(slug: string, id: string | null, _prev: 
       functionId,
       category,
       amount,
+      pricing: priced.pricing,
       split: split.split,
       brideShare: s.bride,
       groomShare: s.groom,

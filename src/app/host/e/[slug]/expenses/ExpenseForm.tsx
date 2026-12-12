@@ -1,23 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
   checkPayment,
   formatRupees,
+  GST_RATES,
   METHOD_LABEL,
   METHODS,
   mulDivRound,
   parsePct,
   parseRupees,
   pctText,
+  pricingLines,
+  readPricing,
   rupeesInput,
   SIDE_NAME,
   type Expense,
   type Method,
+  type PricingText,
 } from "@/lib/expenses";
 import type { Side } from "@/lib/types";
 import { dayOfDate } from "@/lib/when";
@@ -67,6 +71,22 @@ function startSplit(e?: Expense) {
   };
 }
 
+/** The price, discount and GST boxes, filled from a saved expense. */
+function startPricing(e?: Expense): PricingText {
+  const p = e?.pricing;
+  const d = p?.discount;
+  const rate = p?.gstBp == null ? "" : pctText(p.gstBp);
+  const listed = rate === "" || (GST_RATES as readonly string[]).includes(rate);
+  return {
+    price: e ? rupeesInput(p?.price ?? e.amount) : "",
+    discount: !d ? "" : d.kind === "pct" ? pctText(d.bp) : rupeesInput(d.paise),
+    discountKind: d?.kind ?? "amount",
+    gst: listed ? rate : "other",
+    gstOther: listed ? "" : rate,
+    gstMode: p?.gstIncluded ? "included" : "extra",
+  };
+}
+
 const rupeesOf = (s: string): number | null => {
   const r = parseRupees(s);
   return r.ok ? r.paise : null;
@@ -77,10 +97,12 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
   const editing = !!expense;
   const [state, action, pending] = useFormAction(saveExpenseAction.bind(null, slug, expense?.id ?? null), { keep: editing });
   const router = useRouter();
+  const ids = useId();
   const [deleting, startDelete] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const [amountText, setAmountText] = useState(expense ? rupeesInput(expense.amount) : "");
+  const [priceText, setPriceText] = useState(() => startPricing(expense));
+  const setPrice = (change: Partial<PricingText>) => setPriceText((s) => ({ ...s, ...change }));
   const [split, setSplit] = useState(() => startSplit(expense));
   const [payments, setPayments] = useState<DraftPayment[]>(() => fromSaved(expense));
   const [draft, setDraft] = useState({ paidOn: todayIst(), amount: "", paidBy: "bride" as Side, method: "upi" as Method, note: "" });
@@ -104,7 +126,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
     if (state?.ok && !editing) {
       const file = pendingBill;
       const newId = state.id;
-      setAmountText("");
+      setPriceText(startPricing());
       setSplit(startSplit());
       setPayments([]);
       setDraftError(null);
@@ -122,8 +144,11 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, editing]);
 
-  const amount = rupeesOf(amountText);
-  const validAmount = amount !== null && amount > 0 ? amount : null;
+  // What is to be paid, after the discount and GST: everything below works from it.
+  const priced = readPricing(priceText);
+  const validAmount = priced.ok ? priced.breakdown.total : null;
+  const priceError = !priced.ok && priceText.price.trim() !== "" ? priced : null;
+  const enteredPrice = rupeesOf(priceText.price);
   const paid = payments.reduce((s, p) => s + p.amount, 0);
   const due = validAmount !== null ? validAmount - paid : null;
 
@@ -288,27 +313,113 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
             ))}
           </select>
         </label>
-        <label className="block">
-          <span className="label">Total amount</span>
-          <span className="relative block">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true">
-              ₹
-            </span>
-            <input
-              name="amount"
-              required
-              inputMode="decimal"
-              autoComplete="off"
-              value={amountText}
-              onChange={(e) => setAmountText(e.target.value)}
-              onBlur={() => validAmount !== null && setAmountText(rupeesInput(validAmount))}
-              className="input pl-8 font-semibold"
-              placeholder="1,20,000"
-            />
-          </span>
-          {amountText.trim() !== "" && validAmount === null && <span className="mt-1 block text-sm text-kumkum">Enter rupees, for example 1,20,000 or 45000.50.</span>}
-        </label>
       </div>
+
+      <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
+        <legend className="px-1 font-display text-base text-ink">Amount</legend>
+        <div className="mt-2 grid gap-4 sm:grid-cols-3">
+          <label className="block">
+            <span className="label">Price</span>
+            <span className="relative block">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true">
+                ₹
+              </span>
+              <input
+                name="amount"
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                value={priceText.price}
+                onChange={(e) => setPrice({ price: e.target.value })}
+                onBlur={() => enteredPrice !== null && setPrice({ price: rupeesInput(enteredPrice) })}
+                className="input pl-8 font-semibold"
+                placeholder="1,20,000"
+              />
+            </span>
+          </label>
+          <div>
+            <label className="label" htmlFor={`${ids}-discount`}>
+              Discount <span className="font-normal text-ink-soft">(optional)</span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={`${ids}-discount`}
+                name="discount"
+                inputMode="decimal"
+                autoComplete="off"
+                value={priceText.discount}
+                onChange={(e) => setPrice({ discount: e.target.value })}
+                className="input min-w-0 flex-1"
+              />
+              <select name="discountKind" aria-label="Discount in rupees or per cent" value={priceText.discountKind} onChange={(e) => setPrice({ discountKind: e.target.value })} className="input w-20! shrink-0">
+                <option value="amount">₹</option>
+                <option value="pct">%</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor={`${ids}-gst`}>
+              GST
+            </label>
+            <div className="flex gap-2">
+              <select id={`${ids}-gst`} name="gst" value={priceText.gst} onChange={(e) => setPrice({ gst: e.target.value })} className="input min-w-0 flex-1">
+                <option value="">None</option>
+                {GST_RATES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}%
+                  </option>
+                ))}
+                <option value="other">Other</option>
+              </select>
+              {priceText.gst === "other" && (
+                <input
+                  name="gstOther"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label="GST rate, per cent"
+                  placeholder="%"
+                  value={priceText.gstOther}
+                  onChange={(e) => setPrice({ gstOther: e.target.value })}
+                  className="input w-20! shrink-0"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" name="gstMode" value={priceText.gstMode} />
+        {priceText.gst !== "" && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold">The price</span>
+            <div role="group" aria-label="Is GST in the price?" className="inline-flex gap-1 rounded-xl bg-paper-deep p-1">
+              {(["extra", "included"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={priceText.gstMode === m}
+                  onClick={() => setPrice({ gstMode: m })}
+                  className={`min-h-10 rounded-lg px-3.5 text-sm font-bold ${priceText.gstMode === m ? "bg-card text-kumkum shadow-sm" : "text-ink hover:bg-card/70"}`}
+                >
+                  {m === "extra" ? "GST extra" : "GST included"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {priceError ? (
+          <p className="mt-3 text-sm font-semibold text-kumkum" role="alert">
+            {priceError.message}
+          </p>
+        ) : (
+          priced.ok && (
+            <p className="mt-3" aria-live="polite">
+              {priced.pricing && <span className="block text-sm text-ink-soft">{pricingLines(priced.pricing).join(" · ")}</span>}
+              Total to pay <strong>{formatRupees(priced.breakdown.total)}</strong>
+            </p>
+          )
+        )}
+      </fieldset>
 
       <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
         <legend className="px-1 font-display text-base text-ink">Who pays for it</legend>
