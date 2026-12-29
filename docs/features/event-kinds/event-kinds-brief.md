@@ -1,6 +1,6 @@
-# Event kinds: build brief (direction A)
+# Event kinds: build brief
 
-Status: design, 29 Dec 2026. Nothing is built. Screens: https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC, page "A in detail".
+Status: design, 29 Dec 2026. Nothing is built. Screens (private to the owner): [Create an event](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-dc) for all eight kinds, and the whole app in the [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look), which the owner is refining. Page "A in detail" is the earlier version in today's look.
 
 Pangat stays one product with one look. The host picks a kind of event; that sets the starting functions, guest groups, questions and pages. Weddings keep working exactly as they do now.
 
@@ -10,7 +10,9 @@ Pangat stays one product with one look. The host picks a kind of event; that set
 2. **The kind only sets the starting point.** After that the host changes everything in Event settings. The kind itself can't be changed once the event exists.
 3. **Other events have groups, not sides.** A group is a label for filtering lists and headcounts. It is not an access rule.
 4. **Co-owners of other events see the whole event**, up to 3. The owner alone still has Event settings, Caterer numbers and Expenses.
-5. **"Household" stays the word** on host pages. One household still gets one link.
+5. **"Household" stays the word** on host pages. One household still gets one link. (The new-look screens say "family" in places; settle the word before building.)
+6. **Nothing the app does today is removed** (owner, 29 Dec 2026). A new look or a new kind may move or rename something, never drop it. The checklist is at the end of this brief.
+7. **Standard type sizes** (owner, 29 Dec 2026): about 14 to 15 px text and 24 to 28 px titles on laptops, 15 to 16 px text and 22 to 24 px titles on phones. The guest reply page stays slightly larger.
 
 ## What each kind starts with
 
@@ -18,18 +20,39 @@ Pangat stays one product with one look. The host picks a kind of event; that set
 |---|---|---|---|---|---|---|
 | Wedding | Haldi, Wedding, Reception | Bride's side, Groom's side (fixed) | No | Yes | 15 days before | On |
 | Birthday | Party 05:00 pm | Family, Friends, School | Yes | No | 3 days before | Off |
-| Housewarming | Puja 09:00 am, Lunch 12:30 pm | Family, Friends, Neighbours | No | Yes | 4 days before | Off |
-| Naming ceremony | Ceremony 11:00 am, Lunch 12:30 pm | Mother's family, Father's family, Friends | No | No | 5 days before | On |
+| Housewarming | Puja 09:00 am, Lunch 12:30 pm (veg only) | Family, Friends, Neighbours | No | Yes | 4 days before | Off |
+| Naming ceremony | Ceremony 11:00 am, Lunch 12:30 pm (veg only) | Mother's family, Father's family, Friends | No | No | 5 days before | On |
 | Puja | Puja 10:00 am, Prasad 12:30 pm (veg only) | Family, Friends, Neighbours | No | No | 3 days before | Off |
 | Get-together | Dinner 07:30 pm | None | No | No | 5 days before | Off |
-| Office event | Dinner 07:30 pm | None | No | No | 4 days before | Off |
+| Office event | Dinner 07:30 pm | Teams, typed by the host | No | No | 4 days before | Off |
 | Something else | Event 06:00 pm | None | No | No | 5 days before | Off |
 
-Cut-offs are 11:59 pm on that day. They are first guesses.
+Cut-offs are 11:59 pm on that day. They are first guesses. The ceremonies themselves (Puja, Ceremony) start as "No food".
+
+## What the create form asks, by kind
+
+The kind is the first question. Choosing another kind changes the fields below it.
+
+| Kind | Asks | Name it suggests | Also offered, unticked | Who pays starts at |
+|---|---|---|---|---|
+| Wedding | Bride's name, Groom's name | Priya & Rohan's wedding | Mehendi, Sangeet | The two sides share |
+| Birthday | Name, Turning, Where | Aarav turns 5 | Cake cutting | I'm paying |
+| Housewarming | Family name, New address, Map link | The Kulkarni family's new home | | I'm paying |
+| Naming ceremony | Mother's name, Father's name, Baby's name (optional) | Neha & Amit's baby's naming ceremony | | I'm paying |
+| Puja | Which puja, Host family, Where | Satyanarayan puja at the Joshi home | Aarti | I'm paying |
+| Get-together | What for, Where | What was typed | Drinks | We split the cost |
+| Office event | Company or team, Occasion, Who guests can call | Sahyadri Tech annual dinner | Talks | The company pays |
+| Something else | Event, Where | What was typed | | I'm paying |
+
+Every kind then asks the same things: the name in English and Marathi (with Suggest Marathi), the date, when replies close, the functions (time and food for each, or add another), groups, who pays, and the three switches (children, arrival, printed slips).
+
+- The suggested name follows the fields until the host types their own.
+- "Where" fills the venue of every function; "Map link" fills their map link. "Who guests can call" is the event's contact.
+- Required: the name fields used in the suggested name, a date still to come, and at least one function. Replies can't close after the event.
 
 ## Screens
 
-**Create an event.** The kind comes first. The date label, name example and "What you start with" panel follow it. If the default cut-off is already past, use the day before the event and say so.
+**Create an event.** The kind comes first. The date label, name example and "What you start with" panel follow it. If the default cut-off is already past, use the day before the event, or the day itself for an event today, and say so.
 
 **Dashboard.** With one function, a large headcount on the left and the households still waiting on the right, each with Remind. With two or more, today's function cards. The filter shows groups; hide it when there are none.
 
@@ -91,3 +114,18 @@ Party mode (direction C: one open link), looks per occasion (direction B), Jain 
 1. Birthday asks for children, though the wedding form dropped the adults and children split. Drawn as yes.
 2. Co-owners of a party see everyone. Drawn as yes; limiting them to a group means new access rules.
 3. Start stage 1 after the 3 January review, so the wedding's figures are recorded before the database changes.
+
+## Checklist: what must still be there
+
+Tick each one off on the new screens before a page replaces today's.
+
+- **Home:** both sides or one side; cards invited, yes, no, waiting, replied; people invited (and cards with no guest count), confirmed, veg, non-veg, expected; how expected is worked out.
+- **Guest list:** the summary cards; add, import, export; every column and its sort; search by name, mobile, code, place or notes; 50 a page; card and WhatsApp sent ticks; print slip tick; Download patrika; the "not us" queue.
+- **Household:** name and place in both languages with Suggest Marathi and Undo; country code; language; invited by; functions; guest count; notes; reply on their behalf with arrival; clear warnings on delete.
+- **Slips:** print list, language of each slip (one or many at once), print slips with filters and sheet pager.
+- **WhatsApp:** invitation and reminder; to do and all; ticks and the send walk-through; Send again; Add to WA invitation; Share card with their name; editable text with the card links; time spent chasing.
+- **To-do:** tasks with note, function, deadline, status and overdue; search and filters; people helping; send on WhatsApp.
+- **Expenses:** summary and all expenses; due in 14 days; filters, sort and search; vendor and phone; discount in rupees or per cent; GST extra or included; split by percentage or amount; payments added, edited and removed; bills; settlements; export.
+- **Caterer numbers:** family's guess, now, frozen, first and revised count, to the caterer, counts on the day, the verdict and the non-veg check.
+- **Settings:** a contact for each side; functions with icon, venue, map link and food; show-up percentages; caterer dates; cards, name placement, places in Marathi; made cards (make, delete all, folder, ZIP); co-owners with last sign-in, visits and Send again; delete event.
+- **Admin:** clear a reply, owner only.

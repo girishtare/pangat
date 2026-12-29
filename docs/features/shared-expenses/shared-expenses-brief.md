@@ -4,7 +4,7 @@ Status: draft for the owner, 29 December 2026. Nothing is built.
 
 Several people pay for one event and Pangat works out who owes whom. It is for every event kind except weddings, and it replaces the one-payer Expenses page in `docs/features/event-kinds/event-kinds-brief.md` (stage 5 there). An event with one person paying is the same page with one person in it.
 
-Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared expenses](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-split) shows these screens in today's look; page [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look) proposes a redesign of the whole app. The owner has not chosen the look yet; the rules and sums below hold for either.
+Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared expenses](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-split) shows these screens in today's look; page [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look) proposes a redesign of the whole app. The owner is refining the New look (29 Dec 2026); the rules and sums below hold for either.
 
 ## Rules
 
