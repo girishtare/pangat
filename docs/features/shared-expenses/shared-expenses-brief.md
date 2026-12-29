@@ -4,7 +4,7 @@ Status: draft for the owner, 29 December 2026. Nothing is built.
 
 Several people pay for one event and Pangat works out who owes whom. It is for every event kind except weddings, and it replaces the one-payer Expenses page in `docs/features/event-kinds/event-kinds-brief.md` (stage 5 there). An event with one person paying is the same page with one person in it.
 
-Designs: canvas "Pangat beyond weddings", page [Shared expenses](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-split) (private to the owner).
+Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared expenses](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-split) shows these screens in today's look; page [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look) proposes a redesign of the whole app. The owner has not chosen the look yet; the rules and sums below hold for either.
 
 ## Rules
 
@@ -27,13 +27,14 @@ Designs: canvas "Pangat beyond weddings", page [Shared expenses](https://claude.
 
 **1. Who's sharing.** Opens the first time the owner uses Expenses.
 - Lists the owner, then households with a Yes. Households that said No are shown unticked; those still to reply are left out until they do.
-- Family size starts at the household's reply (the largest function's headcount if there are several) and can be changed.
+- Family size starts at the household's reply (the largest function's headcount if there are several) and can be changed. So can the number eating non-veg.
 - "Add someone else" takes a name, an optional mobile and a family size. *Not drawn.*
 - With only the owner ticked, the page hides splits, balances and settling up.
 
 **2. Add an expense.**
 - What, amount, who paid, date, how to split, and who is in it.
-- Splits: Equally, By family size, Exact amounts. Everyone is ticked to start, and By family size is the default.
+- Splits: By family size, Non-veg only, Equally, Exact amounts. Everyone is ticked to start. The first expense starts at By family size; after that each new one starts at the split used last in this event.
+- **Non-veg only** shares the cost by how many in each family eat non-veg, taken from their replies. A family with none pays nothing. It is offered only when the event asks about food.
 - Exact amounts must add up. Until they do, Save is off and the page says "₹500 still to share out" or "₹500 too much".
 - "Paid in full" is the default. "Part paid" takes one or more payments, each with its own payer, and a due date for the rest. *Not drawn.*
 - More details: function, category, vendor, notes; then discount, GST and the bill (stage 1B). *Not drawn.*
@@ -46,7 +47,7 @@ Designs: canvas "Pangat beyond weddings", page [Shared expenses](https://claude.
 
 ## A person's own link
 
-**4. What I owe.** The amount, who to pay, and their share of each expense they are in. If they are owed: "You get back ₹4,700", with who will pay. If neither: "All square".
+**4. What I owe.** The amount, who to pay, and their share of each expense they are in, with the working: "₹24,000 ÷ 12 people × your 2". If they are owed: "You get back ₹4,700", with who will pay. If neither: "All square".
 
 **5. Pay.** The receiver's UPI ID with Copy, a button to open a UPI app, then "I've paid by UPI" or "I've paid in cash". With no UPI ID saved it says "Ask Amit for the UPI ID" and shows only the last two.
 
@@ -64,6 +65,7 @@ All stored as whole paise in `bigint`, always a multiple of 100, using `mulDivRo
 
 **Sharing an amount.** Round each share down to the rupee, then give the spare rupees one each to the largest leftover fractions; ties go in list order. An amount typed with paise is refused: "Enter whole rupees."
 - ₹1,000 equally between 6: 167, 167, 167, 167, 166, 166.
+- ₹4,800 non-veg only, eaters 2, 2, 0, 1, 2, 1: 1,200, 1,200, 0, 600, 1,200, 600.
 - ₹14,401 by family size 2, 2, 2, 1, 3, 2: 2,400, 2,400, 2,400, 1,200, 3,601, 2,400.
 
 **Part-paid expenses.** Only money already paid counts towards balances, as on the wedding page. The paid amount is shared in proportion to the stored shares with the same rounding, so once it is fully paid it equals those shares exactly.
@@ -119,9 +121,9 @@ Payments: Suresh to Amit 9,700; Rohit to Farah 4,700; Rohit to Amit 2,950; Neha 
 
 | Table | Holds |
 |---|---|
-| `shared_people` | event, household (optional; emptied if the household is deleted), name, mobile, family size, link code (unique), UPI ID, last reminded |
+| `shared_people` | event, household (optional; emptied if the household is deleted), name, mobile, family size, number eating non-veg, link code (unique), UPI ID, last reminded |
 | `shared_expenses` | event, title, amount, split kind, date, due date, function, category, vendor, notes, added by, deleted at, version; discount, GST and bill columns as in 0029 and 0034 |
-| `shared_shares` | expense, person, family size used, share |
+| `shared_shares` | expense, person, number counted (family size or non-veg eaters), share |
 | `shared_payments` | expense, person, amount, date, method |
 | `shared_settlements` | event, from, to, amount, date, method, status (waiting, confirmed, not received) |
 | `shared_history` | event, what, before and after, by whom, when |
@@ -151,6 +153,18 @@ After 1A it is usable by a host who enters everything. Try each stage on a throw
 - One person's link can't show or change anything beyond "What a person can see" and their own entries.
 - A wedding's Expenses page shows the same figures before and after the migration.
 - No sideways scroll at 360 px on the personal pages.
+
+## What other apps do (home pages read 29 December 2026)
+
+| App | Worth taking | Not for Pangat |
+|---|---|---|
+| Splitkaro | Closest rival: Indian, groups for trips, homes and clubs | Reading bank SMS and statements, personal budgets |
+| Tricount | Three steps, no sign-up to try, plain wording | Payment card |
+| Splid | No sign-up, summary as Excel | Offline groups, 150 currencies |
+| SplitMyExpenses | Everything filled in when adding, nudges, clear rule for the odd rupee | Bank sync, recurring bills |
+| Venmo | Little: it is a US payments app | Moving money |
+
+None of the pages mentions splitting from guest replies (family size, non-veg eaters). That is Pangat's reason to exist here.
 
 ## Not included
 
