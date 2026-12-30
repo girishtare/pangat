@@ -3,7 +3,7 @@ import { CircleCheck, Clock, MessageSquareText, Users } from "lucide-react";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { householdMessage } from "@/lib/hostMessages";
-import { CARD_PLACEHOLDERS, DEFAULT_TEXT, displayPhone, PLACEHOLDERS, whatsappLink, type MessageKind } from "@/lib/outreach";
+import { CARD_PLACEHOLDERS, defaultText, displayPhone, PLACEHOLDERS, whatsappLink, type MessageKind } from "@/lib/outreach";
 
 // The card placeholders are optional (explained separately), so they are not in the "keep these" list.
 const KEEP: string[] = PLACEHOLDERS.filter((p) => !Object.values(CARD_PLACEHOLDERS).includes(p as never));
@@ -46,7 +46,7 @@ export default async function WhatsApp({
   ]);
   const effort = await listEffort(host.event.id, hosts);
 
-  const template = host.event.messageText[kind] ?? DEFAULT_TEXT[kind];
+  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind);
   const message = (g: (typeof guests)[number]) => householdMessage(host, base, g, kind);
 
   const pending = (g: (typeof guests)[number]) => g.replied.length < g.functionIds.length;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { HostContext } from "./host";
 import { formatDay } from "./i18n";
-import { DEFAULT_TEXT, displayPhone, fillMessage, guestLink, shortLink, textForLanguage, whatsappLink, type MessageKind } from "./outreach";
+import { defaultText, displayPhone, fillMessage, guestLink, shortLink, textForLanguage, whatsappLink, type MessageKind } from "./outreach";
 import type { Bilingual, Side } from "./types";
 
 interface Recipient {
@@ -24,7 +24,7 @@ interface Recipient {
 export function householdMessage(host: HostContext, base: string, g: Recipient, kind: MessageKind): string {
   const name: Bilingual = host.event.name;
   const lang = g.slipLang ?? "both";
-  const template = host.event.messageText[kind] ?? DEFAULT_TEXT[kind];
+  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind);
   const cards = cardLinks(host, base, g);
   return fillMessage(textForLanguage(template, lang), {
     name: g.nameEn,
@@ -33,7 +33,8 @@ export function householdMessage(host: HostContext, base: string, g: Recipient, 
     eventMr: name.mr,
     date: formatDay(host.event.cutoffAt, "en"),
     dateMr: formatDay(host.event.cutoffAt, "mr"),
-    phone: displayPhone(host.event.contactPhone[g.side]),
+    // Families on events without sides have no side: one contact for the event.
+    phone: displayPhone(host.event.contactPhone[g.side ?? "bride"]),
     // /i/<code> opens the reply page in the household's language, like ?l= on the long link.
     link: g.linkCode ? shortLink(base, g.linkCode) : guestLink(base, g.token, "link", lang === "both" ? undefined : lang),
     cardMr: cards.mr,
@@ -50,7 +51,8 @@ export function householdMessage(host: HostContext, base: string, g: Recipient, 
 function cardLinks(host: HostContext, base: string, g: Recipient): { mr: string | null; en: string | null } {
   const lang = g.slipLang ?? "both";
   const root = base.replace(/\/+$/, "");
-  const cards = host.event.cards[g.side]; // the household's own side's card
+  // The household's own side's card; events without sides have none yet.
+  const cards = host.event.cards[g.side] ?? { en: null, mr: null };
   const link = (l: "mr" | "en") => (g.linkCode ? shortLink(base, g.linkCode, l) : `${root}/r/${g.token}/card?l=${l}`);
   return {
     mr: cards.mr && lang !== "en" ? link("mr") : null,

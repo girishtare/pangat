@@ -237,6 +237,8 @@ export async function insertHouseholds(eventId: string, rows: NewHousehold[]): P
 export interface GuestRow {
   id: string;
   side: Side;
+  /** Their group on events without sides (null: none). */
+  groupId?: string | null;
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -267,7 +269,7 @@ export type { InviteModes } from "../invites";
 export async function listGuests(client: SupabaseClient, eventId: string): Promise<GuestRow[]> {
   const { data, error } = await client
     .from("households")
-    .select("id, side, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(function_id, heads)")
+    .select("id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(function_id, heads)")
     .eq("event_id", eventId)
     .order("side")
     .order("created_at")
@@ -276,6 +278,7 @@ export async function listGuests(client: SupabaseClient, eventId: string): Promi
   return (data ?? []).map((r: any) => ({
     id: r.id,
     side: r.side,
+    groupId: r.group_id ?? null,
     nameEn: r.name_en,
     nameMr: r.name_mr,
     mobile: r.mobile,

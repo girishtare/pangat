@@ -20,6 +20,7 @@ export function SendButton({
   href,
   sentBefore,
   full = false,
+  label: word,
 }: {
   slug: string;
   householdId: string;
@@ -27,9 +28,11 @@ export function SendButton({
   href: string;
   sentBefore: boolean;
   full?: boolean;
+  /** A shorter word than "Send invitation" / "Send reminder" (Home). */
+  label?: string;
 }) {
   const [opened, setOpened] = useState(false);
-  const label = opened ? "Opened in WhatsApp" : sentBefore ? "Send again" : kind === "invite" ? "Send invitation" : "Send reminder";
+  const label = opened ? "Opened in WhatsApp" : sentBefore ? "Send again" : word ? word : kind === "invite" ? "Send invitation" : "Send reminder";
   return (
     <a
       href={href}
