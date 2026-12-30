@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { hostGate } from "@/lib/host";
-import { DEFAULT_TEXT, type MessageKind } from "@/lib/outreach";
+import { defaultText, type MessageKind } from "@/lib/outreach";
 import { readCount } from "@/lib/pilot";
 import { cardLines, cardTypeOf, type CardLang, type NameLayout } from "@/lib/cardName";
 import { addEffort, cardSignedUrl, loadHousehold, namedCardDownloads, namedCardForGuest, recordNudge, saveMessageText, setInviteModes, setInviteSent } from "@/lib/store/admin";
@@ -87,7 +87,7 @@ export async function saveText(slug: string, kind: MessageKind, _prev: FormState
     if (text.length > 1500) return { ok: false, message: "Keep the message under 1,500 characters." };
     if (!text.includes("{link}")) return { ok: false, message: "Keep {link} in the message: it becomes the household's own reply link." };
   }
-  await saveMessageText(gate.host.event.id, kind, reset || text === DEFAULT_TEXT[kind] ? null : text);
+  await saveMessageText(gate.host.event.id, kind, reset || text === defaultText(kind, gate.host.event.kind) ? null : text);
   revalidatePath(`/host/e/${slug}/whatsapp`);
   return { ok: true, message: reset ? "Back to the standard message." : "Message saved." };
 }

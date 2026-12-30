@@ -15,6 +15,7 @@ import { Alert, EmptyState, PageHeader, PageTabs } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
 import { cardFont } from "../../../../cardFont";
 import DistributionList from "./DistributionList";
+import PartyInvites, { type PartyText } from "./PartyInvites";
 import { EffortForm, TextEditor } from "./WhatsAppForms";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,51 @@ export default async function WhatsApp({
   const kind: MessageKind = sp.kind === "reminder" ? "reminder" : "invite";
   const show: Show = sp.show === "all" ? "all" : "todo";
   const tabNow: Tab = sp.tab === "message" || sp.tab === "time" ? sp.tab : "list";
+
+  // Events other than weddings: one simpler page, by group (stage 2).
+  if (host.event.kind !== "wedding") {
+    const [families, sentLog, root] = await Promise.all([listGuests(host.client, host.event.id), loadNudges(host.event.id), publicBaseUrl()]);
+    const groups = host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
+    const text = (k: MessageKind): PartyText => ({
+      text: host.event.messageText[k] ?? defaultText(k, host.event.kind),
+      // In both languages, filled in for the first family.
+      preview: families[0]
+        ? householdMessage(host, root, { ...families[0], slipLang: "both" }, k)
+        : (host.event.messageText[k] ?? defaultText(k, host.event.kind)),
+      isDefault: !host.event.messageText[k],
+    });
+    return (
+      <EventShell host={host} current="whatsapp">
+        <PartyInvites
+          slug={slug}
+          first={kind}
+          groups={groups}
+          canEdit={host.canManage}
+          texts={{ invite: text("invite"), reminder: text("reminder") }}
+          families={[...families]
+            .sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }))
+            .map((g) => {
+              const n = sentLog.get(g.id);
+              const href = (k: MessageKind) => whatsappLink(g.mobile, householdMessage(host, root, g, k));
+              return {
+                id: g.id,
+                name: g.nameEn,
+                group: groups.find((x) => x.id === g.groupId)?.name ?? "",
+                groupId: g.groupId ?? null,
+                place: g.location,
+                mobile: g.mobile ? displayPhone(g.mobile) : null,
+                replied: g.replied.length > 0,
+                waiting: g.replied.length < g.functionIds.length,
+                invited: g.invite.waSent || !!n?.invite,
+                invitedAt: n?.invite ? shortStamp(n.invite) : null,
+                remindedAt: n?.reminder ? shortStamp(n.reminder) : null,
+                href: { invite: href("invite"), reminder: href("reminder") },
+              };
+            })}
+        />
+      </EventShell>
+    );
+  }
 
   const [guests, nudges, base, hosts] = await Promise.all([
     listGuests(host.client, host.event.id),
