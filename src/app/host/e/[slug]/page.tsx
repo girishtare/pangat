@@ -9,7 +9,8 @@ import { pageShown } from "@/lib/pages";
 import { SIDE_IN_TEXT, SIDE_NAME, SIDE_POSSESSIVE, factsFor, scopesFor, type Scope } from "@/lib/sides";
 import { listPendingLookups, loadNudges, recordDashboardView } from "@/lib/store/admin";
 import { loadExpenses } from "@/lib/store/expenses";
-import { listHelpers, listTasks, loadDashboard } from "@/lib/store/supabase";
+import { publicBaseUrl } from "@/lib/site";
+import { listGuests, listHelpers, listTasks, loadDashboard } from "@/lib/store/supabase";
 import { sortTasks, todayIst } from "@/lib/todo";
 import type { DashboardData, FunctionInfo } from "@/lib/types";
 import { dayMonth, shortDay, shortWhen } from "@/lib/when";
@@ -17,6 +18,7 @@ import { EmptyState, PageHeader } from "../../../ui/kit";
 import Dashboard from "../../Dashboard";
 import { ActionCard, FirstSteps, type Step } from "../../HomeCards";
 import { EventShell, GateMessage } from "../../HostChrome";
+import PartyHome from "../../PartyHome";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +33,10 @@ export default async function EventDashboard({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ side?: string }>;
+  searchParams: Promise<{ side?: string; group?: string }>;
 }) {
   const { slug } = await params;
-  const { side: wanted } = await searchParams;
+  const { side: wanted, group: wantedGroup } = await searchParams;
   const gate = await hostGate(slug);
   if (!gate.ok) return <GateMessage gate={gate} title="Home" />;
   const { host } = gate;
@@ -59,6 +61,48 @@ export default async function EventDashboard({
   const hasData = data.functions.length > 0 && data.facts.length > 0;
   // The last function is over (by 12 hours): nothing left to chase.
   const over = data.functions.length > 0 && Date.now() > Math.max(...data.functions.map((f) => Date.parse(f.startsAt))) + 12 * 3600_000;
+
+  // People who opened a link that wasn't theirs.
+  const lookups = waiting > 0 && (
+    <div
+      role="status"
+      className="mb-4 flex flex-col gap-2.5 rounded-[14px] border border-haldi bg-haldi-soft px-4 py-3.5 lg:mb-[22px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:px-[18px]"
+    >
+      <Info className="hidden h-[22px] w-[22px] shrink-0 text-haldi-deep lg:block" aria-hidden="true" />
+      <span className="min-w-0 lg:flex-1">
+        <strong>
+          {waiting} {waiting === 1 ? "person" : "people"}
+        </strong>{" "}
+        opened a link that wasn&apos;t theirs and {waiting === 1 ? "is" : "are"} waiting for their own.
+      </span>
+      <Link
+        href={`${base}/guests#wrong-link`}
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-ink bg-card px-4 font-bold text-ink hover:bg-paper"
+      >
+        Send their links
+      </Link>
+    </div>
+  );
+
+  // Events other than weddings have their own Home.
+  if (host.event.kind !== "wedding") {
+    const [guests, nudges, site] = await Promise.all([listGuests(host.client, host.event.id), loadNudges(host.event.id), publicBaseUrl()]);
+    const group = host.event.groups.find((g) => g.id === wantedGroup)?.id ?? null;
+    return (
+      <EventShell host={host} current="dashboard">
+        {lookups}
+        <PartyHome
+          host={host}
+          data={data}
+          guests={guests}
+          invitedOn={new Set([...nudges].filter(([, v]) => v.invite).map(([id]) => id))}
+          base={site}
+          group={group}
+          over={over}
+        />
+      </EventShell>
+    );
+  }
 
   const main = hasData ? headline(data, scope) : null;
   const title = !main
@@ -183,26 +227,7 @@ export default async function EventDashboard({
         )}
       </div>
 
-      {waiting > 0 && (
-        <div
-          role="status"
-          className="mb-4 flex flex-col gap-2.5 rounded-[14px] border border-haldi bg-haldi-soft px-4 py-3.5 lg:mb-[22px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:px-[18px]"
-        >
-          <Info className="hidden h-[22px] w-[22px] shrink-0 text-haldi-deep lg:block" aria-hidden="true" />
-          <span className="min-w-0 lg:flex-1">
-            <strong>
-              {waiting} {waiting === 1 ? "person" : "people"}
-            </strong>{" "}
-            opened a link that wasn&apos;t theirs and {waiting === 1 ? "is" : "are"} waiting for their own.
-          </span>
-          <Link
-            href={`${base}/guests#wrong-link`}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-ink bg-card px-4 font-bold text-ink hover:bg-paper"
-          >
-            Send their links
-          </Link>
-        </div>
-      )}
+      {lookups}
 
       {data.functions.length === 0 ? (
         <EmptyState icon={Settings} title="No functions yet">
