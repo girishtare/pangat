@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Guest RSVP Office + Plus-One (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface max-w-md mx-auto pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Guest Header -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 border-b border-light-outline-variant/60 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col min-w-0">
+        <span id="rsvp-event-title" class="font-headline text-headline-sm text-light-on-surface truncate" data-design-text-token="headline-sm">Sahyadri Tech Annual Dinner</span>
+        <span id="rsvp-guest-name" class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">For Ananya Sharma</span>
+      </div>
+
+      <div role="group" aria-label="Event languages" class="inline-flex p-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant shrink-0">
+        <button id="btn-lang-en" type="button" class="px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">English</button>
+        <button id="btn-lang-mr" type="button" class="px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">मराठी</button>
+      </div>
+    </header>
+
+    <!-- Main Reply Form -->
+    <main id="rsvp-form-view" class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary uppercase tracking-wider" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">business_center</span>
+              <span>Office event</span>
+            </span>
+            <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Annual Dinner</h1>
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sat, Feb 27 · 07:30 pm</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">The Orchid Hotel, Balewadi</span>
+          </div>
+          <a href="#map-office" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-sm">Map</span>
+          </a>
+        </div>
+
+        <!-- Your meal choice -->
+        <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-light-outline-variant/40">
+          <span id="lbl-your-meal" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Your meal preference</span>
+          <div class="grid grid-cols-3 gap-gutter-xs">
+            <button type="button" data-meal="Veg" class="self-meal-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Veg</button>
+            <button type="button" data-meal="Non-veg" class="self-meal-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">Non-veg</button>
+            <button type="button" data-meal="Jain" class="self-meal-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">Jain</button>
+          </div>
+        </div>
+
+        <!-- Bringing someone? (+1) -->
+        <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/40">
+          <span id="lbl-plusone" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Bringing someone?</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="btn-just-me" type="button" class="min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Just me</button>
+            <button id="btn-one-guest" type="button" class="min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">One guest (+1)</button>
+          </div>
+
+          <div id="plusone-details" class="flex flex-col gap-gutter-sm pt-gutter-xs bg-light-surface-container-low rounded-lg p-gutter-md border border-light-outline-variant/60">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="plusone-name" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Guest&#39;s name (optional)</label>
+              <input id="plusone-name" type="text" value="Rohan Verma" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Guest&#39;s meal preference</span>
+              <div class="grid grid-cols-3 gap-gutter-xs">
+                <button type="button" data-meal="Veg" class="guest-meal-btn min-h-[44px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm">Veg</button>
+                <button type="button" data-meal="Non-veg" class="guest-meal-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Non-veg</button>
+                <button type="button" data-meal="Jain" class="guest-meal-btn min-h-[44px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm">Jain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col gap-gutter-sm">
+        <button id="btn-submit-yes" type="button" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors flex items-center justify-center gap-gutter-xs" data-design-text-token="label-lg">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+          <span id="btn-yes-text">Yes, 2 of us are coming</span>
+        </button>
+
+        <button id="btn-submit-no" type="button" class="w-full min-h-[56px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors" data-design-text-token="label-lg">
+          <span id="btn-no-text">Sorry, I can&#39;t come</span>
+        </button>
+
+        <div class="flex flex-col items-center gap-gutter-xs pt-gutter-xs">
+          <p id="rsvp-cutoff" class="text-center font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            You can change this until Tue 23 February.
+          </p>
+          <a id="link-not-us" href="guest_link_states_mobile.html" class="font-label text-label-md text-light-primary underline underline-offset-4 py-1" data-design-text-token="label-md">
+            This isn&#39;t for me
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <!-- Thank You View -->
+    <main id="rsvp-thankyou-view" hidden class="flex-1 px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-primary/10 text-light-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">check_circle</span>
+        </div>
+        <h1 id="ty-headline" class="font-headline text-headline-lg-mobile text-light-on-surface text-balance" data-design-text-token="headline-lg-mobile">Thank you! See you at the dinner.</h1>
+        <p id="ty-summary" class="font-body text-body-md text-light-primary" data-design-text-token="body-md">2 guests · You (Veg), Plus-one (Non-veg)</p>
+        <button id="btn-change-reply" type="button" class="w-full min-h-[52px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">
+          Change my reply
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      let lang = 'en';
+      let hasPlusOne = true;
+      let selfMeal = 'Veg';
+      let guestMeal = 'Non-veg';
+
+      const btnJustMe = document.getElementById('btn-just-me');
+      const btnOneGuest = document.getElementById('btn-one-guest');
+      const plusOneDetails = document.getElementById('plusone-details');
+      const elYesText = document.getElementById('btn-yes-text');
+
+      function updatePlusOneUI() {
+        plusOneDetails.hidden = !hasPlusOne;
+        btnJustMe.className = !hasPlusOne
+          ? 'min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-label text-label-md'
+          : 'min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md';
+        btnOneGuest.className = hasPlusOne
+          ? 'min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-label text-label-md'
+          : 'min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md';
+        if (lang === 'mr') {
+          elYesText.textContent = hasPlusOne ? 'हो, आम्ही २ जण येणार' : 'हो, मी येणार';
+        } else {
+          elYesText.textContent = hasPlusOne ? 'Yes, 2 of us are coming' : "Yes, I'm coming";
+        }
+      }
+
+      btnJustMe.addEventListener('click', () => { hasPlusOne = false; updatePlusOneUI(); });
+      btnOneGuest.addEventListener('click', () => { hasPlusOne = true; updatePlusOneUI(); });
+
+      document.querySelectorAll('.self-meal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selfMeal = btn.dataset.meal;
+          document.querySelectorAll('.self-meal-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'self-meal-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm'
+              : 'self-meal-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm';
+          });
+        });
+      });
+
+      document.querySelectorAll('.guest-meal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          guestMeal = btn.dataset.meal;
+          document.querySelectorAll('.guest-meal-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'guest-meal-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm'
+              : 'guest-meal-btn min-h-[44px] rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm';
+          });
+        });
+      });
+
+      const btnEn = document.getElementById('btn-lang-en');
+      const btnMr = document.getElementById('btn-lang-mr');
+      function setLang(next) {
+        lang = next;
+        const isMr = lang === 'mr';
+        btnEn.className = isMr
+          ? 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm'
+          : 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm';
+        btnMr.className = isMr
+          ? 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm'
+          : 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm';
+        document.getElementById('rsvp-event-title').textContent = isMr ? 'सह्याद्री टेक वार्षिक स्नेहभोजन' : 'Sahyadri Tech Annual Dinner';
+        document.getElementById('rsvp-guest-name').textContent = isMr ? 'अनन्या शर्मा यांच्यासाठी' : 'For Ananya Sharma';
+        document.getElementById('lbl-your-meal').textContent = isMr ? 'तुमचे जेवण' : 'Your meal preference';
+        document.getElementById('lbl-plusone').textContent = isMr ? 'सोबत कोणी येणार आहे का?' : 'Bringing someone?';
+        document.getElementById('btn-no-text').textContent = isMr ? 'येऊ शकणार नाही' : "Sorry, I can't come";
+        updatePlusOneUI();
+      }
+      btnEn.addEventListener('click', () => setLang('en'));
+      btnMr.addEventListener('click', () => setLang('mr'));
+
+      const formView = document.getElementById('rsvp-form-view');
+      const thankYouView = document.getElementById('rsvp-thankyou-view');
+      document.getElementById('btn-submit-yes').addEventListener('click', () => {
+        document.getElementById('ty-headline').textContent = 'Thank you! See you at the dinner.';
+        document.getElementById('ty-summary').textContent = hasPlusOne
+          ? `2 guests · You (${selfMeal}), Plus-one (${guestMeal})`
+          : `1 guest · ${selfMeal}`;
+        formView.hidden = true;
+        thankYouView.hidden = false;
+      });
+      document.getElementById('btn-submit-no').addEventListener('click', () => {
+        document.getElementById('ty-headline').textContent = "Thank you for letting us know. You'll be missed.";
+        document.getElementById('ty-summary').textContent = "Can't make it";
+        formView.hidden = true;
+        thankYouView.hidden = false;
+      });
+      document.getElementById('btn-change-reply').addEventListener('click', () => {
+        thankYouView.hidden = true;
+        formView.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

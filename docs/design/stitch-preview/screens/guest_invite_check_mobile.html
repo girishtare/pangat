@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Invitation Check (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col justify-between bg-light-surface px-gutter-lg py-gutter-lg max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Guest Header: Logo + Language Switch -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+        </div>
+        <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+      </div>
+
+      <div role="group" aria-label="Event languages" class="inline-flex p-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+        <button id="btn-lang-en" type="button" class="px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">English</button>
+        <button id="btn-lang-toggle" type="button" class="px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface" data-design-text-token="label-sm"><span id="lang-toggle-label">मराठी</span></button>
+      </div>
+    </header>
+
+    <!-- Main Invitation Check Panel (B1) -->
+    <main id="view-check" class="flex-1 flex flex-col justify-center py-gutter-lg gap-gutter-lg">
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg text-center">
+        <div class="flex flex-col gap-gutter-xs">
+          <span id="txt-invited" class="font-label text-label-md text-light-primary" data-design-text-token="label-md">You are invited</span>
+          <h1 id="txt-event-name" class="font-headline text-headline-lg-mobile text-light-on-surface text-balance" data-design-text-token="headline-lg-mobile">Meera &amp; Kabir&#39;s Wedding</h1>
+          <p id="txt-event-dates" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Feb 14–16, 2027 • Udaipur</p>
+        </div>
+
+        <!-- Invitation Card Buttons (Marathi / English) -->
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-sm px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+            <span id="btn-card-mr" data-design-text-token="label-md">Marathi card</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-sm px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+            <span id="btn-card-en" data-design-text-token="label-md">English card</span>
+          </button>
+        </div>
+
+        <!-- Family Name Box -->
+        <div class="bg-light-surface-container-low border border-light-outline-variant/80 rounded-xl p-gutter-lg flex flex-col gap-gutter-xs">
+          <span id="txt-family-mr" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">श्री. रा. देशमुख आणि परिवार</span>
+          <span id="txt-family-en" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Shri. R. Deshmukh &amp; family</span>
+        </div>
+
+        <!-- Question + Big 56px Tap Targets -->
+        <div class="flex flex-col gap-gutter-md">
+          <p id="txt-question" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Is this invitation for you?</p>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <a href="guest_rsvp_form_mobile.html" class="w-full min-h-[56px] inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+              <span id="btn-yes" data-design-text-token="label-lg">Yes, that&#39;s us</span>
+            </a>
+
+            <button id="btn-not-us" type="button" class="w-full min-h-[56px] inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors">
+              <span id="btn-no" data-design-text-token="label-lg">No, this isn&#39;t us</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Wrong-Link Fallback View (B6: This isn't us) -->
+    <main id="view-not-us" hidden class="flex-1 flex flex-col justify-center py-gutter-lg gap-gutter-lg">
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="txt-sorry-title" class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Sorry about that</h1>
+          <p id="txt-sorry-body" class="font-body text-body-lg text-light-on-surface-variant" data-design-text-token="body-lg">Enter your mobile number and the family will send you your own link on WhatsApp.</p>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span id="txt-mobile-label" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Mobile number</span>
+          <div class="flex gap-gutter-xs">
+            <select aria-label="Country code" class="w-24 min-h-[52px] px-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md">
+              <option>+91</option>
+              <option>+1</option>
+              <option>+44</option>
+            </select>
+            <input type="tel" placeholder="98765 43210" class="flex-1 min-h-[52px] px-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md">
+          </div>
+        </label>
+
+        <div id="not-us-sent" hidden class="p-gutter-md rounded-md bg-light-primary/10 text-light-primary font-body text-body-md">
+          Thank you. The family will check and send you your own link on WhatsApp.
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button id="btn-send-number" type="button" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">Send</button>
+          <button id="btn-back-check" type="button" class="w-full min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Back</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="text-center py-gutter-sm">
+      <p id="txt-footer" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">It takes a minute · No sign-up needed</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      let lang = 'en';
+      const copy = {
+        en: {
+          toggle: 'मराठी',
+          invited: 'You are invited',
+          event: "Meera & Kabir's Wedding",
+          dates: 'Feb 14–16, 2027 • Udaipur',
+          cardMr: 'Marathi card',
+          cardEn: 'English card',
+          question: 'Is this invitation for you?',
+          yes: "Yes, that's us",
+          no: "No, this isn't us",
+          footer: 'It takes a minute · No sign-up needed'
+        },
+        mr: {
+          toggle: 'English',
+          invited: 'आपणांस सस्नेह निमंत्रण',
+          event: 'मीरा आणि कबीरचे लग्न',
+          dates: '१४–१६ फेब्रुवारी २०२७ • उदयपूर',
+          cardMr: 'मराठी पत्रिका',
+          cardEn: 'English card',
+          question: 'हे निमंत्रण आपल्यासाठी आहे का?',
+          yes: 'हो, आम्हीच',
+          no: 'नाही, हे आमचे नाही',
+          footer: 'फक्त एक मिनिट लागेल · साइन-इन आवश्यक नाही'
+        }
+      };
+
+      document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+        lang = lang === 'en' ? 'mr' : 'en';
+        const c = copy[lang];
+        document.getElementById('lang-toggle-label').textContent = c.toggle;
+        document.getElementById('txt-invited').textContent = c.invited;
+        document.getElementById('txt-event-name').textContent = c.event;
+        document.getElementById('txt-event-dates').textContent = c.dates;
+        document.getElementById('btn-card-mr').textContent = c.cardMr;
+        document.getElementById('btn-card-en').textContent = c.cardEn;
+        document.getElementById('txt-question').textContent = c.question;
+        document.getElementById('btn-yes').textContent = c.yes;
+        document.getElementById('btn-no').textContent = c.no;
+        document.getElementById('txt-footer').textContent = c.footer;
+      });
+
+      const viewCheck = document.getElementById('view-check');
+      const viewNotUs = document.getElementById('view-not-us');
+      document.getElementById('btn-not-us').addEventListener('click', () => {
+        viewCheck.hidden = true;
+        viewNotUs.hidden = false;
+      });
+      document.getElementById('btn-back-check').addEventListener('click', () => {
+        viewNotUs.hidden = true;
+        viewCheck.hidden = false;
+      });
+      document.getElementById('btn-send-number').addEventListener('click', () => {
+        document.getElementById('not-us-sent').hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

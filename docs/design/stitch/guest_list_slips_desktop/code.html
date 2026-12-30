@@ -1,0 +1,778 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Guest List &amp; Slips (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#E08E26',
+        'success': '#146C43',
+        'warning': '#CD7F14',
+        'light-primary': '#005230',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#146C43',
+        'light-on-primary-container': '#98EAB7',
+        'light-secondary': '#895100',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDA63D',
+        'light-on-secondary-container': '#6B3F00',
+        'light-tertiary': '#782E35',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#96454B',
+        'light-on-tertiary-container': '#FFCCCD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1B',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D8DAD9',
+        'light-surface-bright': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F2',
+        'light-surface-container': '#ECEEEC',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DBE5DB',
+        'light-on-surface-variant': '#3F4941',
+        'light-outline': '#6F7A71',
+        'light-outline-variant': '#BFC9BF',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#EFF1EF',
+        'light-inverse-primary': '#86D8A5',
+        'dark-primary': '#86D8A5',
+        'dark-on-primary': '#00391F',
+        'dark-primary-container': '#146C43',
+        'dark-on-primary-container': '#98EAB7',
+        'dark-secondary': '#FFB86C',
+        'dark-on-secondary': '#492900',
+        'dark-secondary-container': '#CD7F14',
+        'dark-on-secondary-container': '#2C1700',
+        'dark-tertiary': '#FFB3B5',
+        'dark-on-tertiary': '#5B1820',
+        'dark-tertiary-container': '#96454B',
+        'dark-on-tertiary-container': '#FFCCCD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111413',
+        'dark-on-background': '#E1E3E1',
+        'dark-surface': '#111413',
+        'dark-surface-dim': '#111413',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1B',
+        'dark-surface-container': '#1D201F',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323534',
+        'dark-on-surface': '#E1E3E1',
+        'dark-surface-variant': '#3F4941',
+        'dark-on-surface-variant': '#BFC9BF',
+        'dark-outline': '#89938A',
+        'dark-outline-variant': '#3F4941',
+        'dark-inverse-surface': '#E1E3E1',
+        'dark-inverse-on-surface': '#2E3130',
+        'dark-inverse-primary': '#146C43',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col md:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar Navigation Rail -->
+    <aside aria-label="Event navigation" class="w-full md:w-60 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant/60 flex flex-col justify-between p-gutter-lg gap-gutter-lg md:sticky md:top-0 md:h-[1024px]" data-stitch-vh="md:h-[1024px]===md:h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../landing-desktop/LandingDesktop.html" class="flex items-center gap-gutter-sm px-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex md:flex-col gap-gutter-xs overflow-x-auto md:overflow-visible">
+          <a href="../celebrations-home-desktop/CelebrationsHomeDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md">Home</span>
+          </a>
+          <a href="../guest-list-desktop/GuestListDesktop.html" aria-current="page" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">family_restroom</span>
+            <span data-design-text-token="label-md">Guests</span>
+          </a>
+          <a href="../slips-print-desktop/SlipsPrintDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+            <span data-design-text-token="label-md">Slips</span>
+          </a>
+          <a href="../whatsapp-desktop/WhatsAppDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+            <span data-design-text-token="label-md">WhatsApp</span>
+          </a>
+          <a href="../money-desktop/MoneyDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-md">Money</span>
+          </a>
+          <a href="../plan-desktop/PlanDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">checklist</span>
+            <span data-design-text-token="label-md">Plan</span>
+          </a>
+          <a href="../event-settings-desktop/EventSettingsDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-md">Event settings</span>
+          </a>
+
+          <div class="hidden md:block border-t border-light-outline-variant/60 my-gutter-xs"></div>
+
+          <a href="../all-events-desktop/AllEventsDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-md">All events</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden md:flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-sm shrink-0" title="aarav@pangat.in · Owner">
+            <span data-design-text-token="label-sm">AK</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Aarav Kulkarni</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Owner</span>
+          </div>
+        </div>
+        <a href="../landing-desktop/LandingDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-md">Sign out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 px-section py-gutter-xl">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Event Strip & Top Actions (Identical Shell Header) -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline-variant/60">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Owner</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Feb 14–16, 2027 • Udaipur</span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Meera &amp; Kabir&#39;s Wedding</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">मीरा आणि कबीरचे लग्न • 360 families invited</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <div role="tablist" aria-label="Side filter" class="inline-flex p-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant/60 gap-gutter-xs">
+              <button role="tab" aria-selected="true" type="button" class="px-gutter-md py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md">Both sides</button>
+              <button role="tab" aria-selected="false" type="button" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">Bride&#39;s side</button>
+              <button role="tab" aria-selected="false" type="button" class="px-gutter-md py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">Groom&#39;s side</button>
+            </div>
+
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add expense</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Sub-navigation Tabs: Guest list | Slips print list | Language -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div role="tablist" aria-label="Guest list and slips views" class="inline-flex p-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant/60 gap-gutter-xs">
+            <button role="tab" aria-selected="true" type="button" data-subtab="families" class="gl-subtab px-gutter-lg py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md">Guest list</button>
+            <button role="tab" aria-selected="false" type="button" data-subtab="slips" class="gl-subtab px-gutter-lg py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">Print slips (14)</button>
+            <button role="tab" aria-selected="false" type="button" data-subtab="language" class="gl-subtab px-gutter-lg py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface">Slip language</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-md">Import from Excel</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+              <span data-design-text-token="label-md">Export to Excel</span>
+            </button>
+            <button id="btn-add-family" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+              <span data-design-text-token="label-md">+ Add a family</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL 1: Guest List -->
+        <div id="panel-families" class="flex flex-col gap-gutter-xl">
+          <!-- Wrong-Link Request Card (Section D2) -->
+          <section aria-label="Wrong-link requests" class="bg-light-surface-container-low border border-light-outline-variant rounded-xl px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md">
+              <span class="material-symbols-outlined text-[20px] text-light-primary mt-0.5 shrink-0" aria-hidden="true">link_off</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  Someone opened the link for <strong>Shri. A. Joshi &amp; family</strong> and said it isn&#39;t them. Their mobile: <span class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">+91 98765 43210</span>
+                </p>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Matched to: Kulkarni Family (Bride&#39;s side)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" class="px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change" data-design-text-token="label-md">Send their link on WhatsApp</button>
+              <button type="button" class="px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change" data-design-text-token="label-md">Dismiss</button>
+            </div>
+          </section>
+
+          <!-- Summary Cards (Section D1) -->
+          <section aria-label="Guest list summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Invited families</span>
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">360</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">195 Bride · 165 Groom</span>
+            </article>
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Missing details</span>
+              <span class="font-headline text-headline-md text-light-secondary tabular-nums" data-design-text-token="headline-md">12</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">12 no mobile · 8 no Marathi</span>
+            </article>
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Invitations not sent</span>
+              <span class="font-headline text-headline-md text-light-primary tabular-nums" data-design-text-token="headline-md">42</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">318 of 360 sent (Tap to filter)</span>
+            </article>
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-xs h-full">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Over Guest Count</span>
+              <span class="font-headline text-headline-md text-light-error tabular-nums" data-design-text-token="headline-md">3</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">More replied than card limit</span>
+            </article>
+          </section>
+
+          <!-- Search + Function Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="relative flex-1 min-w-[260px] max-w-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="family-search" type="search" placeholder="Search by name, mobile, code, place or notes..." class="w-full pl-10 pr-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-md px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant/60">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Functions:</span>
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">spa</span> Haldi
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">favorite</span> Wedding
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px] text-light-tertiary" aria-hidden="true">nightlife</span> Reception
+              </span>
+            </div>
+          </div>
+
+          <!-- Families Table -->
+          <section aria-label="Families table" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-light-outline-variant/60 bg-light-surface-container-low">
+                    <th class="py-gutter-md px-gutter-lg font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Family</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Guest Count</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Side</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mobile &amp; Place</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Code</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Invited to</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Replied</th>
+                    <th class="py-gutter-md px-gutter-md font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mode</th>
+                    <th class="py-gutter-md px-gutter-lg font-label text-label-sm text-light-on-surface-variant text-center" data-design-text-token="label-sm">Print slip</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant/40">
+                  <!-- Row 1 -->
+                  <tr class="family-row hover:bg-light-surface-container-low/50 transition-colors" data-search="deshmukh देशमुख pune 9823011223 k7m2pq">
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div class="flex flex-col">
+                        <a href="../household-detail-desktop/HouseholdDetailDesktop.html" class="font-title text-title-md text-light-primary hover:underline" data-design-text-token="title-md">Shri. R. Deshmukh &amp; family</a>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">श्री. रा. देशमुख आणि परिवार</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">4</span>
+                        <span class="inline-flex w-fit px-gutter-sm py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm" data-design-text-token="label-sm">6 replied</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Bride&#39;s side</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">+91 98230 11223</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Pune · पुणे</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">K7M2PQ</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-[18px] text-light-secondary" title="Haldi">spa</span>
+                        <span class="material-symbols-outlined text-[18px] text-light-primary" title="Wedding">favorite</span>
+                        <span class="material-symbols-outlined text-[18px] text-light-tertiary" title="Reception">nightlife</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm" data-design-text-token="label-sm">Replied</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="inline-flex items-center gap-0.5 text-light-primary" title="Card sent">
+                          <span class="material-symbols-outlined text-[16px]">mail</span>
+                          <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                        </span>
+                        <span class="inline-flex items-center gap-0.5 text-light-primary" title="WhatsApp sent">
+                          <span class="material-symbols-outlined text-[16px]">chat</span>
+                          <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-lg text-center">
+                      <input type="checkbox" checked aria-label="Print slip for Deshmukh family" class="w-4 h-4 rounded border-light-outline text-light-primary focus:ring-light-primary">
+                    </td>
+                  </tr>
+
+                  <!-- Row 2 -->
+                  <tr class="family-row hover:bg-light-surface-container-low/50 transition-colors" data-search="kulkarni कुलकर्णी mumbai 9876543210 m4n9rt">
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div class="flex flex-col">
+                        <a href="#family-kulkarni" class="font-title text-title-md text-light-primary hover:underline" data-design-text-token="title-md">Dr. S. Kulkarni &amp; family</a>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">डॉ. सु. कुलकर्णी आणि परिवार</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">3</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Bride&#39;s side</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">+91 98765 43210</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Mumbai · मुंबई</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">M4N9RT</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-[18px] text-light-primary" title="Wedding">favorite</span>
+                        <span class="material-symbols-outlined text-[18px] text-light-tertiary" title="Reception">nightlife</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container/30 text-light-secondary font-label text-label-sm" data-design-text-token="label-sm">Partly</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="inline-flex items-center gap-0.5 text-light-on-surface-variant" title="WhatsApp pending">
+                          <span class="material-symbols-outlined text-[16px]">chat</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-lg text-center">
+                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">—</span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 3 -->
+                  <tr class="family-row hover:bg-light-surface-container-low/50 transition-colors" data-search="mehta मेहता udaipur 9920144556 p2w8vx">
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div class="flex flex-col">
+                        <a href="#family-mehta" class="font-title text-title-md text-light-primary hover:underline" data-design-text-token="title-md">Smt. Kavita Mehta &amp; family</a>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">श्रीमती कविता मेहता आणि परिवार</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">5</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm" data-design-text-token="label-sm">Groom&#39;s side</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">+91 99201 44556</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Udaipur · उदयपूर</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">P2W8VX</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-[18px] text-light-secondary" title="Haldi">spa</span>
+                        <span class="material-symbols-outlined text-[18px] text-light-primary" title="Wedding">favorite</span>
+                        <span class="material-symbols-outlined text-[18px] text-light-tertiary" title="Reception">nightlife</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">No reply</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="inline-flex items-center gap-0.5 text-light-on-surface-variant" title="Card not sent yet">
+                          <span class="material-symbols-outlined text-[16px]">mail</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-lg text-center">
+                      <input type="checkbox" checked aria-label="Print slip for Mehta family" class="w-4 h-4 rounded border-light-outline text-light-primary focus:ring-light-primary">
+                    </td>
+                  </tr>
+
+                  <!-- Row 4 -->
+                  <tr class="family-row hover:bg-light-surface-container-low/50 transition-colors" data-search="patil पाटील nashik 9811022334 b6y4qz">
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div class="flex flex-col">
+                        <a href="#family-patil" class="font-title text-title-md text-light-primary hover:underline" data-design-text-token="title-md">Shri. V. Patil &amp; family</a>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">श्री. वि. पाटील आणि परिवार</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">2</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Bride&#39;s side</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex flex-col">
+                        <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">+91 98110 22334</span>
+                        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Nashik · नाशिक</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">B6Y4QZ</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-xs">
+                        <span class="material-symbols-outlined text-[18px] text-light-primary" title="Wedding">favorite</span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">No reply</span>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="inline-flex items-center gap-0.5 text-light-primary" title="Card sent">
+                          <span class="material-symbols-outlined text-[16px]">mail</span>
+                          <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-lg text-center">
+                      <input type="checkbox" checked aria-label="Print slip for Patil family" class="w-4 h-4 rounded border-light-outline text-light-primary focus:ring-light-primary">
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-gutter-xl py-gutter-md border-t border-light-outline-variant/60 flex items-center justify-between bg-light-surface-container-low">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Showing 1–50 of 360 families</span>
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" disabled class="px-gutter-md py-gutter-xs rounded-md border border-light-outline-variant/60 text-light-outline font-label text-label-md">Previous</button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container">Next</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- PANEL 2: Print Slips (Section E) -->
+        <div id="panel-slips" hidden class="flex flex-col gap-gutter-xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            <!-- Left: A4 8-up Slip Preview -->
+            <section class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col">
+                  <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">14 slips on the print list · 2 A4 sheets</h2>
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sheet 1 of 2 · slips 1–8 of 14 (97 × 70 mm each)</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" class="px-gutter-md py-gutter-xs rounded-md border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">Tick all</button>
+                  <button type="button" class="px-gutter-md py-gutter-xs rounded-md border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container">Untick all</button>
+                </div>
+              </div>
+
+              <!-- Sample Printed Slip Grid (2 columns preview of 8-per-A4) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-low border border-dashed border-light-outline">
+                <!-- Slip 1 -->
+                <div class="bg-light-surface-container-lowest border border-dashed border-light-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Meera &amp; Kabir&#39;s Wedding · Pangat</span>
+                    <input type="checkbox" checked aria-label="Include slip 1" class="w-4 h-4 rounded border-light-outline text-light-primary">
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-md">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">श्री. रा. देशमुख आणि परिवार</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Shri. R. Deshmukh &amp; family</span>
+                      <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Scan to tell us who&#39;s coming.</span>
+                    </div>
+                    <div class="w-16 h-16 shrink-0 rounded-sm border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[36px] text-light-on-surface" aria-hidden="true">qr_code_2</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant/40">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">K7M2PQ</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Reply by 13 Dec 2026</span>
+                  </div>
+                </div>
+
+                <!-- Slip 2 -->
+                <div class="bg-light-surface-container-lowest border border-dashed border-light-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Meera &amp; Kabir&#39;s Wedding · Pangat</span>
+                    <input type="checkbox" checked aria-label="Include slip 2" class="w-4 h-4 rounded border-light-outline text-light-primary">
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-md">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">श्रीमती कविता मेहता आणि परिवार</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Smt. Kavita Mehta &amp; family</span>
+                      <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Scan to tell us who&#39;s coming.</span>
+                    </div>
+                    <div class="w-16 h-16 shrink-0 rounded-sm border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[36px] text-light-on-surface" aria-hidden="true">qr_code_2</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant/40">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">P2W8VX</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Reply by 13 Dec 2026</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Right: Print Controls & Tips -->
+            <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Before you print</h3>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-sm text-light-on-surface-variant list-disc pl-4">
+                  <li>Set print scale to 100% on A4 paper.</li>
+                  <li>Print one test sheet and scan a QR code first.</li>
+                  <li>No smartphone? Slips show +91 98765 43210 with their 6-character code.</li>
+                </ul>
+              </div>
+              <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+                <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+                  <span>Print 14 slips</span>
+                </button>
+                <button type="button" class="w-full px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container" data-design-text-token="label-md">Clear print list</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- PANEL 3: Slip Language -->
+        <div id="panel-language" hidden class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Set slip &amp; message language</h2>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Change selected:</span>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">मराठी</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">English</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Both</button>
+            </div>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Changes save automatically as you tap. Used for printed slips, WhatsApp messages, and the guest reply page.</p>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Add a Family Modal (Section D3) -->
+  <div id="add-family-modal" hidden role="dialog" aria-modal="true" aria-labelledby="add-family-title" class="fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-gutter-lg">
+    <div class="w-full max-w-2xl bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg max-h-[921px] overflow-y-auto" data-stitch-vh="max-h-[921px]===max-h-[90vh]">
+      <div class="flex items-center justify-between pb-gutter-md border-b border-light-outline-variant/60">
+        <h2 id="add-family-title" class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Add a family</h2>
+        <button id="btn-close-family-modal" type="button" aria-label="Close" class="w-9 h-9 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <form class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Family name (English) *</span>
+            <input type="text" placeholder="e.g. Shri. A. Joshi &amp; family" class="px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface">Family name (Marathi)</span>
+              <button type="button" class="font-label text-label-sm text-light-primary hover:underline">Suggest Marathi</button>
+            </div>
+            <input type="text" placeholder="श्री. अ. जोशी आणि परिवार" class="px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Side</span>
+            <select class="px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md">
+              <option>Bride&#39;s side</option>
+              <option>Groom&#39;s side</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Mobile number</span>
+            <div class="flex gap-gutter-xs">
+              <select class="w-24 px-gutter-sm py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md">
+                <option>+91</option>
+                <option>+1</option>
+                <option>+44</option>
+              </select>
+              <input type="tel" placeholder="98765 43210" class="flex-1 px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md">
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Language</span>
+            <div class="grid grid-cols-3 gap-gutter-xs">
+              <button type="button" class="py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm">मराठी</button>
+              <button type="button" class="py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm">English</button>
+              <button type="button" class="py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Both</button>
+            </div>
+          </div>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Guest Count (optional, 1–30)</span>
+            <input type="number" min="1" max="30" placeholder="4" class="px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-md">
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+          <button type="button" id="btn-save-add-new" class="px-gutter-lg py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container">Save family and add new</button>
+          <button type="button" id="btn-save-close" class="px-gutter-xl py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Save family and close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const subtabs = document.querySelectorAll('.gl-subtab');
+      const panels = {
+        families: document.getElementById('panel-families'),
+        slips: document.getElementById('panel-slips'),
+        language: document.getElementById('panel-language')
+      };
+
+      subtabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-subtab');
+          subtabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.className = active
+              ? 'gl-subtab px-gutter-lg py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md'
+              : 'gl-subtab px-gutter-lg py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md hover:text-light-on-surface';
+          });
+          Object.keys(panels).forEach((key) => {
+            panels[key].hidden = key !== target;
+          });
+        });
+      });
+
+      const searchInput = document.getElementById('family-search');
+      const rows = document.querySelectorAll('.family-row');
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        rows.forEach((row) => {
+          const hay = row.getAttribute('data-search') || '';
+          row.hidden = q.length > 0 && !hay.includes(q);
+        });
+      });
+
+      const modal = document.getElementById('add-family-modal');
+      document.getElementById('btn-add-family').addEventListener('click', () => { modal.hidden = false; });
+      document.getElementById('btn-close-family-modal').addEventListener('click', () => { modal.hidden = true; });
+      document.getElementById('btn-save-close').addEventListener('click', () => { modal.hidden = true; });
+    })();
+  </script>
+
+
+</body></html>

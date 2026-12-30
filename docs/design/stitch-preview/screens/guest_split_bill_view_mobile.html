@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Guest Split-Bill View (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface max-w-md mx-auto pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Guest Header -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 border-b border-light-outline-variant/60 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col min-w-0">
+        <span class="font-headline text-headline-sm text-light-on-surface truncate" data-design-text-token="headline-sm">Class of 2001 Reunion</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Private link for Suresh Nair · 2 people</span>
+      </div>
+      <span class="px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant shrink-0" data-design-text-token="label-sm">
+        Split bill
+      </span>
+    </header>
+
+    <!-- View 1: Main Balance & Itemized Breakdown -->
+    <main id="split-main-view" class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Balance Hero Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Suresh, you owe Amit</span>
+          <span class="font-mono text-display-md text-light-secondary tabular-nums" data-design-text-token="display-md">₹9,700</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Your share of ₹55,200 is ₹9,700 · Paid so far: ₹0
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <button id="btn-open-pay" type="button" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors flex items-center justify-center gap-gutter-xs" data-design-text-token="label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+            <span>Pay Amit by UPI</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="btn-mark-paid-direct" type="button" class="min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">
+              I&#39;ve paid
+            </button>
+            <button id="btn-copy-upi" type="button" class="min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-gutter-xs" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              <span id="copy-upi-label">Copy UPI ID</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- How it adds up -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">How it adds up</h2>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">5 expenses</span>
+        </div>
+
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant/40">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Villa for the night</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">₹24,000 ÷ 12 people × your 2 · Paid by Amit</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">₹4,000</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dinner</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">₹14,400 ÷ 12 people × your 2 · Paid by Farah</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">₹2,400</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Bus</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">₹9,000 ÷ 12 people × your 2 · Paid by Kavita</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">₹1,500</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Drinks</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">₹6,000 ÷ 4 families · Paid by Rohit</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">₹1,500</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Cake</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">₹1,800 ÷ 6 families · Paid by Neha</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums shrink-0" data-design-text-token="mono-md">₹300</span>
+          </div>
+
+          <div class="p-gutter-md bg-light-surface-container-low rounded-b-xl flex items-center justify-between">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Your total share</span>
+            <span class="font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">₹9,700</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- I paid for something too -->
+      <button id="btn-open-add" type="button" class="w-full min-h-[52px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg flex items-center justify-center gap-gutter-xs" data-design-text-token="label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+        <span>I paid for something too</span>
+      </button>
+
+      <p class="text-center font-body text-body-sm text-light-on-surface-variant px-gutter-md" data-design-text-token="body-sm">
+        Pangat never holds or moves money. It only keeps the record for your group.
+      </p>
+    </main>
+
+    <!-- View 2: Pay Amit -->
+    <main id="split-pay-view" hidden class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <button id="btn-back-from-pay" type="button" class="self-start inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary" data-design-text-token="label-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>Back to my balance</span>
+      </button>
+
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <span class="font-body text-body-md text-light-on-surface-variant">Pay Amit Kulkarni</span>
+          <span class="font-mono text-display-md text-light-on-surface tabular-nums">₹9,700</span>
+        </div>
+
+        <div class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Amit&#39;s UPI ID</span>
+            <span class="font-mono text-mono-md text-light-on-surface truncate">amit.k@okicici</span>
+          </div>
+          <button id="btn-copy-upi-2" type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-sm text-light-primary shrink-0">
+            Copy
+          </button>
+        </div>
+
+        <a href="upi://pay?pa=amit.k@okicici&amp;am=9700&amp;cu=INR" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+          <span>Open my UPI app</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+        </a>
+
+        <p class="font-body text-body-sm text-light-on-surface-variant">
+          The money goes straight to Amit. Pangat only keeps the record.
+        </p>
+
+        <div class="pt-gutter-md border-t border-light-outline-variant/40 flex flex-col gap-gutter-sm">
+          <span class="font-title text-title-sm text-light-on-surface">Paid already?</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button id="btn-paid-upi" type="button" class="min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md">I&#39;ve paid by UPI</button>
+            <button id="btn-paid-cash" type="button" class="min-h-[48px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md">I&#39;ve paid in cash</button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- View 3: Paid, waiting confirmation -->
+    <main id="split-waiting-view" hidden class="flex-1 px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-secondary/15 text-light-secondary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">schedule</span>
+        </div>
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface text-balance">Told Amit you&#39;ve paid ₹9,700</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          Amit confirms once it arrives. Then you&#39;re all square.
+        </p>
+        <div class="w-full bg-light-surface-container-low rounded-lg p-gutter-md flex items-center justify-between text-left">
+          <span class="font-body text-body-md text-light-on-surface">Status</span>
+          <span class="px-gutter-md py-0.5 rounded-full bg-light-secondary/15 text-light-secondary font-label text-label-sm">Waiting for Amit</span>
+        </div>
+        <button id="btn-see-all-expenses" type="button" class="w-full min-h-[52px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg">
+          See all expenses
+        </button>
+      </div>
+    </main>
+
+    <!-- View 4: I paid for something too -->
+    <main id="split-add-view" hidden class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <button id="btn-back-from-add" type="button" class="self-start inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>Back to my balance</span>
+      </button>
+
+      <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <h1 class="font-headline text-headline-md text-light-on-surface">I paid for something</h1>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="add-what" class="font-label text-label-md text-light-on-surface">What was it for?</label>
+          <input id="add-what" type="text" value="Snacks &amp; chai on the way" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="add-amount" class="font-label text-label-md text-light-on-surface">Amount (₹)</label>
+          <input id="add-amount" type="number" value="1200" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface">Split between</span>
+          <div class="grid grid-cols-3 gap-gutter-xs">
+            <button type="button" class="min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Family size</button>
+            <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">Non-veg only</button>
+            <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">Equally</button>
+          </div>
+        </div>
+
+        <div class="bg-light-surface-container-low rounded-lg p-gutter-md border border-light-outline-variant/60">
+          <p class="font-body text-body-sm text-light-on-surface">
+            Your 2 people come to ₹200, so <strong class="text-light-primary">₹1,000</strong> comes off what you owe. You&#39;ll owe <strong class="font-mono">₹8,700</strong>.
+          </p>
+        </div>
+
+        <button id="btn-save-expense" type="button" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">
+          Add it
+        </button>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const mainView = document.getElementById('split-main-view');
+      const payView = document.getElementById('split-pay-view');
+      const waitView = document.getElementById('split-waiting-view');
+      const addView = document.getElementById('split-add-view');
+
+      function show(v) {
+        mainView.hidden = v !== mainView;
+        payView.hidden = v !== payView;
+        waitView.hidden = v !== waitView;
+        addView.hidden = v !== addView;
+      }
+
+      document.getElementById('btn-open-pay').addEventListener('click', () => show(payView));
+      document.getElementById('btn-back-from-pay').addEventListener('click', () => show(mainView));
+      document.getElementById('btn-mark-paid-direct').addEventListener('click', () => show(waitView));
+      document.getElementById('btn-paid-upi').addEventListener('click', () => show(waitView));
+      document.getElementById('btn-paid-cash').addEventListener('click', () => show(waitView));
+      document.getElementById('btn-see-all-expenses').addEventListener('click', () => show(mainView));
+      document.getElementById('btn-open-add').addEventListener('click', () => show(addView));
+      document.getElementById('btn-back-from-add').addEventListener('click', () => show(mainView));
+      document.getElementById('btn-save-expense').addEventListener('click', () => show(mainView));
+
+      document.getElementById('btn-copy-upi').addEventListener('click', () => {
+        if (navigator.clipboard) navigator.clipboard.writeText('amit.k@okicici');
+        document.getElementById('copy-upi-label').textContent = 'Copied!';
+      });
+    })();
+  </script>
+
+
+</body></html>

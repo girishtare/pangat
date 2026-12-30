@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Create an Event (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Contextual Creation Header -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-low border-b border-light-outline-variant/60 px-section py-gutter-md">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <a href="all_events_desktop.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">All events</span>
+          </a>
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">celebration</span>
+            </div>
+            <span class="font-headline text-headline-sm text-light-on-surface truncate" data-design-text-token="headline-sm">Create an event</span>
+          </div>
+        </div>
+        <div class="w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Form Container -->
+    <main class="flex-1 min-w-0 px-section py-gutter-xl">
+      <form class="max-w-4xl mx-auto flex flex-col gap-gutter-lg" action="../celebrations-home-desktop/CelebrationsHomeDesktop.html">
+
+        <!-- Step 1: What are you hosting? -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">1. What are you hosting?</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Your choice sets the starting functions, guest groups, and questions.</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm" id="kind-picker">
+            <button type="button" data-kind="wedding" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">favorite</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Wedding</span>
+            </button>
+            <button type="button" data-kind="birthday" aria-pressed="true" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border-2 border-light-primary bg-light-surface-variant/60 text-light-on-surface text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">cake</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Birthday</span>
+            </button>
+            <button type="button" data-kind="housewarming" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">cottage</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Housewarming</span>
+            </button>
+            <button type="button" data-kind="gettogether" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">diversity_3</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Get-together</span>
+            </button>
+            <button type="button" data-kind="naming" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">child_care</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Naming ceremony</span>
+            </button>
+            <button type="button" data-kind="puja" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">temple_hindu</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Puja</span>
+            </button>
+            <button type="button" data-kind="office" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">business_center</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Office event</span>
+            </button>
+            <button type="button" data-kind="other" class="kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">event</span>
+              <span class="font-title text-title-md" data-design-text-token="title-md">Something else</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 2 & 3: Details & Names Guests See -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 id="kind-question-title" class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">2. Whose birthday is it?</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Name</span>
+              <input type="text" value="Aarav" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Turning</span>
+              <input type="text" value="5" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Where</span>
+              <input type="text" value="Kamala Hall, Thane" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Event languages</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">English is always included. Pick one additional language for invitations and guest pages.</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex items-center justify-between px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant/70 bg-light-surface-container text-light-on-surface">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">lock</span>
+                  <span class="font-label text-label-md" data-design-text-token="label-md">English</span>
+                </div>
+                <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Default · Always on</span>
+              </div>
+              <label class="flex items-center gap-gutter-sm">
+                <span class="sr-only">Additional language</span>
+                <select id="additional-lang-select" aria-label="Additional language" class="w-full rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+                  <option value="Marathi" selected>Marathi (मराठी)</option>
+                  <option value="Hindi">Hindi (हिन्दी)</option>
+                  <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                  <option value="Tamil">Tamil (தமிழ்)</option>
+                  <option value="Telugu">Telugu (తెలుగు)</option>
+                  <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                  <option value="Bengali">Bengali (বাংলা)</option>
+                  <option value="None">None (English only)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Name guests see (English)</span>
+              <input id="event-name-en" type="text" value="Aarav turns 5" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </label>
+            <div id="second-lang-name-wrap" class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span id="second-lang-label" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Name in Marathi</span>
+                <button id="suggest-second-lang-btn" type="button" class="font-label text-label-sm text-light-primary hover:underline" data-design-text-token="label-sm">Suggest Marathi</button>
+              </div>
+              <input id="event-name-mr" type="text" value="आरव ५ वर्षांचा होतोय" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Party date</span>
+              <input type="date" value="2027-03-20" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Replies close</span>
+              <input type="date" value="2027-03-17" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Usually 3 days before, at 11:59 pm.</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Step 4: What happens on the day -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">3. What happens on the day</h2>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container whitespace-nowrap shrink-0" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              <span>Another function</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-gutter-md">
+              <label class="flex items-center gap-gutter-sm cursor-pointer">
+                <input type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Party</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">पार्टी</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">05:00 pm</span>
+                <select aria-label="Food for Party" class="rounded-md border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm text-light-on-surface">
+                  <option selected>Veg and non-veg</option>
+                  <option>Veg only</option>
+                  <option>No food</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-gutter-md rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+              <label class="flex items-center gap-gutter-sm cursor-pointer">
+                <input type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-title text-title-md text-light-on-surface-variant" data-design-text-token="title-md">Cake cutting</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">केक कापणे</span>
+              </label>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">06:30 pm · No food</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 5: Who Pays, Guest Groups & Questions -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">4. How Pangat sets it up</h2>
+
+          <!-- Who pays (Section 3.1) -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Who pays</span>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <label class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md border-2 border-light-primary bg-light-surface-variant/60 cursor-pointer">
+                <input type="radio" name="who_pays" checked class="text-light-primary focus:ring-light-primary">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">I&#39;m paying</span>
+              </label>
+              <label class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low cursor-pointer">
+                <input type="radio" name="who_pays" class="text-light-primary focus:ring-light-primary">
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">We split the cost</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Group your guests -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/40">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Group your guests</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Only you see these. They filter your list and headcount.</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-xs" id="group-chips">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Family <button type="button" aria-label="Remove Family" class="text-light-on-surface-variant hover:text-light-on-surface">×</button></span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Friends <button type="button" aria-label="Remove Friends" class="text-light-on-surface-variant hover:text-light-on-surface">×</button></span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">School <button type="button" aria-label="Remove School" class="text-light-on-surface-variant hover:text-light-on-surface">×</button></span>
+            </div>
+            <div class="flex items-center gap-gutter-sm max-w-sm">
+              <input type="text" placeholder="New group" class="flex-1 rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+              <button type="button" class="px-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container" data-design-text-token="label-md">Add</button>
+            </div>
+          </div>
+
+          <!-- Also ask guests -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/40">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Also ask guests &amp; event options</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <label class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low cursor-pointer">
+                <input type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Ask how many children</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low cursor-pointer">
+                <input type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">When they will arrive</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low cursor-pointer">
+                <input type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Printed slips with QR code</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Submit Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-xl">
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">The kind of event can&#39;t be changed later.</span>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center gap-gutter-xs px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Create event</span>
+          </button>
+        </div>
+
+      </form>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var kindMeta = {
+        wedding: { q: "2. Whose wedding is it?", en: "Priya & Rohan's wedding", mr: "प्रिया आणि रोहनचे लग्न" },
+        birthday: { q: "2. Whose birthday is it?", en: "Aarav turns 5", mr: "आरव ५ वर्षांचा होतोय" },
+        housewarming: { q: "2. Whose new home is it?", en: "The Kulkarni family's new home", mr: "कुलकर्णी कुटुंबाचे नवीन घर" },
+        gettogether: { q: "2. What's the plan?", en: "Class of 2001 reunion", mr: "२००१ बॅचचे स्नेहसंमेलन" },
+        naming: { q: "2. Whose baby is it?", en: "Neha & Amit's baby's naming ceremony", mr: "नेहा आणि अमितच्या बाळाचे बारसे" },
+        puja: { q: "2. Which puja is it?", en: "Satyanarayan puja at the Joshi home", mr: "जोशी कुटुंबाकडे सत्यनारायण पूजा" },
+        office: { q: "2. What is the office doing?", en: "Sahyadri Tech annual dinner", mr: "सह्याद्री टेक वार्षिक स्नेहभोजन" },
+        other: { q: "2. What is it called?", en: "Family get-together", mr: "कौटुंबिक स्नेहसंमेलन" }
+      };
+
+      var buttons = document.querySelectorAll('.kind-btn');
+      var qTitle = document.getElementById('kind-question-title');
+      var enInput = document.getElementById('event-name-en');
+      var mrInput = document.getElementById('event-name-mr');
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var kind = btn.getAttribute('data-kind');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.className = 'kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container text-left';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'kind-btn flex flex-col items-start gap-gutter-xs p-gutter-md rounded-md border-2 border-light-primary bg-light-surface-variant/60 text-light-on-surface text-left';
+
+          if (kindMeta[kind]) {
+            qTitle.textContent = kindMeta[kind].q;
+            enInput.value = kindMeta[kind].en;
+            mrInput.value = kindMeta[kind].mr;
+          }
+        });
+      });
+
+      var langSelect = document.getElementById('additional-lang-select');
+      var secondWrap = document.getElementById('second-lang-name-wrap');
+      var secondLabel = document.getElementById('second-lang-label');
+      var suggestBtn = document.getElementById('suggest-second-lang-btn');
+      if (langSelect && secondWrap) {
+        langSelect.addEventListener('change', function () {
+          var lang = langSelect.value;
+          if (lang === 'None') {
+            secondWrap.hidden = true;
+          } else {
+            secondWrap.hidden = false;
+            secondLabel.textContent = 'Name in ' + lang;
+            suggestBtn.textContent = 'Suggest ' + lang;
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

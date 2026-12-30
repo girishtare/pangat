@@ -1,0 +1,372 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Guest RSVP Housewarming + Arrival (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#E08E26',
+        'success': '#146C43',
+        'warning': '#CD7F14',
+        'light-primary': '#005230',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#146C43',
+        'light-on-primary-container': '#98EAB7',
+        'light-secondary': '#895100',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDA63D',
+        'light-on-secondary-container': '#6B3F00',
+        'light-tertiary': '#782E35',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#96454B',
+        'light-on-tertiary-container': '#FFCCCD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF8',
+        'light-on-background': '#191C1B',
+        'light-surface': '#F8FAF8',
+        'light-surface-dim': '#D8DAD9',
+        'light-surface-bright': '#F8FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F2',
+        'light-surface-container': '#ECEEEC',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E1E3E1',
+        'light-on-surface': '#191C1B',
+        'light-surface-variant': '#DBE5DB',
+        'light-on-surface-variant': '#3F4941',
+        'light-outline': '#6F7A71',
+        'light-outline-variant': '#BFC9BF',
+        'light-inverse-surface': '#2E3130',
+        'light-inverse-on-surface': '#EFF1EF',
+        'light-inverse-primary': '#86D8A5',
+        'dark-primary': '#86D8A5',
+        'dark-on-primary': '#00391F',
+        'dark-primary-container': '#146C43',
+        'dark-on-primary-container': '#98EAB7',
+        'dark-secondary': '#FFB86C',
+        'dark-on-secondary': '#492900',
+        'dark-secondary-container': '#CD7F14',
+        'dark-on-secondary-container': '#2C1700',
+        'dark-tertiary': '#FFB3B5',
+        'dark-on-tertiary': '#5B1820',
+        'dark-tertiary-container': '#96454B',
+        'dark-on-tertiary-container': '#FFCCCD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111413',
+        'dark-on-background': '#E1E3E1',
+        'dark-surface': '#111413',
+        'dark-surface-dim': '#111413',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#191C1B',
+        'dark-surface-container': '#1D201F',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323534',
+        'dark-on-surface': '#E1E3E1',
+        'dark-surface-variant': '#3F4941',
+        'dark-on-surface-variant': '#BFC9BF',
+        'dark-outline': '#89938A',
+        'dark-outline-variant': '#3F4941',
+        'dark-inverse-surface': '#E1E3E1',
+        'dark-inverse-on-surface': '#2E3130',
+        'dark-inverse-primary': '#146C43',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface max-w-md mx-auto pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Guest Header -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 border-b border-light-outline-variant/60 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col min-w-0">
+        <span id="rsvp-event-title" class="font-headline text-headline-sm text-light-on-surface truncate" data-design-text-token="headline-sm">The Kulkarni family&#39;s new home</span>
+        <span id="rsvp-family-name" class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">For Deshpande family</span>
+      </div>
+
+      <div role="group" aria-label="Event languages" class="inline-flex p-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant shrink-0">
+        <button id="btn-lang-en" type="button" class="px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">English</button>
+        <button id="btn-lang-mr" type="button" class="px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">मराठी</button>
+      </div>
+    </header>
+
+    <!-- Main Reply Form -->
+    <main id="rsvp-form-view" class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <p id="rsvp-intro" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+          Flat 702, Sahyadri, Baner · Sun, Apr 11
+        </p>
+        <a href="#map-home" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+          <span data-design-text-token="label-sm">Map</span>
+        </a>
+      </div>
+
+      <!-- Function 1: Puja (No food served) -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Puja · वास्तुशांत पूजा</h2>
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sun, Apr 11 · 09:00 am</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" data-fn="puja" data-choice="yes" class="fn-btn min-h-[56px] inline-flex items-center justify-center gap-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+            <span class="lbl-coming">Coming</span>
+          </button>
+          <button type="button" data-fn="puja" data-choice="no" class="fn-btn min-h-[56px] inline-flex items-center justify-center rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="lbl-cant">Can&#39;t come</span>
+          </button>
+        </div>
+
+        <div id="puja-stepper-row" class="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/40">
+          <span class="font-body text-body-lg text-light-on-surface lbl-how-many" data-design-text-token="body-lg">How many people?</span>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" data-target="puja-count" data-delta="-1" aria-label="Decrease people for Puja" class="step-btn w-12 h-12 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-title text-title-lg flex items-center justify-center">−</button>
+            <span id="puja-count" class="w-8 text-center font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">4</span>
+            <button type="button" data-target="puja-count" data-delta="1" aria-label="Increase people for Puja" class="step-btn w-12 h-12 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-title text-title-lg flex items-center justify-center">+</button>
+          </div>
+        </div>
+
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">No food served during Puja.</p>
+      </article>
+
+      <!-- Function 2: Lunch (Veg only) -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Lunch · स्नेहभोजन</h2>
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sun, Apr 11 · 12:30 pm</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" data-fn="lunch" data-choice="yes" class="fn-btn min-h-[56px] inline-flex items-center justify-center gap-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+            <span class="lbl-coming">Coming</span>
+          </button>
+          <button type="button" data-fn="lunch" data-choice="no" class="fn-btn min-h-[56px] inline-flex items-center justify-center rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="lbl-cant">Can&#39;t come</span>
+          </button>
+        </div>
+
+        <div id="lunch-stepper-row" class="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/40">
+          <span class="font-body text-body-lg text-light-on-surface lbl-how-many" data-design-text-token="body-lg">How many people?</span>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" data-target="lunch-count" data-delta="-1" aria-label="Decrease people for Lunch" class="step-btn w-12 h-12 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-title text-title-lg flex items-center justify-center">−</button>
+            <span id="lunch-count" class="w-8 text-center font-mono text-mono-lg text-light-on-surface tabular-nums" data-design-text-token="mono-lg">4</span>
+            <button type="button" data-target="lunch-count" data-delta="1" aria-label="Increase people for Lunch" class="step-btn w-12 h-12 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-title text-title-lg flex items-center justify-center">+</button>
+          </div>
+        </div>
+
+        <p class="font-body text-body-md text-light-primary" data-design-text-token="body-md">Vegetarian food only.</p>
+      </article>
+
+      <!-- Arrival Timing Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <span id="lbl-arrive" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">When will you arrive?</span>
+        <div class="grid grid-cols-3 gap-gutter-xs">
+          <button type="button" data-arrive="Early" class="arrive-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">Early</button>
+          <button type="button" data-arrive="On time" class="arrive-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">On time</button>
+          <button type="button" data-arrive="A little late" class="arrive-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm">A little late</button>
+        </div>
+      </article>
+
+      <!-- Submit Reply -->
+      <div class="flex flex-col gap-gutter-sm">
+        <button id="btn-submit-reply" type="button" class="w-full min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors" data-design-text-token="label-lg">
+          Send our reply
+        </button>
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <p id="rsvp-cutoff" class="text-center font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            You can change this until Wed 7 April.
+          </p>
+          <a id="link-not-us" href="../guest-edge-states-mobile/GuestEdgeStatesMobile.html" class="font-label text-label-md text-light-primary underline underline-offset-4 py-1" data-design-text-token="label-md">
+            This isn&#39;t for us
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <!-- Thank You View -->
+    <main id="rsvp-thankyou-view" hidden class="flex-1 px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-primary/10 text-light-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">check_circle</span>
+        </div>
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface text-balance" data-design-text-token="headline-lg-mobile">Thank you! We look forward to seeing you.</h1>
+        <p id="ty-summary" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Puja: 4 people · Lunch: 4 people (Veg only) · Arriving on time</p>
+        <button id="btn-change-reply" type="button" class="w-full min-h-[52px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">
+          Change our reply
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      let lang = 'en';
+      let pujaChoice = 'yes';
+      let lunchChoice = 'yes';
+      let arrive = 'On time';
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.dataset.target);
+          let val = parseInt(el.textContent, 10) + parseInt(btn.dataset.delta, 10);
+          if (val < 1) val = 1;
+          if (val > 20) val = 20;
+          el.textContent = val;
+        });
+      });
+
+      document.querySelectorAll('.fn-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fn = btn.dataset.fn;
+          const choice = btn.dataset.choice;
+          if (fn === 'puja') pujaChoice = choice;
+          if (fn === 'lunch') lunchChoice = choice;
+          document.querySelectorAll(`.fn-btn[data-fn="${fn}"]`).forEach((b) => {
+            const active = b.dataset.choice === choice;
+            b.className = active
+              ? 'fn-btn min-h-[56px] inline-flex items-center justify-center gap-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-lg'
+              : 'fn-btn min-h-[56px] inline-flex items-center justify-center rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-lg';
+          });
+          document.getElementById(`${fn}-stepper-row`).hidden = choice === 'no';
+        });
+      });
+
+      document.querySelectorAll('.arrive-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          arrive = btn.dataset.arrive;
+          document.querySelectorAll('.arrive-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'arrive-btn min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm'
+              : 'arrive-btn min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm';
+          });
+        });
+      });
+
+      const btnEn = document.getElementById('btn-lang-en');
+      const btnMr = document.getElementById('btn-lang-mr');
+      function setLang(next) {
+        lang = next;
+        const isMr = lang === 'mr';
+        btnEn.className = isMr
+          ? 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm'
+          : 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm';
+        btnMr.className = isMr
+          ? 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm'
+          : 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm';
+        document.getElementById('rsvp-event-title').textContent = isMr ? 'कुलकर्णी परिवाराचे नवीन घर' : "The Kulkarni family's new home";
+        document.getElementById('rsvp-family-name').textContent = isMr ? 'देशपांडे परिवारासाठी' : 'For Deshpande family';
+        document.querySelectorAll('.lbl-coming').forEach((el) => { el.textContent = isMr ? 'येणार' : 'Coming'; });
+        document.querySelectorAll('.lbl-cant').forEach((el) => { el.textContent = isMr ? 'येऊ शकणार नाही' : "Can't come"; });
+        document.querySelectorAll('.lbl-how-many').forEach((el) => { el.textContent = isMr ? 'किती जण येणार?' : 'How many people?'; });
+        document.getElementById('lbl-arrive').textContent = isMr ? 'आपण केव्हा पोहोचाल?' : 'When will you arrive?';
+        document.getElementById('btn-submit-reply').textContent = isMr ? 'उत्तर पाठवा' : 'Send our reply';
+        document.getElementById('rsvp-cutoff').textContent = isMr ? '७ एप्रिलपर्यंत बदल करता येईल.' : 'You can change this until Wed 7 April.';
+      }
+      btnEn.addEventListener('click', () => setLang('en'));
+      btnMr.addEventListener('click', () => setLang('mr'));
+
+      const formView = document.getElementById('rsvp-form-view');
+      const thankYouView = document.getElementById('rsvp-thankyou-view');
+      document.getElementById('btn-submit-reply').addEventListener('click', () => {
+        const pCount = pujaChoice === 'yes' ? `${document.getElementById('puja-count').textContent} people` : "Can't come";
+        const lCount = lunchChoice === 'yes' ? `${document.getElementById('lunch-count').textContent} people` : "Can't come";
+        document.getElementById('ty-summary').textContent = `Puja: ${pCount} · Lunch: ${lCount} · Arriving: ${arrive}`;
+        formView.hidden = true;
+        thankYouView.hidden = false;
+      });
+      document.getElementById('btn-change-reply').addEventListener('click', () => {
+        thankYouView.hidden = true;
+        formView.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>
