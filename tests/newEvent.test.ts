@@ -38,6 +38,10 @@ describe("checkNewEvent", () => {
     const r = checkNewEvent({ ...ok, answers: {}, nameEn: "", date: "2026-01-01", functions: [] }, "2027-01-01");
     expect(r.errors).toEqual(["Fill in: name.", "Give it a name guests will see.", "Choose a date that is still to come.", "Tick at least one thing that happens."]);
   });
+  it("doesn't also complain about function days when there is no date", () => {
+    const r = checkNewEvent({ ...ok, date: "", functions: [{ ...ok.functions[0], date: "" }] }, "2027-01-01");
+    expect(r.errors).toEqual(["Choose a date that is still to come."]);
+  });
   it("refuses a late cut-off and too many groups", () => {
     expect(checkNewEvent({ ...ok, cutoff: "2027-03-21" }, "2027-01-01").errors).toEqual(["Replies must close before the event."]);
     expect(checkNewEvent({ ...ok, groups: ["a", "b", "c", "d", "e", "f", "g"] }, "2027-01-01").errors).toEqual(["You can have up to 6 groups."]);

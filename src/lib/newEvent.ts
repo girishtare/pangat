@@ -177,9 +177,11 @@ export function checkNewEvent(input: NewEventInput, today: string): { errors: st
 
   if (input.functions.length === 0) bad("functions", "Tick at least one thing that happens.");
   else if (input.functions.length > 15) bad("functions", "An event can have at most 15 functions.");
+  // With no event date the days are empty too: that is already reported above.
+  const dated = isValidDate(input.date);
   for (const f of input.functions) {
     if (!f.en || f.en.length > 60 || f.mr.length > 60) bad("functions", "Give each function a name (up to 60 characters).");
-    if (!isValidDate(f.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time)) bad("functions", "Give each function a day and a time.");
+    if ((dated && !isValidDate(f.date)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time)) bad("functions", "Give each function a day and a time.");
     if (!["both", "veg", "none"].includes(f.food)) bad("functions", "Choose what food each function has.");
   }
 
