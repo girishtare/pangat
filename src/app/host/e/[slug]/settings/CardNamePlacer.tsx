@@ -157,7 +157,7 @@ export default function CardNamePlacer({
               </button>
             )}
           </div>
-          {status && <p className={`text-sm font-semibold ${status.ok ? "text-leaf" : "text-kumkum"}`}>{status.text}</p>}
+          {status && <p className={`text-sm font-semibold ${status.ok ? "text-leaf" : "text-danger"}`}>{status.text}</p>}
         </div>
         <div className="min-w-0">
           {type === "application/pdf" && (
@@ -176,7 +176,7 @@ export default function CardNamePlacer({
             </div>
           )}
           {problem ? (
-            <p className="text-sm font-semibold text-kumkum">{problem}</p>
+            <p className="text-sm font-semibold text-danger">{problem}</p>
           ) : !preview ? (
             <p className="text-sm text-ink-soft">Loading the card…</p>
           ) : type === "application/pdf" ? (
