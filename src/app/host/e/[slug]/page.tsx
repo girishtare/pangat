@@ -5,6 +5,7 @@ import { formatDay } from "@/lib/i18n";
 import { canSeeLookup } from "@/lib/lookup";
 import { dueOf, formatRupees } from "@/lib/expenses";
 import { forecast } from "@/lib/forecast";
+import { pageShown } from "@/lib/pages";
 import { SIDE_IN_TEXT, SIDE_NAME, SIDE_POSSESSIVE, factsFor, scopesFor, type Scope } from "@/lib/sides";
 import { listPendingLookups, loadNudges, recordDashboardView } from "@/lib/store/admin";
 import { loadExpenses } from "@/lib/store/expenses";
@@ -77,7 +78,7 @@ export default async function EventDashboard({
 
     const [nudges, money, tasks, helpers] = await Promise.all([
       over || closed || silent === 0 ? null : loadNudges(host.event.id),
-      host.canManage ? loadExpenses(host.client, host.event.id) : null,
+      host.canManage && pageShown(host.event, "expenses") ? loadExpenses(host.client, host.event.id) : null,
       listTasks(host.client, host.event.id),
       listHelpers(host.client, host.event.id),
     ]);
@@ -137,8 +138,9 @@ export default async function EventDashboard({
     }
 
     const open = sortTasks(tasks.filter((t) => t.status !== "done"))[0];
+    const hasTodo = pageShown(host.event, "todo");
     const who = open && helpers.find((h) => h.id === open.helperId)?.fullName;
-    cards.push(
+    if (hasTodo) cards.push(
       <ActionCard
         key="todo"
         title={open ? "Next to do" : "Nothing to do"}
@@ -217,7 +219,7 @@ export default async function EventDashboard({
           )}
         </EmptyState>
       ) : data.facts.length === 0 ? (
-        <FirstSteps steps={firstSteps(base, data.functions, host.canManage)} />
+        <FirstSteps steps={firstSteps(base, data.functions, host.canManage && pageShown(host.event, "numbers"))} />
       ) : (
         <Dashboard data={data} scope={scope} settingsHref={host.canManage ? `${base}/settings` : null} actions={await actionCards()} />
       )}
@@ -235,14 +237,14 @@ function headline(data: DashboardData, scope: Scope): { expected: string; where:
   return { expected: top.expected.toLocaleString("en-IN"), where: wedding ? "at the wedding" : `for ${top.fn.name.en}` };
 }
 
-function firstSteps(base: string, functions: FunctionInfo[], owner: boolean): Step[] {
+function firstSteps(base: string, functions: FunctionInfo[], numbers: boolean): Step[] {
   const first = functions[0];
   const steps: Step[] = [
     { title: "Event created", detail: `${first.name.en}, ${shortWhen(first.startsAt)}.`, done: true },
     { title: "Add your guests", detail: "One entry per household. Type them in or bring an Excel file.", href: `${base}/guests`, action: "Add guests" },
     { title: "Send the invitations", detail: "Each household gets its own WhatsApp link.", href: `${base}/whatsapp`, action: "See invitations" },
   ];
-  if (owner) {
+  if (numbers) {
     steps.push({ title: "Write down your family's guess", detail: "What you'd have ordered anyway, to compare later.", href: `${base}/numbers`, action: "Add the guess" });
   }
   return steps;

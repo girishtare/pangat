@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ClipboardList, ListTodo, Pencil, Users } from "lucide-react";
 import { LiveSearch } from "../../../../ui/LiveSearch";
 import { hostGate } from "@/lib/host";
+import { pageShown } from "@/lib/pages";
+import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/outreach";
 import { sideName } from "@/lib/sides";
@@ -31,6 +33,7 @@ export default async function Todo({
   const gate = await hostGate(slug);
   if (!gate.ok) return <GateMessage gate={gate} title="To-do" />;
   const { host } = gate;
+  if (!pageShown(host.event, "todo")) notFound();
 
   // Read as the host: a co-owner only gets their own side's people and tasks.
   const [helpers, allTasks, roles] = await Promise.all([

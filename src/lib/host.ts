@@ -6,12 +6,24 @@ import { isDemo } from "./store";
 import { loadHostAccess } from "./store/supabase";
 import { hostClient } from "./supabase/session";
 import { readLayouts, readPlaces, type CardKey, type NameLayout } from "./cardName";
+import type { Group } from "./sides";
 import type { Bilingual, Side } from "./types";
 
 export interface HostEvent {
   id: string;
   slug: string;
   name: Bilingual;
+  /** "wedding", or one of the other kinds (migration 0035); fixed once made. */
+  kind: string;
+  /** Pages switched on for this event (see pageShown in pages.ts). */
+  useSlips: boolean;
+  useNumbers: boolean;
+  useExpenses: boolean;
+  /** Extra questions on the guest's reply. */
+  askChildren: boolean;
+  askArrival: boolean;
+  /** Groups families are sorted into, on events without sides (a wedding has none). */
+  groups: Group[];
   cutoffAt: string;
   yesShowRate: number;
   pendingShowRate: number;
@@ -88,7 +100,7 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
     client
       .from("events")
       .select(
-        "id, slug, name_en, name_mr, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon)",
+        "id, slug, name_en, name_mr, kind, use_slips, use_numbers, use_expenses, ask_children, ask_arrival, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon)",
       )
       .eq("slug", slug)
       .maybeSingle(),
@@ -97,6 +109,13 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
   if (evRes.error) throw new Error(`event lookup failed: ${evRes.error.message}`);
   const ev = evRes.data;
   if (!ev) return { ok: false, reason: "not_host", email: who.email };
+  // Asked for only when there can be any: a wedding has sides, not groups.
+  let groups: Group[] = [];
+  if (ev.kind !== "wedding") {
+    const g = await client.from("event_groups").select("id, name_en, name_mr").eq("event_id", ev.id).order("sort_order");
+    if (g.error) throw new Error(`groups lookup failed: ${g.error.message}`);
+    groups = (g.data ?? []).map((r) => ({ id: r.id as string, name: { en: r.name_en as string, mr: (r.name_mr as string | null) ?? null } }));
+  }
   // Same order as before: by start time, then the host's order.
   const fns = [...((ev.functions ?? []) as { starts_at: string; sort_order: number | null }[])].sort(
     (a, b) => a.starts_at.localeCompare(b.starts_at) || (a.sort_order ?? 0) - (b.sort_order ?? 0),
@@ -125,6 +144,13 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
         id: ev.id,
         slug: ev.slug,
         name: { en: ev.name_en, mr: ev.name_mr },
+        kind: ev.kind,
+        useSlips: ev.use_slips,
+        useNumbers: ev.use_numbers,
+        useExpenses: ev.use_expenses,
+        askChildren: ev.ask_children,
+        askArrival: ev.ask_arrival,
+        groups,
         cutoffAt: ev.cutoff_at,
         yesShowRate: Number(ev.yes_show_rate),
         pendingShowRate: Number(ev.pending_show_rate),

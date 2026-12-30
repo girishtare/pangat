@@ -1,6 +1,8 @@
 import { FileSpreadsheet, LayoutGrid, List, Wallet } from "lucide-react";
 import { daysUntil, dueOf, dueSoon, formatRupees, METHOD_LABEL, splitLabel, summarise, type Expense, type Settlement } from "@/lib/expenses";
 import { hostGate } from "@/lib/host";
+import { pageShown } from "@/lib/pages";
+import { notFound } from "next/navigation";
 import { loadExpenses } from "@/lib/store/expenses";
 import { todayIst } from "@/lib/todo";
 import type { Side } from "@/lib/types";
@@ -40,6 +42,7 @@ export default async function Expenses({
     return <GateMessage gate={gate} title="Expenses" />;
   }
   const { host } = gate;
+  if (!pageShown(host.event, "expenses")) notFound();
 
   if (!host.canManage) {
     return (
