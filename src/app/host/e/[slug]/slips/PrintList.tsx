@@ -48,7 +48,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
   const n = shown.length;
   return (
     <div aria-busy={pending}>
-      <div className="flex flex-col gap-3 rounded-xl bg-paper-deep px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-sand-soft px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <p className="font-semibold">
           {n === 0 ? "Nothing on the print list" : `${n} slip${n === 1 ? "" : "s"} on the print list · ${Math.ceil(n / 8)} A4 sheet${Math.ceil(n / 8) === 1 ? "" : "s"}`}
         </p>
@@ -82,7 +82,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
           to add households here.
         </p>
       ) : (
-        <div className="table-scroll mt-4 rounded-[1.25rem] border border-line bg-card">
+        <div className="table-scroll card mt-4">
           <table className="table-p max-sm:text-sm">
             <thead>
               <tr>
@@ -100,7 +100,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
               {shown.map((r) => (
                 <tr key={r.id}>
                   <td className="wrap-names text-left!">
-                    <span className="block font-semibold">{r.nameEn}</span>
+                    <span className="block font-semibold text-kumkum">{r.nameEn}</span>
                     {r.nameMr && (
                       <span lang="mr" className="block text-sm text-ink-soft">
                         {r.nameMr}

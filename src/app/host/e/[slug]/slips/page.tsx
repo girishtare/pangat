@@ -182,7 +182,7 @@ export default async function Slips({
       <EventShell host={host} current="slips">
         {header}
         <section className="card p-[18px] sm:p-[22px]" aria-labelledby="print-list">
-          <h2 id="print-list" className="font-display text-[1.3125rem] text-kumkum">
+          <h2 id="print-list" className="font-display text-[1.25rem] text-ink">
             Print list
           </h2>
           <p className="mb-4 mt-0.5 text-[0.9375rem] text-ink-soft">
@@ -211,7 +211,7 @@ export default async function Slips({
       <EventShell host={host} current="slips">
         {header}
         <section className="card p-[18px] sm:p-[22px]" aria-labelledby="slip-lang">
-          <h2 id="slip-lang" className="font-display text-[1.3125rem] text-kumkum">
+          <h2 id="slip-lang" className="font-display text-[1.25rem] text-ink">
             Language of each slip
           </h2>
           <p className="mb-4 mt-0.5 text-[0.9375rem] text-ink-soft">
@@ -454,9 +454,9 @@ export default async function Slips({
                 {noMarathi} household{noMarathi === 1 ? " has" : "s have"} no Marathi name; their slips show the English name only.
               </Alert>
             )}
-            <div className="rounded-[1.25rem] bg-sand px-5 py-4">
-              <h2 className="mb-1.5 text-base font-bold">Before you print</h2>
-              <ul className="list-disc space-y-1 pl-5">
+            <div className="card bg-sand-soft p-[18px]">
+              <h2 className="mb-2 font-display text-[1.25rem] text-ink">Before you print</h2>
+              <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
                 <li>
                   A4 paper, scale <b>100%</b> (not &quot;fit to page&quot;), portrait, headers and footers off.
                 </li>
