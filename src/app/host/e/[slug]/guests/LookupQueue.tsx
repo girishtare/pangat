@@ -63,7 +63,7 @@ function Row({ slug, item }: { slug: string; item: LookupItem }) {
         </p>
       </div>
       {done ? (
-        <p role="status" className={`shrink-0 text-sm font-semibold ${done.ok ? "text-leaf" : "text-kumkum"}`}>
+        <p role="status" className={`shrink-0 text-sm font-semibold ${done.ok ? "text-leaf" : "text-danger"}`}>
           {done.text}
         </p>
       ) : (

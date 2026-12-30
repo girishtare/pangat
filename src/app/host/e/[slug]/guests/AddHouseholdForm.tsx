@@ -204,7 +204,7 @@ export default function AddHouseholdForm({
           </button>
         </div>
         {s.note && (
-          <p role={s.note.ok ? "status" : "alert"} className={`text-sm sm:text-right ${s.note.ok ? "text-ink-soft" : "text-kumkum"}`}>
+          <p role={s.note.ok ? "status" : "alert"} className={`text-sm sm:text-right ${s.note.ok ? "text-ink-soft" : "text-danger"}`}>
             {s.note.text}{" "}
             {s.note.ok && s.canUndo && (
               <button type="button" onClick={s.undo} className="inline-flex min-h-11 items-center font-bold text-kumkum underline underline-offset-2">

@@ -36,8 +36,8 @@ export function MarathiInput(props: {
       <label htmlFor={id} className="label">
         {props.label}
       </label>
-      {/* Phones: Suggest sits under the field, so the field gets the full width (Codex test, 12 Nov). */}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {/* Where the column is narrow (phones, the three-column event form), Suggest drops under the field. */}
+      <div className="flex flex-wrap gap-2">
         <input
           id={id}
           ref={ref}
@@ -46,7 +46,7 @@ export function MarathiInput(props: {
           maxLength={MARATHI_MAX[props.kind]}
           defaultValue={props.defaultValue ?? ""}
           placeholder={props.placeholder}
-          className="input min-w-0 flex-1"
+          className="input min-w-0 flex-[1_1_16rem]"
           aria-describedby={s.note ? `${id}-note` : undefined}
           onInput={(e) => e.isTrusted && s.canUndo && s.forgetUndo()}
         />
@@ -54,7 +54,7 @@ export function MarathiInput(props: {
           type="button"
           onClick={suggest}
           disabled={s.pending}
-          className="btn btn-secondary shrink-0 self-start px-3 sm:self-auto"
+          className="btn btn-secondary shrink-0 px-3"
           title="Suggest the Marathi from the English"
         >
           <Languages className="h-5 w-5" aria-hidden="true" />
@@ -63,7 +63,7 @@ export function MarathiInput(props: {
         </button>
       </div>
       {s.note && (
-        <p id={`${id}-note`} role={s.note.ok ? "status" : "alert"} className={`mt-1 text-sm ${s.note.ok ? "text-ink-soft" : "text-kumkum"}`}>
+        <p id={`${id}-note`} role={s.note.ok ? "status" : "alert"} className={`mt-1 text-sm ${s.note.ok ? "text-ink-soft" : "text-danger"}`}>
           {s.note.text}{" "}
           {s.note.ok && s.canUndo && (
             <button type="button" onClick={s.undo} className="font-bold text-kumkum underline underline-offset-2">
