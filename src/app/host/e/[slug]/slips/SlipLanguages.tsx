@@ -207,7 +207,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
       </div>
 
       {/* Change many at once */}
-      <div className="mt-4 flex flex-col gap-2 rounded-xl bg-paper-deep px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-2 rounded-xl border border-line bg-sand-soft px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <span className="font-semibold">
           {ticked.size ? `${ticked.size} ticked: set them to` : "Tick households to change several at once"}
         </span>
@@ -250,7 +250,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
       {/* The list: scrolls inside its box, header row pinned. Columns after the tick-box share the width evenly.
           The box is a size container: the three language buttons show only when the table is wide enough for
           them (56rem); narrower (phone, tablet, a narrow window) each row gets a drop-down, so it never scrolls sideways. */}
-      <div className="table-scroll @container mt-4 rounded-[1.25rem] border border-line bg-card" aria-busy={pending}>
+      <div className="table-scroll card @container mt-4" aria-busy={pending}>
         <table className="table-p table-fixed max-sm:text-sm">
           <colgroup>
             <col className="w-11 sm:w-14" />
@@ -317,7 +317,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
                       />
                     </td>
                     <td className="wrap-names text-left! max-sm:px-1.5!">
-                      <span className="block font-semibold">{r.nameEn}</span>
+                      <span className="block font-semibold text-kumkum">{r.nameEn}</span>
                       {r.nameMr && (
                         <span lang="mr" className="block text-sm text-ink-soft max-sm:text-xs">
                           {r.nameMr}
