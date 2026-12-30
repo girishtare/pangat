@@ -1,5 +1,5 @@
 import { hostGate } from "@/lib/host";
-import { buildGuestTemplate } from "@/lib/template";
+import { buildGuestTemplate, buildPartyTemplate } from "@/lib/template";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +13,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     });
   }
   const { host } = gate;
-  const file = await buildGuestTemplate({
-    eventName: host.event.name,
-    functions: host.functions.map((f) => f.name),
-    hostSide: host.side,
-  });
+  const eventName = host.event.name;
+  const functions = host.functions.map((f) => f.name);
+  const file =
+    host.event.kind === "wedding"
+      ? await buildGuestTemplate({ eventName, functions, hostSide: host.side })
+      : await buildPartyTemplate({ eventName, functions, groups: host.event.groups.map((g) => g.name.en) });
   const side = host.side ? `-${host.side}` : "";
   return new Response(new Uint8Array(file), {
     headers: {

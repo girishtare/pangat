@@ -77,7 +77,13 @@ export interface RowResult {
   draft: HouseholdDraft | null;
   errors: string[];
   warnings: string[];
+  /** What the row says, for correcting it on the spot (events without sides). */
+  cells?: Record<FixField, string>;
+  /** A group the event doesn't have yet. */
+  unknownGroup?: string;
 }
+
+export type FixField = "name" | "group" | "mobile" | "cap";
 
 export interface SheetCheck {
   /** Set when the sheet cannot be read at all (no header, no Name column, too many rows). */
@@ -311,11 +317,15 @@ export function checkSheet(input: {
     let side: Side | null = null;
     const sideRaw = cell("side");
     let groupId: string | null = null;
+    let unknownGroup: string | undefined;
     if (!sided) {
       const groupRaw = cell("group");
       if (groupRaw) {
         groupId = input.groups!.find((g) => g.name.toLowerCase() === groupRaw.toLowerCase())?.id ?? null;
-        if (!groupId) errors.push(`Group "${groupRaw}" isn't one of this event's groups.`);
+        if (!groupId) {
+          unknownGroup = groupRaw.replace(/\s+/g, " ");
+          errors.push(`${unknownGroup} isn't a group yet.`);
+        }
       }
     } else if (sideRaw) {
       side = parseSide(sideRaw);
@@ -339,7 +349,7 @@ export function checkSheet(input: {
     let mobile: string | null = null;
     if (!mob.ok) errors.push(`Mobile "${mobileRaw}" doesn't look like a phone number.`);
     else mobile = mob.value;
-    if (mob.ok && !mobile) warnings.push("No mobile number: this household can't get a WhatsApp reminder.");
+    if (mob.ok && !mobile) warnings.push(`No mobile number: this ${sided ? "household" : "family"} can't get a WhatsApp reminder.`);
 
     let functionIds = allFunctionIds;
     const fnRaw = cell("functions");
@@ -377,6 +387,8 @@ export function checkSheet(input: {
     const inviteBy = parseInviteBy(inviteRaw);
     if (inviteBy === undefined) errors.push(`Send the invitation by "${inviteRaw}" should be Card, WhatsApp, or Card & WhatsApp.`);
     if (inviteBy?.wa && !mobile) errors.push("WhatsApp invitation needs a mobile number.");
+    // No slips on these events: WhatsApp when there is a mobile, else by hand ("card").
+    const invite = inviteBy ?? (sided ? null : { card: !mobile, wa: !!mobile });
 
     let softCap: number | null = null;
     const capRaw = cell("cap");
@@ -419,9 +431,11 @@ export function checkSheet(input: {
       draft:
         status === "error" || (sided && !side)
           ? null
-          : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(inviteBy ? { inviteBy } : {}) },
+          : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(invite ? { inviteBy: invite } : {}) },
       errors,
       warnings,
+      ...(sided ? {} : { cells: { name: nameEn, group: cell("group"), mobile: cell("mobile"), cap: cell("cap") } }),
+      ...(unknownGroup ? { unknownGroup } : {}),
     });
   });
 
@@ -429,6 +443,41 @@ export function checkSheet(input: {
   const counts = { new: 0, exists: 0, error: 0 };
   for (const r of rows) counts[r.status]++;
   return { problem: null, rows, counts };
+}
+
+/* ---------- Correcting a sheet on the spot ---------- */
+
+const FIX_HEADER: Record<FixField, { field: Field; title: string }> = {
+  name: { field: "nameEn", title: "Name" },
+  group: { field: "group", title: "Group" },
+  mobile: { field: "mobile", title: "Mobile" },
+  cap: { field: "cap", title: "Guest Count" },
+};
+
+const tsv = (table: string[][]) => table.map((r) => r.map((c) => c.replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+
+/** The sheet with some rows corrected. `line` is the row number as checkSheet reports it. */
+export function editRows(text: string, edits: Record<number, Partial<Record<FixField, string>>>): string {
+  const table = parseTable(text);
+  const headerIndex = table.findIndex((r) => r.some((c) => c.trim() !== ""));
+  if (headerIndex < 0) return text;
+  for (const [line, changes] of Object.entries(edits)) {
+    const row = table[Number(line) - 1];
+    if (!row) continue;
+    for (const [key, value] of Object.entries(changes) as [FixField, string][]) {
+      const { field, title } = FIX_HEADER[key];
+      let i = table[headerIndex].map(headerKey).findIndex((h) => HEADER_ALIASES[field].includes(h));
+      if (i < 0) i = table[headerIndex].push(title) - 1;
+      while (row.length < i) row.push("");
+      row[i] = value;
+    }
+  }
+  return tsv(table);
+}
+
+/** The sheet with those rows blanked (blank rows are skipped, so row numbers stay put). */
+export function dropRows(text: string, lines: number[]): string {
+  return tsv(parseTable(text).map((r, i) => (lines.includes(i + 1) ? r.map(() => "") : r)));
 }
 
 /* ---------- Excel files ---------- */
