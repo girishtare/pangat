@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ChefHat, Lock } from "lucide-react";
 import { forecast } from "@/lib/forecast";
 import { hostGate } from "@/lib/host";
+import { pageShown } from "@/lib/pages";
+import { notFound } from "next/navigation";
 import { formatDay } from "@/lib/i18n";
 import { closer, EMPTY_NUMBERS, latestToCaterer, nonvegShareCheck, toCaterer, type FunctionNumbers } from "@/lib/pilot";
 import { loadNumbers } from "@/lib/store/admin";
@@ -42,6 +44,7 @@ export default async function CatererNumbers({ params }: { params: Promise<{ slu
   const gate = await hostGate(slug);
   if (!gate.ok) return <GateMessage gate={gate} title="Caterer numbers" />;
   const { host } = gate;
+  if (!pageShown(host.event, "numbers")) notFound();
 
   if (!host.canManage) {
     return (

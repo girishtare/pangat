@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LayoutList, LogOut, ShieldAlert } from "lucide-react";
 import type { HostContext, HostGate } from "@/lib/host";
+import { pageShown } from "@/lib/pages";
 import { scopeLabel } from "@/lib/sides";
 import { shortDay } from "@/lib/when";
 import { Wordmark } from "../ui/kit";
@@ -42,8 +43,13 @@ export function SignOutButton({ compact = false, variant = "button" }: { compact
   );
 }
 
+/** "Co-owner · Bride's side" on a wedding; other kinds have no sides to name. */
+function coOwnerLabel(host: HostContext): string {
+  return host.event.kind === "wedding" ? `Co-owner · ${scopeLabel(host.side ?? "both")}` : "Co-owner";
+}
+
 function roleLabel(host: HostContext): string {
-  return host.role === "owner" ? "Owner" : `Co-owner · ${scopeLabel(host.side ?? "both")}`;
+  return host.role === "owner" ? "Owner" : coOwnerLabel(host);
 }
 
 /** The pages grouped into the menu's places; a place with two or more pages shows them as tabs above the page. */
@@ -80,7 +86,7 @@ function navigation(host: HostContext, current: NavKey): { places: NavItem[]; ta
   const places: NavItem[] = [];
   let tabs: NavItem[] = [];
   for (const place of PLACES) {
-    const pages = place.pages.filter((p) => !p.ownerOnly || host.canManage);
+    const pages = place.pages.filter((p) => (!p.ownerOnly || host.canManage) && pageShown(host.event, p.key));
     if (pages.length === 0) continue;
     const active = place.pages.some((p) => p.key === current);
     places.push({ key: pages[0].key, href: base + pages[0].path, label: place.label, icon: pages[0].key, active });
@@ -93,7 +99,7 @@ function navigation(host: HostContext, current: NavKey): { places: NavItem[]; ta
 
 /** "You are the owner", or the co-owner's side. */
 function roleLine(host: HostContext): string {
-  return host.role === "owner" ? "You are the owner" : `Co-owner · ${scopeLabel(host.side ?? "both")}`;
+  return host.role === "owner" ? "You are the owner" : coOwnerLabel(host);
 }
 
 /**

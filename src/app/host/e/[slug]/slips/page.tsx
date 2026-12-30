@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Languages, ListChecks, Printer, SlidersHorizontal } from "lucide-react";
 import { hostGate } from "@/lib/host";
+import { pageShown } from "@/lib/pages";
+import { notFound } from "next/navigation";
 import { sortGuests } from "@/lib/guestSort";
 import { chunk, displayPhone, guestLink } from "@/lib/outreach";
 import { QrCode } from "../../../../ui/QrCode";
@@ -150,6 +152,7 @@ export default async function Slips({
   const gate = await hostGate(slug);
   if (!gate.ok) return <GateMessage gate={gate} title="Slips" />;
   const { host } = gate;
+  if (!pageShown(host.event, "slips")) notFound();
 
   // By household name, A to Z, on every tab and in print (owner, 12 Nov).
   const all = sortGuests(await listGuests(host.client, host.event.id), "name", "asc");
