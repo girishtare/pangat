@@ -114,7 +114,7 @@ export default function NamedCardView({
         अ <i>a</i>
       </span>
       <Logo lang={lang} className="mx-auto h-14" />
-      <h1 className="mt-4 font-heading-e text-[26px] font-bold leading-tight text-maroon">{t.title}</h1>
+      <h1 className="mt-4 font-heading-e text-[26px] font-semibold leading-tight text-maroon">{t.title}</h1>
 
       {!blobUrl && !failed && (
         <p className="mt-6 flex items-center justify-center gap-3" role="status">

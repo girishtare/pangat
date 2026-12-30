@@ -234,7 +234,7 @@ export default function CardButton({
       </button>
       {viewer && pages && <CardViewer pages={pages} made={made} uiLang={uiLang} onClose={() => setViewer(false)} />}
       {menu && made && (
-        <div role="menu" className="absolute left-1/2 z-20 mt-1.5 w-max min-w-[11rem] -translate-x-1/2 overflow-hidden rounded-xl border border-sand bg-white text-left shadow-[0_8px_24px_rgba(60,30,20,0.18)]">
+        <div role="menu" className="absolute left-1/2 z-20 mt-1.5 w-max min-w-[11rem] -translate-x-1/2 overflow-hidden rounded-xl border border-sand bg-white text-left shadow-[0_8px_24px_rgba(25,28,27,0.18)]">
           <a role="menuitem" href={made.href} target="_blank" rel="noopener" className={item} onClick={() => setMenu(false)}>
             <ExternalLink className="h-5 w-5 shrink-0 text-maroon" aria-hidden="true" />
             {t.open}
@@ -295,8 +295,8 @@ function CardViewer({ pages, made, uiLang, onClose }: { pages: string[]; made: M
 
   const bar = "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-bold";
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t.page.replace(/,.*$/, "")} className="fixed inset-0 z-50 flex flex-col bg-[#2b1d17]">
-      <div className="flex shrink-0 items-center justify-between gap-2 bg-[#2b1d17] px-2 py-1.5">
+    <div role="dialog" aria-modal="true" aria-label={t.page.replace(/,.*$/, "")} className="fixed inset-0 z-50 flex flex-col bg-[#191c1b]">
+      <div className="flex shrink-0 items-center justify-between gap-2 bg-[#191c1b] px-2 py-1.5">
         <button ref={closeBtn} type="button" onClick={() => history.back()} className={`${bar} text-white`}>
           <X className="h-5 w-5" aria-hidden="true" />
           {t.close}
