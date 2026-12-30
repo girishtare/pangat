@@ -93,7 +93,7 @@ export default async function Todo({
     return qs ? `${base}?${qs}` : base;
   };
   const pill = (active: boolean) =>
-    `inline-flex min-h-11 items-center rounded-full border-2 px-4 font-bold ${active ? "border-ink bg-ink text-white" : "border-line bg-card text-ink hover:border-ink"}`;
+    `inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-bold ${active ? "bg-card text-kumkum shadow-sm" : "text-ink hover:bg-card/70"}`;
   const dueLabel = (t: Task) => shortDay(`${t.dueOn}T12:00:00+05:30`);
   const sendHref = (t: Task) => {
     const h = helperById.get(t.helperId);
@@ -149,10 +149,10 @@ export default async function Todo({
 
       <section className="mt-6" aria-labelledby="tasks-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="tasks-title" className="font-display text-[1.3125rem] text-kumkum">
+          <h2 id="tasks-title" className="font-display text-[1.25rem] text-ink">
             Tasks{person ? ` · ${person.fullName}` : ""}
           </h2>
-          <div className="flex flex-wrap gap-2">
+          <div className="inline-flex gap-1 rounded-xl bg-sand-soft p-1">
             <Link href={href({ show: "open" })} aria-current={show === "open" ? "true" : undefined} className={pill(show === "open")}>
               Open
             </Link>
@@ -215,7 +215,7 @@ export default async function Todo({
           </div>
         ) : (
           <>
-            <div className="table-scroll mt-4 hidden rounded-[1.25rem] border border-line bg-card lg:block">
+            <div className="table-scroll mt-4 hidden rounded-[18px] border border-line bg-card lg:block">
               <table className="table-p min-w-[900px]">
                 <thead>
                   <tr>
@@ -258,7 +258,7 @@ export default async function Todo({
                         </td>
                         <td>{t.functionId ? (fnName.get(t.functionId) ?? "—") : "—"}</td>
                         <td className="whitespace-nowrap">
-                          <span className={late ? "font-bold text-kumkum" : ""}>{dueLabel(t)}</span>
+                          <span className={late ? "font-bold text-danger" : ""}>{dueLabel(t)}</span>
                           {late && <div className="text-xs font-bold text-danger">Overdue</div>}
                         </td>
                         <td>
@@ -301,7 +301,7 @@ export default async function Todo({
                         "—"
                       )}
                       {t.functionId && fnName.get(t.functionId) ? ` · ${fnName.get(t.functionId)}` : ""} ·{" "}
-                      <span className={late ? "font-bold text-kumkum" : ""}>
+                      <span className={late ? "font-bold text-danger" : ""}>
                         by {dueLabel(t)}
                         {late ? " (overdue)" : ""}
                       </span>
@@ -347,7 +347,7 @@ export default async function Todo({
             </EmptyState>
           </div>
         ) : (
-          <div className="relative mt-4 overflow-x-auto rounded-[1.25rem] border border-line bg-card">
+          <div className="relative mt-4 overflow-x-auto rounded-[18px] border border-line bg-card">
             <table className="table-p min-w-[560px]">
               <thead>
                 <tr>
@@ -407,9 +407,9 @@ function Side({ side }: { side: SideType | null }) {
 
 function Count({ value, label, warn = false }: { value: number; label: string; warn?: boolean }) {
   return (
-    <div className={`card px-[18px] py-4 ${warn ? "border-kumkum" : ""}`}>
-      <p className={`font-display text-[1.75rem] leading-none ${warn ? "text-kumkum" : "text-ink"}`}>{value}</p>
-      <p className="mt-1.5 font-bold">{label}</p>
+    <div className={`card px-[18px] py-4 ${warn ? "border-danger" : ""}`}>
+      <p className={`font-display text-[1.75rem] leading-none ${warn ? "text-danger" : "text-ink"}`}>{value}</p>
+      <p className="mt-1.5 text-sm text-ink-soft">{label}</p>
     </div>
   );
 }
