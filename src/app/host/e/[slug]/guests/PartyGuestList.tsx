@@ -19,6 +19,8 @@ const n = (v: number) => v.toLocaleString("en-IN");
 
 export type PartyQuery = { q?: string; sort?: string; dir?: string; page?: string; show?: string; group?: string };
 type Show = "invite" | "waiting" | "over" | "nomobile";
+/** A row as sorted: its group's name stands where a wedding's side would. */
+type Row = Omit<GuestRow, "side"> & { side: string };
 
 /** The guest list of an event that isn't a wedding: groups instead of sides, no slips or cards. */
 export default function PartyGuestList({
@@ -49,8 +51,8 @@ export default function PartyGuestList({
 
   const fact = new Map(facts.map((f) => [`${f.householdId} ${f.functionId}`, f]));
   const groupName = (id: string | null | undefined) => groups.find((g) => g.id === id)?.name.en ?? "";
-  const invited = (g: GuestRow) => g.invite.waSent || invitedOn.has(g.id);
-  const tests: Record<Show, (g: GuestRow) => boolean> = {
+  const invited = (g: GuestRow | Row) => g.invite.waSent || invitedOn.has(g.id);
+  const tests: Record<Show, (g: GuestRow | Row) => boolean> = {
     invite: (g) => !!g.mobile && !invited(g) && g.replied.length === 0,
     waiting: (g) => g.replied.length < g.functionIds.length,
     over: (g) => g.softCap !== null && g.maxHeads > g.softCap,
@@ -105,7 +107,7 @@ export default function PartyGuestList({
   const functions = host.functions;
   const several = functions.length > 1;
 
-  const coming = (g: GuestRow, functionId: string) => {
+  const coming = (g: Row, functionId: string) => {
     if (!g.functionIds.includes(functionId)) return <span className="text-ink-soft">Not invited</span>;
     const f = fact.get(`${g.id} ${functionId}`);
     if (!f || f.status === "pending") return <span className="badge badge-no">Waiting</span>;
@@ -119,13 +121,13 @@ export default function PartyGuestList({
       </span>
     );
   };
-  const sent = (g: GuestRow) =>
+  const sent = (g: Row) =>
     g.mobile ? (
       <InviteSent slug={slug} id={g.id} name={g.nameEn} modes={{ ...g.invite, card: false, wa: true }} />
     ) : (
       <span className="text-sm text-ink-soft">By hand</span>
     );
-  const guestCount = (g: GuestRow) =>
+  const guestCount = (g: Row) =>
     g.softCap === null ? (
       <span className="text-ink-soft">—</span>
     ) : (
