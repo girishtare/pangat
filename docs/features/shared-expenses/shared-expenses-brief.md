@@ -17,7 +17,7 @@ Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared ex
 
 ## Words
 
-- **Person**: someone sharing the cost. Usually a household from the guest list, but not always: the host is not a household, and a friend may pay without being invited.
+- **Person**: someone sharing the cost. Usually a family from the guest list, but not always: the host is not on the list, and a friend may pay without being invited.
 - **Family size**: how many people that person pays for.
 - **Expense**: what something costs, and each person's share of it.
 - **Payment**: money given to a vendor for an expense.
@@ -26,8 +26,8 @@ Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared ex
 ## Host screens
 
 **1. Who's sharing.** Opens the first time the owner uses Expenses.
-- Lists the owner, then households with a Yes. Households that said No are shown unticked; those still to reply are left out until they do.
-- Family size starts at the household's reply (the largest function's headcount if there are several) and can be changed. So can the number eating non-veg.
+- Lists the owner, then families with a Yes. Families that said No are shown unticked; those still to reply are left out until they do.
+- Family size starts at the family's reply (the largest function's headcount if there are several) and can be changed. So can the number eating non-veg.
 - "Add someone else" takes a name, an optional mobile and a family size. *Not drawn.*
 - With only the owner ticked, the page hides splits, balances and settling up.
 
@@ -99,10 +99,10 @@ Payments: Suresh to Amit 9,700; Rohit to Farah 4,700; Rohit to Amit 2,950; Neha 
 
 ## Awkward cases
 
-- **A family size changes.** Expenses already saved keep their shares; new ones use the new size. If the household changes its reply, the owner sees "Replied 3, counted as 2" with Update. Nothing changes by itself.
+- **A family size changes.** Expenses already saved keep their shares; new ones use the new size. If the family changes its reply, the owner sees "Replied 3, counted as 2" with Update. Nothing changes by itself.
 - **Someone joins late.** They are not added to earlier expenses.
 - **Removing a person** is refused while they are in any expense, payment or settlement.
-- **Deleting a household** keeps the person and their money, without the guest list connection.
+- **Deleting a family** keeps the person and their money, without the guest list connection.
 - **An expense changes after people have settled.** Settlements stay and balances are worked out again, so someone may now be owed money.
 - **Two people edit at once.** The second save is refused: "Rohit changed this a moment ago. Look again before saving."
 - **"Not yet" on a payment** puts it back on the list and tells the payer on their link.

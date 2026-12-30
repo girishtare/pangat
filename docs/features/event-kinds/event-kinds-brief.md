@@ -10,7 +10,7 @@ Pangat stays one product with one look. The host picks a kind of event; that set
 2. **The kind only sets the starting point.** After that the host changes everything in Event settings. The kind itself can't be changed once the event exists.
 3. **Other events have groups, not sides.** A group is a label for filtering lists and headcounts. It is not an access rule.
 4. **Co-owners of other events see the whole event**, up to 3. The owner alone still has Event settings, Caterer numbers and Expenses.
-5. **"Household" stays the word** on host pages. One household still gets one link. (The new-look screens say "family" in places; settle the word before building.)
+5. **The word is "family", not "household"** (owner, 30 Dec 2026), everywhere people read it: host pages, buttons, messages, Excel. An office event says "guest". One family still gets one link. Code and database names (`households`, `household_id`) stay as they are.
 6. **Nothing the app does today is removed** (owner, 29 Dec 2026). A new look or a new kind may move or rename something, never drop it. The checklist is at the end of this brief.
 7. **Standard type sizes** (owner, 29 Dec 2026): about 14 to 15 px text and 24 to 28 px titles on laptops, 15 to 16 px text and 22 to 24 px titles on phones. The guest reply page stays slightly larger.
 
@@ -54,13 +54,13 @@ Every kind then asks the same things: the name in English and Marathi (with Sugg
 
 **Create an event.** The kind comes first. The date label, name example and "What you start with" panel follow it. If the default cut-off is already past, use the day before the event, or the day itself for an event today, and say so.
 
-**Dashboard.** With one function, a large headcount on the left and the households still waiting on the right, each with Remind. With two or more, today's function cards. The filter shows groups; hide it when there are none.
+**Dashboard.** With one function, a large headcount on the left and the families still waiting on the right, each with Remind. With two or more, today's function cards. The filter shows groups; hide it when there are none.
 
 **Guest list.** Group replaces Side, as a column and as a filter with counts. The Slips column shows only when slips are on. Phones keep today's stacked cards; the canvas shows the table scrolling only because it is a drawing.
 
-**Add one household.** Group pills replace Side. "New group" adds one in place, for the owner only. "Invited to" shows only with two or more functions. "Send the invitation by" shows only when slips are on; otherwise it is WhatsApp, or by hand when there is no mobile.
+**Add a family.** Group pills replace Side. "New group" adds one in place, for the owner only. "Invited to" shows only with two or more functions. "Send the invitation by" shows only when slips are on; otherwise it is WhatsApp, or by hand when there is no mobile.
 
-**Event settings, Guests tab (new).** Groups (English, Marathi, household count), questions, and pages in use. A group with households can't be removed until they are moved; the message says how many. Turning a page off hides it and deletes nothing. On a wedding this tab has questions and pages only.
+**Event settings, Guests tab (new).** Groups (English, Marathi, family count), questions, and pages in use. A group with families can't be removed until they are moved; the message says how many. Turning a page off hides it and deletes nothing. On a wedding this tab has questions and pages only.
 
 **Guest reply.** With one function, invitation and reply share one screen, and "This isn't for us" opens today's mobile lookup. With two or more, today's two steps stay. Children is asked under people, starts at 0 and can't exceed people. Veg stays as it is: non-veg starts at 0.
 
@@ -92,7 +92,7 @@ All changes add to what is there; no wedding row is rewritten.
 - Expenses: new tables, listed in the shared expenses brief. The wedding's tables and `save_expense` are not touched.
 - Cards: `card_event_en_path` and `card_event_mr_path`.
 
-**Access rules need no change.** `can_see_side` and `can_see_household` already let a co-owner with no side see every household, including one whose side is empty. The co-owner limit trigger also already stops at 3. Prove both in SQL with throwaway users before merging.
+**Access rules need no change.** `can_see_side` and `can_see_household` already let a co-owner with no side see every family, including one whose side is empty. The co-owner limit trigger also already stops at 3. Prove both in SQL with throwaway users before merging.
 
 ## Stages, one PR each
 
@@ -121,7 +121,7 @@ Tick each one off on the new screens before a page replaces today's.
 
 - **Home:** both sides or one side; cards invited, yes, no, waiting, replied; people invited (and cards with no guest count), confirmed, veg, non-veg, expected; how expected is worked out.
 - **Guest list:** the summary cards; add, import, export; every column and its sort; search by name, mobile, code, place or notes; 50 a page; card and WhatsApp sent ticks; print slip tick; Download patrika; the "not us" queue.
-- **Household:** name and place in both languages with Suggest Marathi and Undo; country code; language; invited by; functions; guest count; notes; reply on their behalf with arrival; clear warnings on delete.
+- **Family page and form:** name and place in both languages with Suggest Marathi and Undo; country code; language; invited by; functions; guest count; notes; reply on their behalf with arrival; clear warnings on delete.
 - **Slips:** print list, language of each slip (one or many at once), print slips with filters and sheet pager.
 - **WhatsApp:** invitation and reminder; to do and all; ticks and the send walk-through; Send again; Add to WA invitation; Share card with their name; editable text with the card links; time spent chasing.
 - **To-do:** tasks with note, function, deadline, status and overdue; search and filters; people helping; send on WhatsApp.
