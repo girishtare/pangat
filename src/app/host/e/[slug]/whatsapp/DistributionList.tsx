@@ -220,7 +220,7 @@ export default function DistributionList({
   return (
     <div>
       {/* Ticking and the send walk-through */}
-      <div className="mt-4 rounded-[1.25rem] border border-line bg-paper-deep/70 p-3.5">
+      <div className="card mt-3.5 p-3.5">
         {current ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -350,7 +350,7 @@ export default function DistributionList({
       )}
 
       {/* Laptop: table */}
-      <div className="table-scroll mt-4 hidden rounded-[1.25rem] border border-line bg-card lg:block">
+      <div className="table-scroll card mt-4 hidden lg:block">
         <table className="table-p min-w-[960px]">
           <thead>
             <tr>
@@ -382,7 +382,7 @@ export default function DistributionList({
                   />
                 </td>
                 <td className="max-w-[16rem] text-left!">
-                  <Link href={`/host/e/${slug}/guests/${r.id}`} className="wrap-names font-bold text-ink hover:text-kumkum hover:underline">
+                  <Link href={`/host/e/${slug}/guests/${r.id}`} className="wrap-names font-semibold text-kumkum underline-offset-2 hover:underline">
                     {r.nameEn}
                   </Link>
                   {showSide && (
@@ -391,7 +391,7 @@ export default function DistributionList({
                     </div>
                   )}
                 </td>
-                <td className="whitespace-nowrap">{r.mobile ?? <span className="font-bold text-kumkum">No mobile</span>}</td>
+                <td className="whitespace-nowrap font-mono text-[0.8125rem]">{r.mobile ?? <span className="font-sans font-semibold text-haldi-deep">No mobile</span>}</td>
                 <td>
                   <ModeIcons m={r.invite} wa={isWa(r)} />
                 </td>
@@ -450,7 +450,7 @@ export default function DistributionList({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
-                  <Link href={`/host/e/${slug}/guests/${r.id}`} className="wrap-names min-w-0 font-bold text-ink">
+                  <Link href={`/host/e/${slug}/guests/${r.id}`} className="wrap-names min-w-0 font-semibold text-kumkum">
                     {r.nameEn}
                   </Link>
                   {showReplied && <ReplyBadge replied={r.replied} invited={r.invited} />}
@@ -464,7 +464,7 @@ export default function DistributionList({
                       {r.mobile}
                     </span>
                   ) : (
-                    <span className="font-bold text-kumkum">No mobile</span>
+                    <span className="font-semibold text-haldi-deep">No mobile</span>
                   )}
                 </p>
                 <p className="mt-1 text-xs text-ink-soft">

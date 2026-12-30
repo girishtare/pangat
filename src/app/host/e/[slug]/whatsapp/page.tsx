@@ -36,7 +36,7 @@ export default async function WhatsApp({
   const { host } = gate;
   const kind: MessageKind = sp.kind === "reminder" ? "reminder" : "invite";
   const show: Show = sp.show === "all" ? "all" : "todo";
-  const tabNow: Tab = sp.tab === "list" || sp.tab === "time" ? sp.tab : "message";
+  const tabNow: Tab = sp.tab === "message" || sp.tab === "time" ? sp.tab : "list";
 
   const [guests, nudges, base, hosts] = await Promise.all([
     listGuests(host.client, host.event.id),
@@ -74,26 +74,19 @@ export default async function WhatsApp({
   const mins = totals.minutes % 60;
   const listTitle = show === "all" ? "All households" : kind === "invite" ? "Still to send" : "Still to remind";
   const base_ = `/host/e/${slug}/whatsapp`;
+  const pill = (on: boolean) =>
+    `flex min-h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold ${
+      on ? "bg-card text-ink shadow-[0_1px_3px_rgb(25_28_27/0.12)]" : "text-ink-soft hover:text-ink"
+    }`;
+  const switchBox = "grid grid-cols-2 gap-1 rounded-xl border border-line bg-sand-soft p-1";
   const tab = (k: MessageKind, label: string) => (
-    <Link
-      href={`${base_}?tab=${tabNow}&kind=${k}`}
-      aria-current={kind === k ? "true" : undefined}
-      className={`flex min-h-11 items-center justify-center rounded-[10px] px-3 text-center text-[0.9375rem] leading-tight sm:px-[18px] sm:text-[0.9375rem] ${
-        kind === k ? "bg-card font-bold text-kumkum shadow-[0_1px_3px_rgba(46,26,28,0.15)]" : "font-semibold text-ink hover:bg-card/60"
-      }`}
-    >
+    <Link href={`${base_}?tab=${tabNow}&kind=${k}`} aria-current={kind === k ? "true" : undefined} className={pill(kind === k)}>
       {label}
     </Link>
   );
-  const filterLink = (s: Show, label: string) => (
-    <Link
-      href={`${base_}?tab=list&kind=${kind}&show=${s}`}
-      aria-current={show === s ? "true" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 font-bold ${
-        show === s ? "border-ink bg-ink text-white" : "border-line bg-card text-ink hover:border-ink"
-      }`}
-    >
-      {label}
+  const filterLink = (s: Show, label: string, count: number) => (
+    <Link href={`${base_}?tab=list&kind=${kind}&show=${s}`} aria-current={show === s ? "true" : undefined} className={pill(show === s)}>
+      {label} ({count.toLocaleString("en-IN")})
     </Link>
   );
 
@@ -105,23 +98,23 @@ export default async function WhatsApp({
         label="WhatsApp"
         current={tabNow}
         tabs={[
-          { key: "message", label: "Message", href: `${base_}?tab=message&kind=${kind}`, icon: MessageSquareText },
           { key: "list", label: "Distribution list", href: `${base_}?tab=list&kind=${kind}`, icon: Users, count: todo.length },
+          { key: "message", label: "Message", href: `${base_}?tab=message&kind=${kind}`, icon: MessageSquareText },
           { key: "time", label: "Time spent chasing", href: `${base_}?tab=time&kind=${kind}`, icon: Clock },
         ]}
       />
 
       {tabNow !== "time" && (
-        <nav aria-label="Message type" className="mb-5 grid grid-cols-2 gap-1 rounded-[14px] bg-paper-deep p-1 sm:inline-grid">
+        <nav aria-label="Message type" className={`${switchBox} mb-4 sm:inline-grid`}>
           {tab("invite", "Invitation")}
-          {tab("reminder", "Reminder (to households waiting)")}
+          {tab("reminder", "Reminder")}
         </nav>
       )}
 
       {tabNow === "message" && (
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <section className="card p-[18px] sm:p-[22px]" aria-labelledby="message-title">
-          <h2 id="message-title" className="text-base font-bold">
+          <h2 id="message-title" className="font-display text-[1.25rem] text-ink">
             The message
           </h2>
           <p className="mb-3 text-[0.9375rem] text-ink-soft">
@@ -143,8 +136,8 @@ export default async function WhatsApp({
           <TextEditor slug={slug} kind={kind} text={template} canEdit={host.canManage} isDefault={!host.event.messageText[kind]} />
         </section>
 
-        <section className="rounded-[1.25rem] bg-sand p-[18px] sm:p-[22px]" aria-labelledby="preview-title">
-          <h2 id="preview-title" className="mb-3 text-base font-bold">
+        <section className="card bg-sand-soft p-[18px] sm:p-[22px]" aria-labelledby="preview-title">
+          <h2 id="preview-title" className="mb-3 font-display text-[1.25rem] text-ink">
             {sample ? `Preview · ${sample.nameEn}` : "Preview"}
           </h2>
           {sample ? (
@@ -164,22 +157,22 @@ export default async function WhatsApp({
 
       {tabNow === "list" && (
       <section aria-labelledby="send-list">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="send-list" className="font-display text-[1.3125rem] text-kumkum">
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-[18px] sm:p-[22px]">
+          <div className="min-w-0">
+            <h2 id="send-list" className="font-display text-[1.375rem] text-ink">
               {listTitle} · {rows.length.toLocaleString("en-IN")}
             </h2>
-            <p className="text-ink-soft">
+            <p className="mt-0.5 text-sm text-ink-soft">
               {sentCount.toLocaleString("en-IN")} sent · {repliedOut.toLocaleString("en-IN")} replied
               {kind === "reminder"
-                ? ` · ${notOnWa.toLocaleString("en-IN")} not on WhatsApp (card only or no mobile), left out`
+                ? ` (reminders go to households waiting) · ${notOnWa.toLocaleString("en-IN")} not on WhatsApp (card only or no mobile), left out`
                 : `, left out · ${allNoMobile.toLocaleString("en-IN")} have no mobile`}
             </p>
           </div>
-          <div className="flex gap-2">
-            {filterLink("todo", "To do")}
-            {filterLink("all", "All")}
-          </div>
+          <nav aria-label="Which households" className={switchBox}>
+            {filterLink("todo", "To do", todo.length)}
+            {filterLink("all", "All", listed.length)}
+          </nav>
         </div>
         {noMobile > 0 && (
           <div className="mt-3">
@@ -248,7 +241,7 @@ export default async function WhatsApp({
       <section className="card p-[18px] sm:p-7" aria-labelledby="effort-title">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 basis-60">
-            <h2 id="effort-title" className="font-display text-[1.3125rem] text-kumkum">
+            <h2 id="effort-title" className="font-display text-[1.25rem] text-ink">
               Time spent chasing replies
             </h2>
             <p className="text-[0.9375rem] text-ink-soft">
