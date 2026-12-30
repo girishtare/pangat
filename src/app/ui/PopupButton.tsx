@@ -15,8 +15,11 @@ export default function PopupButton({
   title,
   className = "btn btn-primary",
   wide = false,
+  id: buttonId,
   children,
 }: {
+  /** Set to let <OpenPopup> open this one from elsewhere on the page. */
+  id?: string;
   label: ReactNode;
   title: string;
   className?: string;
@@ -28,7 +31,7 @@ export default function PopupButton({
   const id = useId(); // one per pop-up, even when many share a title (e.g. "Edit task")
   return (
     <>
-      <button type="button" className={className} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
+      <button type="button" id={buttonId} className={className} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
         {label}
       </button>
       <dialog
@@ -50,5 +53,14 @@ export default function PopupButton({
         <div className="px-5 pb-5 pt-1">{children}</div>
       </dialog>
     </>
+  );
+}
+
+/** A second button for a pop-up whose own button stays put (so the pop-up isn't unmounted when this one goes). */
+export function OpenPopup({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" className={className} onClick={() => document.getElementById(id)?.click()} aria-haspopup="dialog">
+      {children}
+    </button>
   );
 }

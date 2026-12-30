@@ -18,7 +18,9 @@ export interface ExportReply {
 }
 
 export interface ExportHousehold {
-  side: Side;
+  /** null on events without sides. */
+  side: Side | null;
+  groupId?: string | null;
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -53,48 +55,89 @@ export function replyCell(fn: ExportFunction, invited: boolean, r: ExportReply |
  * mistake: re-importing would risk second copies with new codes, now that
  * slips are printed.
  */
-export async function buildGuestExport(opts: { eventName: Bilingual; functions: ExportFunction[]; households: ExportHousehold[] }): Promise<Buffer> {
+export async function buildGuestExport(opts: { eventName: Bilingual; functions: ExportFunction[];
+  households: ExportHousehold[];
+  /** Set for events without sides: their groups. */
+  groups?: { id: string; name: string }[] | null;
+}): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
   wb.created = new Date();
   const ws = wb.addWorksheet("Guest list", { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
 
   const fns = opts.functions;
-  ws.columns = [
-    { header: "Name", key: "name", width: 32 },
-    { header: "Marathi name", key: "nameMr", width: 32 },
-    { header: "Side", key: "side", width: 14 },
-    { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
-    { header: "Location", key: "location", width: 22 },
-    { header: "Code", key: "code", width: 10 },
-    ...fns.map((f, i) => ({ header: `Invited: ${f.name.en}`, key: `inv${i}`, width: Math.min(28, Math.max(12, f.name.en.length + 10)) })),
-    { header: "Guest Count", key: "cap", width: 12 },
-    { header: "Invitation mode", key: "invite", width: 30 },
-    { header: "Slip language", key: "slip", width: 20 },
-    ...fns.map((f, i) => ({ header: `Reply: ${f.name.en}`, key: `rep${i}`, width: Math.min(30, Math.max(16, f.name.en.length + 8)) })),
-    { header: "Comments / Notes", key: "notes", width: 40 },
-  ];
-
+  const groups = opts.groups;
   const sorted = [...opts.households].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
-  for (const h of sorted) {
-    const row: Record<string, string | number | null> = {
-      name: h.nameEn,
-      nameMr: h.nameMr ?? "",
-      side: SIDE_NAME[h.side],
-      mobile: h.mobile ?? "",
-      location: h.location ?? "",
-      code: h.shortCode,
-      cap: h.softCap,
-      invite: inviteCell(h.invite),
-      slip: SLIP[h.slipLang],
-      notes: h.notes ?? "",
-    };
-    fns.forEach((f, i) => {
-      const invited = h.functionIds.includes(f.id);
-      row[`inv${i}`] = invited ? "Yes" : "";
-      row[`rep${i}`] = replyCell(f, invited, h.replies.find((r) => r.functionId === f.id));
-    });
-    ws.addRow(row);
+  const replyColumns = fns.map((f, i) => ({ header: `Reply: ${f.name.en}`, key: `rep${i}`, width: Math.min(30, Math.max(16, f.name.en.length + 8)) }));
+  const replies = (h: ExportHousehold) =>
+    Object.fromEntries(fns.map((f, i) => [`rep${i}`, replyCell(f, h.functionIds.includes(f.id), h.replies.find((r) => r.functionId === f.id))]));
+
+  if (groups) {
+    ws.columns = [
+      { header: "Name", key: "name", width: 32 },
+      { header: "Marathi name", key: "nameMr", width: 32 },
+      ...(groups.length ? [{ header: "Group", key: "group", width: 18 }] : []),
+      { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
+      { header: "Location", key: "location", width: 22 },
+      { header: "Code", key: "code", width: 10 },
+      { header: "Guest Count", key: "cap", width: 12 },
+      { header: "WhatsApp sent", key: "sent", width: 16 },
+      ...replyColumns,
+      { header: "Comments / Notes", key: "notes", width: 40 },
+    ];
+    for (const h of sorted) {
+      ws.addRow({
+        name: h.nameEn,
+        nameMr: h.nameMr ?? "",
+        group: groups.find((g) => g.id === h.groupId)?.name ?? "",
+        mobile: h.mobile ?? "",
+        location: h.location ?? "",
+        code: h.shortCode,
+        cap: h.softCap,
+        sent: !h.mobile ? "By hand" : h.invite.waSent ? "Yes" : "Not yet",
+        notes: h.notes ?? "",
+        ...replies(h),
+      });
+    }
+  } else {
+    addWeddingRows();
+  }
+
+  function addWeddingRows() {
+    ws.columns = [
+      { header: "Name", key: "name", width: 32 },
+      { header: "Marathi name", key: "nameMr", width: 32 },
+      { header: "Side", key: "side", width: 14 },
+      { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
+      { header: "Location", key: "location", width: 22 },
+      { header: "Code", key: "code", width: 10 },
+      ...fns.map((f, i) => ({ header: `Invited: ${f.name.en}`, key: `inv${i}`, width: Math.min(28, Math.max(12, f.name.en.length + 10)) })),
+      { header: "Guest Count", key: "cap", width: 12 },
+      { header: "Invitation mode", key: "invite", width: 30 },
+      { header: "Slip language", key: "slip", width: 20 },
+      ...replyColumns,
+      { header: "Comments / Notes", key: "notes", width: 40 },
+    ];
+
+    for (const h of sorted) {
+      const row: Record<string, string | number | null> = {
+        name: h.nameEn,
+        nameMr: h.nameMr ?? "",
+        side: h.side ? SIDE_NAME[h.side] : "",
+        mobile: h.mobile ?? "",
+        location: h.location ?? "",
+        code: h.shortCode,
+        cap: h.softCap,
+        invite: inviteCell(h.invite),
+        slip: SLIP[h.slipLang],
+        notes: h.notes ?? "",
+      };
+      fns.forEach((f, i) => {
+        const invited = h.functionIds.includes(f.id);
+        row[`inv${i}`] = invited ? "Yes" : "";
+      });
+      ws.addRow({ ...row, ...replies(h) });
+    }
   }
 
   const header = ws.getRow(1);

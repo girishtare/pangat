@@ -19,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const { data, error } = await host.client
     .from("households")
     .select(
-      "side, name_en, name_mr, mobile, location, soft_cap, notes, short_code, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, invites(function_id), responses(function_id, status, heads, veg)",
+      "side, group_id, name_en, name_mr, mobile, location, soft_cap, notes, short_code, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, invites(function_id), responses(function_id, status, heads, veg)",
     )
     .eq("event_id", host.event.id)
     .range(0, 9999);
@@ -28,6 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const households: ExportHousehold[] = ((data ?? []) as any[]).map((r) => ({
     side: r.side,
+    groupId: r.group_id ?? null,
     nameEn: r.name_en,
     nameMr: r.name_mr,
     mobile: r.mobile,
@@ -50,6 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     eventName: host.event.name,
     functions: host.functions.map((f) => ({ id: f.id, name: f.name, catered: f.catered, vegOnly: f.vegOnly })),
     households,
+    groups: host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en })),
   });
   // Date in India, e.g. 2026-11-14.
   const day = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Search, TriangleAlert, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Download, Search, TriangleAlert, Users } from "lucide-react";
 import { parseSort, sortGuests, type GuestSort, type SortDir } from "@/lib/guestSort";
 import type { HostContext } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
@@ -9,9 +10,10 @@ import type { InviteFact } from "@/lib/types";
 import { EmptyState, PageHeader, ReplyBadge } from "../../../../ui/kit";
 import { LiveSearch } from "../../../../ui/LiveSearch";
 import { ListPager } from "../../../../ui/ListPager";
-import PopupButton from "../../../../ui/PopupButton";
+import PopupButton, { OpenPopup } from "../../../../ui/PopupButton";
 import { RefreshOnSave } from "../../../../ui/tabSync";
 import AddHouseholdForm from "./AddHouseholdForm";
+import ImportForm from "./ImportForm";
 import InviteSent from "./InviteSent";
 
 const PER_PAGE = 50;
@@ -162,6 +164,19 @@ export default function PartyGuestList({
     </PopupButton>
   );
 
+  const importing = functions.length > 0 && (
+    <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary" id="import-families">
+      <ImportForm slug={slug} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several }} />
+      <p className="hint mt-4">Families already on the list are skipped, so the same file can be uploaded again after adding rows.</p>
+    </PopupButton>
+  );
+  const panel = (question: string, button: ReactNode) => (
+    <div className="card flex flex-col items-start gap-3 p-4">
+      <p className="font-semibold">{question}</p>
+      {button}
+    </div>
+  );
+
   const boxes: { key: Show; label: string; hint: string }[] = [
     { key: "invite", label: "Not invited yet", hint: "Send on WhatsApp" },
     { key: "waiting", label: "Still to reply", hint: "Remind them" },
@@ -179,23 +194,51 @@ export default function PartyGuestList({
             ? `${n(replied)} of ${n(guests.length)} ${guests.length === 1 ? "family has" : "families have"} replied. Replies ${closed ? "closed" : "close"} on ${formatDay(host.event.cutoffAt, "en")}.`
             : "One entry per family. Each gets its own link and short code."
         }
-        actions={add || undefined}
+        actions={
+          add ? (
+            <>
+              {importing}
+              {guests.length > 0 && (
+                <a href={`${root}/export`} className="btn btn-secondary" download>
+                  <Download className="h-5 w-5" aria-hidden="true" />
+                  Export to Excel
+                </a>
+              )}
+              {add}
+            </>
+          ) : undefined
+        }
       />
 
       {guests.length === 0 ? (
-        <EmptyState icon={Users} title="Who are you inviting?">
-          Add one entry per family. Each gets its own link and short code.
-          {host.canManage && (
-            <>
-              {" "}
-              Someone helping?{" "}
-              <Link href={`/host/e/${slug}/settings`} className="font-semibold text-kumkum underline">
-                Invite a co-owner
-              </Link>
-              .
-            </>
+        <>
+          <EmptyState icon={Users} title="Who are you inviting?">
+            Add one entry per family. Each gets its own link and short code.
+          </EmptyState>
+          {functions.length > 0 && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {panel(
+                "Have a list already?",
+                <a href={`${root}/template`} className="btn btn-secondary" download>
+                  Download the sheet
+                </a>,
+              )}
+              {panel(
+                "Copying from somewhere?",
+                <OpenPopup id="import-families" className="btn btn-secondary">
+                  Paste a list
+                </OpenPopup>,
+              )}
+              {host.canManage &&
+                panel(
+                  "Someone helping?",
+                  <Link href={`/host/e/${slug}/settings`} className="btn btn-secondary">
+                    Invite a co-owner
+                  </Link>,
+                )}
+            </div>
           )}
-        </EmptyState>
+        </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
@@ -227,7 +270,7 @@ export default function PartyGuestList({
                         key={g.id || "all"}
                         href={href({ group: g.id })}
                         aria-current={g.id === (group ?? "") ? "true" : undefined}
-                        className={`flex min-h-10 flex-1 items-center justify-center rounded-lg px-3.5 text-sm font-semibold sm:flex-none ${
+                        className={`flex min-h-10 flex-1 items-center whitespace-nowrap justify-center rounded-lg px-3.5 text-sm font-semibold sm:flex-none ${
                           g.id === (group ?? "") ? "bg-card text-ink shadow-[0_1px_3px_rgb(25_28_27/0.12)]" : "text-ink-soft hover:text-ink"
                         }`}
                       >
