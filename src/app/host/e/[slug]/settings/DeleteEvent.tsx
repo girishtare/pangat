@@ -12,7 +12,7 @@ const SECONDS = 5;
  * both buttons. Cancel (or Escape, or closing the pop-up) during the countdown
  * stops it; doing nothing deletes the event when it reaches 0.
  */
-export default function DeleteEvent({ slug, eventName, households }: { slug: string; eventName: string; households: number }) {
+export default function DeleteEvent({ slug, eventName, households, party = false }: { slug: string; eventName: string; households: number; party?: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [left, setLeft] = useState<number | null>(null); // null: not counting
@@ -86,8 +86,8 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
         <div className="space-y-3 p-5">
           <p>
             <b>{eventName}</b> will be deleted for everyone, with{" "}
-            {households === 0 ? "its" : households === 1 ? "its one household and" : `all ${households.toLocaleString("en-IN")} households and`}{" "}
-            replies, functions, slips, WhatsApp records, tasks, people helping and caterer numbers. Co-owners lose access.
+            {households === 0 ? "its" : households === 1 ? `its one ${party ? "family" : "household"} and` : `all ${households.toLocaleString("en-IN")} ${party ? "families" : "households"} and`}{" "}
+            replies, functions, {party ? "" : "slips, "}WhatsApp records{party ? "" : ", tasks, people helping and caterer numbers"}. Co-owners lose access.
           </p>
           <p className="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3 font-bold text-danger-ink">
             A deleted event can never be recovered.

@@ -89,6 +89,10 @@ function iconTaken(host: HostContext, icon: string | null | undefined, self: str
   return other ? `${other.name.en} already uses that icon. Pick another.` : null;
 }
 
+const isParty = (host: HostContext) => host.event.kind !== "wedding";
+const oneFamily = (host: HostContext) => (isParty(host) ? "family" : "household");
+const manyFamilies = (host: HostContext) => (isParty(host) ? "families" : "households");
+
 /* ---------- Event details ---------- */
 
 export async function saveEvent(slug: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -120,8 +124,10 @@ export async function saveEvent(slug: string, _prev: FormState, fd: FormData): P
     contactGroom: groom.value,
     catererDueOn: dueOn,
     catererFinalOn: finalOn,
+    // Only the party form has the question; its missing fields (groom's contact, caterer dates) save as empty.
+    ...(who.host.event.kind !== "wedding" ? { askArrival: fd.get("askArrival") === "on" } : {}),
   });
-  return done("Saved.");
+  return done(who.host.event.kind === "wedding" ? "Saved." : "Saved. Guests see any change on their link now.");
 }
 
 /* ---------- Functions ---------- */
@@ -144,7 +150,7 @@ export async function removeFunction(slug: string, functionId: string, _prev: Fo
   if (usage.replies > 0) {
     return {
       ok: false,
-      message: `${usage.replies} household${usage.replies === 1 ? " has" : "s have"} already replied for this function, so it can't be deleted.`,
+      message: `${usage.replies} ${usage.replies === 1 ? `${oneFamily(who.host)} has` : `${manyFamilies(who.host)} have`} already replied for this function, so it can't be deleted.`,
     };
   }
   await deleteFunction(who.host.event.id, functionId);
@@ -160,7 +166,7 @@ export async function createFunction(slug: string, _prev: FormState, fd: FormDat
   const taken = iconTaken(who.host, fn.icon, null);
   if (taken) return { ok: false, message: taken };
   const invited = await addFunction(who.host.event.id, fn, fd.get("inviteAll") === "on");
-  return done(`Added ${fn.nameEn}${invited ? ` and invited ${invited} household${invited === 1 ? "" : "s"}` : ""}.`);
+  return done(`Added ${fn.nameEn}${invited ? ` and invited ${invited} ${invited === 1 ? oneFamily(who.host) : manyFamilies(who.host)}` : ""}.`);
 }
 
 /* ---------- Hosts ---------- */
@@ -204,14 +210,15 @@ export async function inviteHost(slug: string, _prev: InviteState, fd: FormData)
 
   const base = await publicBaseUrl();
   const signIn = `${base}/host`;
-  const details = { eventName: who.host.event.name.en, invitedBy: await ownerName(who.host), siteUrl: base };
+  const details = { eventName: who.host.event.name.en, invitedBy: await ownerName(who.host), siteUrl: base, ...(isParty(who.host) ? { roleLabel: "Co-owner" } : {}) };
   const r = await addCoOwner(who.host.event.id, email.data, side, fullName, phone, signIn, details);
   if (!r.ok) {
     const message = {
       owner: "That person is the event's owner.",
       already: "That person is a co-owner already. Use the pencil next to their name to change their details.",
-      limit:
-        side === null
+      limit: isParty(who.host)
+        ? `This event already has ${MAX_CO_OWNERS_PER_SIDE} co-owners. Remove one first.`
+        : side === null
           ? `A side already has ${MAX_CO_OWNERS_PER_SIDE} co-owners, and someone on both sides counts on each. Remove one first, or choose one side.`
           : `The ${SIDE_IN_TEXT[side]} already has ${MAX_CO_OWNERS_PER_SIDE} co-owners. Remove one first.`,
       rate_limited: "Too many invitations just now. Please try again in an hour.",
@@ -223,7 +230,7 @@ export async function inviteHost(slug: string, _prev: InviteState, fd: FormData)
   const eventName = who.host.event.name.en;
   const whatsapp = whatsappLink(
     phone,
-    `Hello ${fullName}, I've added you as a co-owner of ${eventName} on Pangat, for ${sideWords(side)}. ` +
+    `Hello ${fullName}, I've added you as a co-owner of ${eventName} on Pangat${isParty(who.host) ? "" : `, for ${sideWords(side)}`}. ` +
       `Sign in at ${signIn} with ${email.data}${r.invited ? " (check your email to set a password, or use Google)" : ""}.`,
   );
   revalidatePath("/host", "layout");
@@ -243,7 +250,7 @@ export async function inviteHost(slug: string, _prev: InviteState, fd: FormData)
       `${details.invitedBy} has made you a co-owner of ${eventName} on Pangat.`,
       "You already have a Pangat account, so there's nothing to set up: sign in and the event is there.",
     ],
-    event: { name: eventName, role: roleLabelFor(side) },
+    event: { name: eventName, role: isParty(who.host) ? "Co-owner" : roleLabelFor(side) },
     button: { label: "Open Pangat", url: signIn },
     afterButton: `Sign in with ${email.data}, by password or with Google.`,
     footnote: `If you weren't expecting this, check with ${details.invitedBy}.`,
@@ -297,7 +304,7 @@ export async function dropHost(slug: string, userId: string, _prev: FormState): 
     greeting: `Hi ${target.fullName ?? target.displayName},`,
     paragraphs: [
       `You are no longer a co-owner of ${eventName} on Pangat, so you can't open it any more.`,
-      "If you think this is a mistake, please speak to the family.",
+      `If you think this is a mistake, please speak to the ${isParty(who.host) ? "host" : "family"}.`,
     ],
     footnote: "Thank you for helping.",
     siteUrl: await publicBaseUrl(),
@@ -327,6 +334,7 @@ export async function resendHostInvite(slug: string, userId: string, _prev: Form
     eventName: who.host.event.name.en,
     invitedBy: await ownerName(who.host),
     siteUrl: base,
+    ...(isParty(who.host) ? { roleLabel: "Co-owner" } : {}),
   });
   if (!r.ok) {
     const message = {
