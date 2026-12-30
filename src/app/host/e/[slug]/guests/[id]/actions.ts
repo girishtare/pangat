@@ -74,8 +74,10 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   if (!nameEn || nameEn.length > 120) return { ok: false, message: "Enter the household's name (up to 120 characters)." };
   if (nameMr && nameMr.length > 120) return { ok: false, message: "The Marathi name is too long." };
 
-  const side = host.side ?? parseSide(text(fd.get("side")));
-  if (!side) return { ok: false, message: "Choose bride or groom." };
+  const party = host.event.kind !== "wedding";
+  const side = party ? null : (host.side ?? parseSide(text(fd.get("side"))));
+  if (!party && !side) return { ok: false, message: "Choose bride or groom." };
+  const groupId = party ? (host.event.groups.find((g) => g.id === text(fd.get("group")))?.id ?? null) : undefined;
 
   const mob = normaliseMobile(text(fd.get("mobile")));
   if (!mob.ok) return { ok: false, message: "That mobile number doesn't look right." };
@@ -88,7 +90,8 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   const langRaw = text(fd.get("lang"));
   const slipLang = langRaw === "en" || langRaw === "mr" || langRaw === "both" ? langRaw : null;
   if (!slipLang) return { ok: false, message: "Choose Marathi, English or Both." };
-  const by = fd.getAll("inviteBy").map(String);
+  // Events without slips invite on WhatsApp, or by hand when there is no mobile.
+  const by = party ? [mob.value ? "whatsapp" : "card"] : fd.getAll("inviteBy").map(String);
   const inviteBy = { card: by.includes("card"), wa: by.includes("whatsapp") };
   if (!inviteBy.card && !inviteBy.wa) return { ok: false, message: "Choose how to send the invitation: card, WhatsApp or both." };
   if (inviteBy.wa && !text(fd.get("mobile"))) return { ok: false, message: "Enter a phone number to invite them on WhatsApp." };
@@ -105,12 +108,12 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
 
   const others = (await loadHouseholdKeys(host.event.id)).filter((k) => k.id !== hh.id);
   if (others.some((o) => sameHousehold(o, { side, nameEn, mobile: mob.value, location }))) {
-    return { ok: false, message: "Another household on this side has that name. Add a different mobile or location to tell them apart." };
+    return { ok: false, message: party ? "Another family has that name. Add a different mobile or location to tell them apart." : "Another household on this side has that name. Add a different mobile or location to tell them apart." };
   }
   const sameMobile = mob.value ? others.find((o) => o.mobile === mob.value) : undefined;
-  if (sameMobile && sameMobile.side === side) return { ok: false, message: "Another household on this side already has that mobile." };
+  if (sameMobile && sameMobile.side === side) return { ok: false, message: party ? "Another family already has that mobile." : "Another household on this side already has that mobile." };
 
-  await updateHousehold(host.event.id, hh.id, { side, nameEn, nameMr, mobile: mob.value, softCap: cap, location, notes, slipLang, inviteBy }, functionIds);
+  await updateHousehold(host.event.id, hh.id, { side, groupId, nameEn, nameMr, mobile: mob.value, softCap: cap, location, notes, slipLang, inviteBy }, functionIds);
 
   // The place in Marathi (owner, 19 Nov): kept per event, keyed by the place as typed; owner only.
   let placeNote = "";
@@ -121,7 +124,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
       if (before) placeNote = ` Marathi for ${location} updated for every household there.`;
     } else placeNote = " The Marathi place wasn't saved: only the owner can save a new Marathi place.";
   }
-  return done((sameMobile ? `Saved. Note: this mobile is also on the ${SIDE_IN_TEXT[sameMobile.side]}.` : "Saved.") + placeNote);
+  return done((sameMobile?.side ? `Saved. Note: this mobile is also on the ${SIDE_IN_TEXT[sameMobile.side]}.` : "Saved.") + placeNote);
 }
 
 export async function removeHousehold(slug: string, id: string, _prev: FormState): Promise<FormState> {

@@ -1,6 +1,7 @@
 "use client";
 
 import InviteByField from "./InviteByField";
+import GroupPicker, { type GroupChoice } from "./GroupPicker";
 import PhoneInput from "../../../../ui/PhoneInput";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -38,6 +39,7 @@ export default function AddHouseholdForm({
   places,
   placesMr,
   isOwner,
+  party,
 }: {
   slug: string;
   hostSide: Side | null;
@@ -46,6 +48,8 @@ export default function AddHouseholdForm({
   places: string[];
   placesMr: Record<string, string>;
   isOwner: boolean;
+  /** Set for events without sides: groups instead, and no "send the invitation by". */
+  party?: { groups: GroupChoice[]; person: boolean };
 }) {
   const [state, action, pending] = useFormAction(addHousehold.bind(null, slug), { keep: true });
   const form = useRef<HTMLFormElement>(null);
@@ -217,7 +221,9 @@ export default function AddHouseholdForm({
         <hr className="border-line" />
 
         <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          {hostSide ? (
+          {party ? (
+            !party.person && <GroupPicker slug={slug} groups={party.groups} selected={null} isOwner={isOwner} />
+          ) : hostSide ? (
             <div>
               <input type="hidden" name="side" value={hostSide} />
               <p className="label">Side</p>
@@ -245,7 +251,7 @@ export default function AddHouseholdForm({
 
           <fieldset className="min-w-0">
             <legend className="label">
-              Language <span className="font-normal text-ink-soft">(slip, WhatsApp, reply page)</span>
+              Language <span className="font-normal text-ink-soft">({party ? "WhatsApp, reply page" : "slip, WhatsApp, reply page"})</span>
             </legend>
             <div className="grid grid-cols-3 gap-2">
               {(
@@ -261,10 +267,11 @@ export default function AddHouseholdForm({
               ))}
             </div>
           </fieldset>
-          <InviteByField card={true} wa={false} hint={false} />
+          {!party && <InviteByField card={true} wa={false} hint={false} />}
         </div>
 
-        <fieldset className="min-w-0">
+        {party && functions.length === 1 && <input type="hidden" name="functions" value={functions[0].name} />}
+        <fieldset className={party && functions.length === 1 ? "hidden" : "min-w-0"} disabled={!!party && functions.length === 1}>
           <legend className="label">Invited to</legend>
           <div className="flex flex-wrap gap-2">
             {functions.map((f) => (
@@ -311,10 +318,10 @@ export default function AddHouseholdForm({
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="submit" name="then" value="new" disabled={pending} className="btn btn-secondary order-2 min-h-11 sm:order-1">
-              {pending && saving === "new" ? "Saving…" : "Save household and add new"}
+              {pending && saving === "new" ? "Saving…" : party ? "Save and add another" : "Save household and add new"}
             </button>
             <button type="submit" name="then" value="close" disabled={pending} className="btn btn-primary order-1 min-h-11 sm:order-2">
-              {pending && saving === "close" ? "Saving…" : "Save household and close"}
+              {pending && saving === "close" ? "Saving…" : party ? "Save and close" : "Save household and close"}
             </button>
           </div>
         </div>

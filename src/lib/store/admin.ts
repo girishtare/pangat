@@ -476,6 +476,7 @@ export interface HouseholdDetail {
   id: string;
   eventId: string;
   side: Side;
+  groupId?: string | null;
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -504,7 +505,7 @@ export interface HouseholdDetail {
 export async function loadHousehold(eventId: string, householdId: string): Promise<HouseholdDetail | null> {
   const { data, error } = await admin()
     .from("households")
-    .select("id, event_id, side, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
+    .select("id, event_id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
     .eq("id", householdId)
     .eq("event_id", eventId)
     .maybeSingle();
@@ -516,6 +517,7 @@ export async function loadHousehold(eventId: string, householdId: string): Promi
     id: r.id,
     eventId: r.event_id,
     side: r.side,
+    groupId: r.group_id ?? null,
     nameEn: r.name_en,
     nameMr: r.name_mr,
     mobile: r.mobile,
@@ -557,7 +559,9 @@ export async function updateHousehold(
   eventId: string,
   householdId: string,
   fields: {
-    side: Side;
+    side: Side | null;
+    /** Left out on a wedding. */
+    groupId?: string | null;
     nameEn: string;
     nameMr: string | null;
     mobile: string | null;
@@ -574,6 +578,7 @@ export async function updateHousehold(
     .from("households")
     .update({
       side: fields.side,
+      ...(fields.groupId !== undefined ? { group_id: fields.groupId } : {}),
       name_en: fields.nameEn,
       name_mr: fields.nameMr,
       mobile: fields.mobile,
@@ -1452,4 +1457,11 @@ export async function cardPathForGuest(token: string, lang: CardLang): Promise<s
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const row = data as any;
   return row?.events?.[`card_${row.side}_${lang}_path`] ?? null;
+}
+
+/** A group on an event without sides (at most 6: the database refuses a seventh). */
+export async function insertGroup(eventId: string, name: string, order: number): Promise<string> {
+  const { data, error } = await admin().from("event_groups").insert({ event_id: eventId, name_en: name, sort_order: order }).select("id").single();
+  if (error) throw new Error(`add group failed: ${error.message}`);
+  return data.id as string;
 }

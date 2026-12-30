@@ -25,7 +25,9 @@ async function signedInHost(slug: string): Promise<{ host: HostContext } | { err
 
 async function runCheck(host: HostContext, text: string) {
   const keys = await loadHouseholdKeys(host.event.id);
-  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys });
+  // Events other than weddings have groups instead of sides.
+  const groups = host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
+  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys, groups });
   return { check, usedCodes: new Set(keys.map((k) => k.shortCode)) };
 }
 
@@ -105,8 +107,11 @@ const oneLine = (v: FormDataEntryValue | null) => String(v ?? "").replace(/[\t\r
 
 /** Add one late household. Goes through exactly the same checks as an import. */
 export async function addHousehold(slug: string, _prev: AddState, formData: FormData): Promise<AddState> {
+  const gate = await hostGate(slug);
+  const party = gate.ok && gate.host.event.kind !== "wedding";
+  const groupName = party ? (gate.host.event.groups.find((g) => g.id === oneLine(formData.get("group")))?.name.en ?? "") : "";
   const functions = formData.getAll("functions").map(oneLine).filter(Boolean);
-  const header = ["Name", "Marathi name", "Side", "Mobile", "Location", "Functions", "Cap", "Comments / Notes", "Language", "Invite by"];
+  const header = ["Name", "Marathi name", "Side", "Mobile", "Location", "Functions", "Cap", "Comments / Notes", "Language", "Invite by", "Group"];
   const row = [
     oneLine(formData.get("name")),
     oneLine(formData.get("nameMr")),
@@ -117,9 +122,15 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
     oneLine(formData.get("cap")),
     oneLine(formData.get("notes")),
     oneLine(formData.get("lang")) || "both",
-    formData.getAll("inviteBy").map(String).filter((v) => v === "card" || v === "whatsapp").join(", "),
+    // Events without slips invite on WhatsApp, or by hand ("card") when there is no mobile.
+    party
+      ? oneLine(formData.get("mobile"))
+        ? "whatsapp"
+        : "card"
+      : formData.getAll("inviteBy").map(String).filter((v) => v === "card" || v === "whatsapp").join(", "),
+    groupName,
   ];
-  if (!row[0]) return { ok: false, error: "Enter the household's name." };
+  if (!row[0]) return { ok: false, error: party ? "Type a name first." : "Enter the household's name." };
   if (!functions.length) return { ok: false, error: "Tick at least one function." };
   if (!row[9]) return { ok: false, error: "Choose how to send the invitation: card, WhatsApp or both." };
   if (row[9].includes("whatsapp") && !row[3]) return { ok: false, error: "Enter a phone number to invite them on WhatsApp." };
@@ -127,7 +138,9 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
   if (!result.ok && result.check?.counts.exists) {
     return {
       ...result,
-      error: "This household is already on the guest list (same mobile, or same name with no different mobile or location, on this side). Nothing was added.",
+      error: party
+        ? "This family is already on the guest list (same mobile, or same name with no different mobile or location). Nothing was added."
+        : "This household is already on the guest list (same mobile, or same name with no different mobile or location, on this side). Nothing was added.",
     };
   }
   // The place in Marathi (owner, 19 Nov): kept per event, keyed by the place as typed
@@ -135,7 +148,6 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
   const place = row[4];
   const placeMr = oneLine(formData.get("locationMr")).slice(0, 80);
   if (result.ok && place && placeMr) {
-    const gate = await hostGate(slug);
     if (gate.ok && gate.host.canManage) {
       const before = await setPlaceNameMr(gate.host.event.id, place, placeMr);
       revalidatePath("/host", "layout");

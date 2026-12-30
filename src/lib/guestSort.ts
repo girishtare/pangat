@@ -10,7 +10,8 @@ export type SortDir = "asc" | "desc";
 
 export interface SortableGuest {
   nameEn: string;
-  side: "bride" | "groom";
+  /** Bride or groom on a wedding; the group's name ("" for none) elsewhere. */
+  side: string;
   mobile: string | null;
   location?: string | null;
   shortCode: string;
