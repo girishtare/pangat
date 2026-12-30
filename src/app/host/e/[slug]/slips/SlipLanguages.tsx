@@ -227,7 +227,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
         </div>
       </div>
 
-      {error && <p className="mt-2 text-sm font-semibold text-kumkum">{error}</p>}
+      {error && <p className="mt-2 text-sm font-semibold text-danger">{error}</p>}
 
       {/* Slips to print: chosen in the table's last column. */}
       <div className="mt-3 flex flex-col gap-2 rounded-xl border-2 border-dashed border-line px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">

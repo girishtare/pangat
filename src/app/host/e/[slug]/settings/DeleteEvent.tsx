@@ -56,7 +56,7 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
           setLeft(null);
           dialog.current?.showModal();
         }}
-        className="btn border-kumkum bg-card text-kumkum hover:bg-kumkum-soft"
+        className="btn border-danger bg-card text-danger hover:bg-danger-soft"
       >
         <Trash2 className="h-5 w-5" aria-hidden="true" />
         Delete this event
@@ -74,8 +74,8 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
         }}
         className="card m-auto w-[calc(100%-2rem)] max-w-lg p-0 text-[0.9375rem] outline-none"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line bg-kumkum-soft px-5 py-4">
-          <h2 id="delete-event-title" className="flex items-center gap-2 font-display text-[1.125rem] leading-tight text-kumkum">
+        <div className="flex items-center justify-between gap-3 border-b border-line bg-danger-soft px-5 py-4">
+          <h2 id="delete-event-title" className="flex items-center gap-2 font-display text-[1.125rem] leading-tight text-danger-ink">
             <TriangleAlert className="h-6 w-6 shrink-0" aria-hidden="true" />
             Delete this event?
           </h2>
@@ -89,7 +89,7 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
             {households === 0 ? "its" : households === 1 ? "its one household and" : `all ${households.toLocaleString("en-IN")} households and`}{" "}
             replies, functions, slips, WhatsApp records, tasks, people helping and caterer numbers. Co-owners lose access.
           </p>
-          <p className="rounded-xl border-2 border-kumkum bg-kumkum-soft px-4 py-3 font-bold text-kumkum">
+          <p className="rounded-xl border-2 border-danger bg-danger-soft px-4 py-3 font-bold text-danger-ink">
             A deleted event can never be recovered.
           </p>
           {counting && (
@@ -97,7 +97,7 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
               Deleting in {left} second{left === 1 ? "" : "s"}. Press Cancel to keep the event.
             </p>
           )}
-          {error && <p className="font-semibold text-kumkum">{error}</p>}
+          {error && <p className="font-semibold text-danger">{error}</p>}
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
             <button type="button" onClick={close} disabled={deleting} className="btn btn-secondary">
               {counting ? `Cancel (${left})` : "Cancel"}
@@ -106,7 +106,7 @@ export default function DeleteEvent({ slug, eventName, households }: { slug: str
               type="button"
               onClick={() => setLeft(SECONDS)}
               disabled={left !== null || deleting}
-              className="btn btn-primary min-w-[13rem]"
+              className="btn btn-danger min-w-[13rem]"
             >
               <Trash2 className="h-5 w-5" aria-hidden="true" />
               {deleting || left === 0 ? "Deleting…" : counting ? `Deleting in ${left}…` : "Yes, delete the event"}

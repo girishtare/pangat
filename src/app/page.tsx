@@ -5,14 +5,14 @@ import { paletteEFonts } from "./fonts";
 import StartAtTop from "./ui/StartAtTop";
 import Logo from "./ui/Logo";
 
-// Headings in Space Grotesk; text in IBM Plex Sans (Marathi: Noto). Both come from the root layout.
-const display = "font-playfair font-bold [font-synthesis-weight:none]";
+// Headings in Fraunces; text in DM Sans (Marathi: Noto). Both come from the root layout.
+const display = "font-display";
 const wrap = "mx-auto max-w-[1200px] px-4 md:px-6";
 
-const btn = "inline-flex items-center justify-center rounded-xl border-2 font-bold no-underline transition-colors";
+const btn = "inline-flex items-center justify-center rounded-xl border font-semibold no-underline transition-colors";
 const btnFilled = `${btn} border-maroon bg-maroon text-white hover:border-maroon-dark hover:bg-maroon-dark`;
-const btnOutline = `${btn} border-maroon bg-card-e text-maroon hover:bg-sand/50`;
-const btnLarge = "min-h-14 rounded-[14px] px-7 text-lg";
+const btnOutline = `${btn} border-sand bg-card-e text-ink-e hover:bg-track`;
+const btnLarge = "min-h-13 px-7 text-[17px]";
 
 /** The phone and web designs word some lines differently; show each where it was designed. */
 function Copy({ wide, narrow }: { wide: string; narrow: string }) {
@@ -87,10 +87,10 @@ function Hero({ demo }: { demo: boolean }) {
       className={`${wrap} grid items-center gap-0 pt-9 md:gap-14 md:pb-16 md:pt-[72px] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]`}
     >
       <div className="min-w-0 pb-8 md:pb-0">
-        <p className="mb-3 inline-flex items-center rounded-full bg-sand px-3 py-1 text-sm font-bold text-maroon-dark md:mb-3.5 md:px-3.5 md:py-1.5 md:text-[15px]">
+        <p className="mb-3 inline-flex items-center rounded-full bg-kumkum-soft px-3 py-1 text-sm font-semibold text-maroon md:mb-3.5 md:px-3.5 md:py-1.5 md:text-[15px]">
           For Indian weddings and family functions
         </p>
-        <h1 className={`${display} text-[42px] leading-[1.1] text-maroon md:text-[62px] md:leading-[1.08]`}>Know who is really coming.</h1>
+        <h1 className={`${display} text-[40px] leading-[1.1] text-ink-e md:text-[56px] md:leading-[1.08]`}>Know who is really coming.</h1>
         <p className="mt-4 max-w-[540px] text-lg text-ink-e-soft md:mt-5 md:text-[19px]">
           <Copy
             wide="Every invited family gets its own reply link — on WhatsApp, and as a QR slip inside their printed card. They tell you who is coming to each function, in Marathi or English, in under a minute. You give the caterer a number you can stand behind."
@@ -146,7 +146,7 @@ function DemoBox() {
 /* Hero illustrations. Decorative only, so hidden from screen readers. Made-up names only: this page is public (owner, 24 Nov). */
 
 const cardFrame =
-  "rounded-xl bg-sand text-center shadow-[inset_0_0_0_5px_#e5d3af,inset_0_0_0_6px_#790d16,inset_0_0_0_9px_#e5d3af,inset_0_0_0_10px_#790d16]";
+  "rounded-2xl border border-sand bg-sand-soft text-center";
 
 function InviteCard() {
   return (
@@ -172,7 +172,7 @@ function PhoneMockup() {
   return (
     <div aria-hidden="true" className="relative mx-auto flex w-full max-w-[484px] justify-center pb-12 pt-2.5 md:pb-10">
       {/* Shaped like a current phone (iPhone 17: 71.5 x 149.6 mm; Galaxy S25: 70.5 x 146.9 mm), with the camera pill and home bar. */}
-      <div className="flex aspect-[71.5/149.6] w-[262px] flex-col sm:w-[290px] overflow-hidden rounded-[46px] border-[10px] border-ink-e bg-cream shadow-[0_40px_70px_-40px_rgba(46,26,28,0.55)]">
+      <div className="flex aspect-[71.5/149.6] w-[262px] flex-col sm:w-[290px] overflow-hidden rounded-[46px] border-[10px] border-ink-e bg-cream shadow-[0_40px_70px_-40px_rgb(25_28_27/0.45)]">
         <div className="mx-auto mt-2.5 h-[22px] w-[84px] shrink-0 rounded-full bg-ink-e" />
         <div className="flex flex-col gap-3 px-3.5 pb-3 pt-2">
           <div className="flex justify-end">
@@ -191,7 +191,7 @@ function PhoneMockup() {
         </div>
         <div className="mx-auto mb-2 mt-auto h-[5px] w-[110px] shrink-0 rounded-full bg-ink-e/70" />
       </div>
-      <div className="absolute bottom-0 right-0 w-[200px] rounded-2xl sm:w-[230px] border border-sand bg-card-e px-[18px] py-4 shadow-[0_24px_50px_-24px_rgba(121,13,22,0.35)]">
+      <div className="absolute bottom-0 right-0 w-[200px] rounded-2xl sm:w-[230px] border border-sand bg-card-e px-[18px] py-4 shadow-[0_24px_50px_-24px_rgb(25_28_27/0.3)]">
         <div className="text-[13px] font-bold text-ink-e-soft">Wedding · expected</div>
         <div className={`${display} text-[40px] leading-[1.1] text-maroon sm:text-[44px]`}>684</div>
         <ExpectedBar />
@@ -214,7 +214,7 @@ function Problem() {
         <h2 className={`${display} text-[28px] leading-[1.25] md:text-[38px] md:leading-[1.2]`}>
           400 cards go out. 700 to 800 people are expected. Nobody knows the real number until the day.
         </h2>
-        <p className="text-[17px] text-[#f2e4d8] md:text-[19px]">
+        <p className="text-[17px] text-white/85 md:text-[19px]">
           <Copy
             wide="The caterer needs one number weeks before the wedding. Order too much and food and money go to waste; order too little and the hosts are embarrassed. Pangat replaces weeks of phone calls with a reply from every family."
             narrow="The caterer needs one number weeks before. Pangat replaces weeks of phone calls with a reply from every family."
@@ -267,7 +267,7 @@ function HowItWorks() {
   return (
     <section id="how" className={`${wrap} scroll-mt-24 pb-6 pt-12 md:pb-10 md:pt-[88px]`}>
       <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-e-soft md:text-sm">How it works</p>
-      <h2 className={`${display} mb-5 mt-1 text-[30px] leading-[1.2] text-maroon md:mb-9 md:mt-1.5 md:text-[42px]`}>
+      <h2 className={`${display} mb-5 mt-1 text-[28px] leading-[1.2] text-ink-e md:mb-9 md:mt-1.5 md:text-[36px]`}>
         Three steps. One honest number.
       </h2>
       <ol className="grid gap-3.5 md:gap-6 lg:grid-cols-3">
@@ -284,7 +284,7 @@ function HowItWorks() {
                 viewBox="0 0 24 24"
                 className="hidden h-7 w-7 md:block"
                 fill="none"
-                stroke="#4f6b80"
+                stroke="var(--color-sky-ink)"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -310,8 +310,8 @@ function ForFamilies() {
   const item = "flex gap-2.5";
   return (
     <section id="families" className={`${wrap} grid scroll-mt-24 gap-3.5 pb-12 pt-6 md:grid-cols-2 md:gap-6 md:pb-[88px] md:pt-14`}>
-      <div className="rounded-[20px] bg-sand p-6 md:rounded-3xl md:p-9">
-        <h2 className={`${display} mb-2.5 text-[26px] leading-[1.25] text-maroon md:mb-3 md:text-[32px]`}>Made for the eldest guest</h2>
+      <div className="rounded-[20px] border border-sand bg-sand-soft p-6 md:rounded-3xl md:p-9">
+        <h2 className={`${display} mb-2.5 text-[24px] leading-[1.25] text-ink-e md:mb-3 md:text-[28px]`}>Made for the eldest guest</h2>
         <ul className="grid gap-2.5 text-base md:gap-3 md:text-[17px]">
           <li className={item}>
             <Tick tone="maroon" />
@@ -338,7 +338,7 @@ function ForFamilies() {
         </ul>
       </div>
       <div className="rounded-[20px] border border-sand bg-card-e p-6 md:rounded-3xl md:p-9">
-        <h2 className={`${display} mb-2.5 text-[26px] leading-[1.25] text-maroon md:mb-3 md:text-[32px]`}>Both sides, working together</h2>
+        <h2 className={`${display} mb-2.5 text-[24px] leading-[1.25] text-ink-e md:mb-3 md:text-[28px]`}>Both sides, working together</h2>
         <ul className="grid gap-2.5 text-base md:gap-3 md:text-[17px]">
           <li className={item}>
             <Tick tone="sky" />
@@ -371,7 +371,7 @@ function ForFamilies() {
 
 function FinalCall() {
   return (
-    <section className="bg-sky">
+    <section className="border-y border-sand bg-kumkum-soft">
       <div className={`${wrap} flex flex-col gap-5 py-11 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-7 md:py-[72px]`}>
         <div className="min-w-0">
           <h2 className={`${display} text-[30px] leading-[1.2] text-ink-e md:text-[42px]`}>Start with your guest list.</h2>

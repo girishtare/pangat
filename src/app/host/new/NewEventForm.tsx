@@ -67,7 +67,7 @@ export default function NewEventForm() {
       </section>
 
       {state?.error && (
-        <p role="alert" className="text-[0.9375rem] text-kumkum">
+        <p role="alert" className="text-[0.9375rem] text-danger">
           {state.error}
         </p>
       )}

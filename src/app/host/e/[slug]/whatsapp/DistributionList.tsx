@@ -320,7 +320,7 @@ export default function DistributionList({
           </p>
         )}
       </div>
-      {addError && <p className="mt-2 text-sm font-semibold text-kumkum">{addError}</p>}
+      {addError && <p className="mt-2 text-sm font-semibold text-danger">{addError}</p>}
       {q && (
         <p className="mt-2 text-sm">
           {shown.length} of {rows.length} households match &quot;{q}&quot;. Ticked households stay ticked when you search again.

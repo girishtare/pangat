@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#790d16" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#005230" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

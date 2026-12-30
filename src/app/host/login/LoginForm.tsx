@@ -40,7 +40,7 @@ export default function LoginForm() {
           className={`input ${wrong ? "border-kumkum" : ""}`}
         />
         {state?.error && (
-          <p id="signin-error" role="alert" className="mt-1.5 text-[0.9375rem] text-kumkum">
+          <p id="signin-error" role="alert" className="mt-1.5 text-[0.9375rem] text-danger">
             {MESSAGES[state.error]}
           </p>
         )}

@@ -71,7 +71,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
           ) : null}
         </div>
       </div>
-      {error && <p className="mt-2 text-sm font-semibold text-kumkum">{error}</p>}
+      {error && <p className="mt-2 text-sm font-semibold text-danger">{error}</p>}
 
       {n === 0 ? (
         <p className="mt-4 text-ink-soft">

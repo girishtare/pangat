@@ -36,7 +36,7 @@ export default function PrintRequest({ slug, id, name, onList }: { slug: string;
         <span className="sr-only">Print the slip for {name}</span>
       </label>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-kumkum">
+        <p role="alert" className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}

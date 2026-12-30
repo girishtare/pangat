@@ -8,7 +8,7 @@ import { useFormAction } from "../ui/useFormAction";
 /** An error, in maroon, right under the fields it is about. */
 function FieldError({ id, text }: { id: string; text: string }) {
   return (
-    <p id={id} role="alert" className="text-[0.9375rem] text-kumkum">
+    <p id={id} role="alert" className="text-[0.9375rem] text-danger">
       {text}
     </p>
   );

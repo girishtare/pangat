@@ -1,4 +1,4 @@
-import { ChefHat, ClipboardList, LayoutDashboard, Settings, ShieldCheck, Ticket, Users, Wallet } from "lucide-react";
+import { ChefHat, ClipboardList, House, Settings, ShieldCheck, Ticket, Users, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "./kit";
 
 export type NavKey = "dashboard" | "guests" | "slips" | "whatsapp" | "todo" | "numbers" | "expenses" | "settings" | "admin";
@@ -15,7 +15,7 @@ export interface NavItem {
 export function NavIcon({ name, className = "h-5 w-5 shrink-0" }: { name: NavKey; className?: string }) {
   switch (name) {
     case "dashboard":
-      return <LayoutDashboard className={className} aria-hidden="true" />;
+      return <House className={className} aria-hidden="true" />;
     case "guests":
       return <Users className={className} aria-hidden="true" />;
     case "slips":

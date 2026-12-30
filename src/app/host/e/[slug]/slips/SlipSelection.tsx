@@ -194,7 +194,7 @@ export function SlipSheets({
       {sheetCount > 1 && <SheetPager at={at} count={sheetCount} perSheet={perSheet} total={shown.length} onGo={setPage} />}
       <div ref={box} className="overflow-hidden print:hidden">
         {screenSheets.slice(at, at + 1).map((sheet) => (
-          <div key={at} className="sheet" style={fit ? { zoom: fit.zoom } : undefined}>
+          <div key={at} className="sheet classic" style={fit ? { zoom: fit.zoom } : undefined}>
             {sheet.map((it) => {
               const on = ticked.has(it.id);
               return (
@@ -217,7 +217,7 @@ export function SlipSheets({
       <div className="hidden print:block">
         {printing &&
           chunk(chosen, perSheet).map((page, i) => (
-          <div key={i} className="sheet">
+          <div key={i} className="sheet classic">
             {page.map((it) => (
               <div key={it.id} className="slip-cell">
                 {it.slip}

@@ -132,7 +132,7 @@ export function ShareCardButton({
         </button>
       )}
       {phase.s === "error" && (
-        <p role="alert" className="mt-1 text-sm font-semibold text-kumkum">
+        <p role="alert" className="mt-1 text-sm font-semibold text-danger">
           {phase.message}
         </p>
       )}

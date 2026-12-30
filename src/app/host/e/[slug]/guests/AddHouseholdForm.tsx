@@ -294,7 +294,7 @@ export default function AddHouseholdForm({
         <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-4 flex flex-col gap-2 border-t border-line bg-card px-5 py-3 sm:flex-row sm:items-center">
           <p role="status" aria-live="polite" className="min-w-0 flex-1 text-sm font-semibold">
             {state && !state.ok ? (
-              <span className="text-kumkum" role="alert">
+              <span className="text-danger" role="alert">
                 {state.error}
                 {state.check?.rows.flatMap((r) => r.errors).map((e) => (
                   <span key={e} className="block font-normal">
@@ -323,7 +323,7 @@ export default function AddHouseholdForm({
       {/* After "close": the message stays on the Guest list for a few seconds. */}
       {toast &&
         createPortal(
-          <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg">
+          <div className="fixed inset-x-4 bottom-20 z-50 lg:bottom-4 mx-auto max-w-lg">
             <Alert tone="success">
               <span className="flex items-start justify-between gap-3">
                 <span>{toast}</span>

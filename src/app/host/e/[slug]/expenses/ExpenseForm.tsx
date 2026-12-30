@@ -408,7 +408,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
         )}
 
         {priceError ? (
-          <p className="mt-3 text-sm font-semibold text-kumkum" role="alert">
+          <p className="mt-3 text-sm font-semibold text-danger" role="alert">
             {priceError.message}
           </p>
         ) : (
@@ -491,7 +491,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
             </div>
             <Bar bridePct={barPct} />
             {live.error ? (
-              <p className="text-sm font-semibold text-kumkum" role="alert">
+              <p className="text-sm font-semibold text-danger" role="alert">
                 {live.error}
               </p>
             ) : validAmount !== null ? (
@@ -637,7 +637,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
           </label>
         </div>
         {draftError && (
-          <p className="mt-2 text-sm font-semibold text-kumkum" role="alert">
+          <p className="mt-2 text-sm font-semibold text-danger" role="alert">
             {draftError}
           </p>
         )}
@@ -654,7 +654,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
             )}
           </p>
           {due !== null && due < 0 && (
-            <p className="text-sm font-semibold text-kumkum" role="alert">
+            <p className="text-sm font-semibold text-danger" role="alert">
               The payments come to more than the total.
             </p>
           )}
