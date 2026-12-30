@@ -269,7 +269,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
               return (
                 <tr key={e.id}>
                   <td className="min-w-[12rem]">
-                    <button type="button" onClick={() => open(e.id)} className="text-left font-semibold text-kumkum underline decoration-1 underline-offset-2 hover:decoration-2">
+                    <button type="button" onClick={() => open(e.id)} className="text-left font-semibold text-kumkum underline-offset-2 hover:underline">
                       {e.title}
                     </button>
                     {(e.vendor || e.vendorPhone) && <div className="text-[0.8125rem] text-ink-soft">{[e.vendor, phoneText(e.vendorPhone)].filter(Boolean).join(" · ")}</div>}
@@ -294,7 +294,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                   </td>
                   <td className="whitespace-nowrap">
                     {dueOf(e) > 0 ? formatRupees(dueOf(e)) : "—"}
-                    {d && <div className={`text-[0.8125rem] ${d.strong ? "font-bold text-kumkum" : "text-ink-soft"}`}>{d.text}</div>}
+                    {d && <div className={`text-[0.8125rem] ${d.strong ? "font-bold text-danger" : "text-ink-soft"}`}>{d.text}</div>}
                   </td>
                   <td>
                     <span className={`badge ${BADGE[st]}`}>{STATUS_LABEL[st]}</span>
@@ -328,7 +328,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           </tbody>
           {shown.length > 0 && (
             <tfoot>
-              <tr className="bg-paper-deep font-bold">
+              <tr className="bg-sand-soft font-bold">
                 <td className="border-t-2 border-line px-4 py-3">{filtered ? `Total of ${shown.length} shown` : "Total"}</td>
                 <td className="border-t-2 border-line" />
                 <td className="border-t-2 border-line" />
@@ -359,7 +359,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           return (
             <li key={e.id} className="card p-4">
               <div className="flex items-start justify-between gap-3">
-                <button type="button" onClick={() => open(e.id)} className="min-h-11 text-left font-display text-[1.0625rem] leading-snug text-kumkum underline decoration-1 underline-offset-2">
+                <button type="button" onClick={() => open(e.id)} className="min-h-11 text-left font-semibold leading-snug text-kumkum">
                   {e.title}
                 </button>
                 <span className="shrink-0 pt-2 font-bold">{formatRupees(e.amount)}</span>
@@ -385,7 +385,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                 {st === "paid" ? (
                   <span className={`badge ${BADGE[st]}`}>{STATUS_LABEL[st]}</span>
                 ) : (
-                  <span className={`badge ${d?.strong ? "badge-bride" : "badge-groom"}`}>
+                  <span className={`badge ${d?.strong ? "bg-danger-soft text-danger-ink" : "badge-groom"}`}>
                     {formatRupees(dueOf(e))} due{d ? ` ${d.text.replace(/^by /, "")}` : ""}
                   </span>
                 )}
@@ -408,8 +408,8 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         className="card m-auto w-[calc(100%-2rem)] max-w-md p-0 text-ink"
         onClick={(e) => e.target === filterDialog.current && filterDialog.current?.close()}
       >
-        <div className="flex items-center justify-between border-b border-line bg-paper-deep px-5 py-4">
-          <h2 id="expense-filter-title" className="font-display text-[1.125rem] text-kumkum">
+        <div className="flex items-center justify-between border-b border-line bg-sand-soft px-5 py-4">
+          <h2 id="expense-filter-title" className="font-display text-[1.125rem] text-ink">
             Filter · Sort
           </h2>
           <button type="button" onClick={() => filterDialog.current?.close()} className="btn btn-quiet btn-sm" aria-label="Close">
@@ -444,8 +444,8 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
         onClose={() => setEditing(null)}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-paper-deep px-5 py-4">
-          <h2 id="edit-expense-title" className="font-display text-[1.125rem] leading-tight text-kumkum">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-sand-soft px-5 py-4">
+          <h2 id="edit-expense-title" className="font-display text-[1.125rem] leading-tight text-ink">
             Edit expense
           </h2>
           <button type="button" onClick={() => dialog.current?.close()} className="btn btn-quiet btn-sm" aria-label="Close">
