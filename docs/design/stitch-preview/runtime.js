@@ -134,9 +134,16 @@
   }
 
   // Just after the screen's own scripts have attached, without waiting for fonts and pictures.
-  add.call(document, "DOMContentLoaded", () => setTimeout(() => document.querySelectorAll("#btn-lang-toggle, #btn-rsvp-lang").forEach(fixSwitch)));
+  add.call(document, "DOMContentLoaded", () => setTimeout(fixSwitches));
+  let fixed = false;
+  function fixSwitches() {
+    if (fixed) return;
+    fixed = true;
+    document.querySelectorAll("#btn-lang-toggle, #btn-rsvp-lang").forEach(fixSwitch);
+  }
 
   add.call(window, "load", () => {
+    fixSwitches(); // a fast page can finish loading before the timer above
     const q = new URLSearchParams(location.search);
     for (const s of (q.get("do") || "").split("|").filter(Boolean)) {
       const el = document.querySelector(s);
