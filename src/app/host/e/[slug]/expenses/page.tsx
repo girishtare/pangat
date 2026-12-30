@@ -170,7 +170,7 @@ export default async function Expenses({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-4 xl:grid-cols-2 xl:items-start">
+          <div className="mt-5 grid gap-4 2xl:grid-cols-2 2xl:items-start">
             <SettleUp s={s} slug={slug} settlements={settlements} />
             <DueSoon list={soon} today={today} />
           </div>
