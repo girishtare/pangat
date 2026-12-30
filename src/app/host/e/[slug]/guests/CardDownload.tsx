@@ -80,7 +80,7 @@ export default function CardDownload({ slug, id, name, compact = false }: { slug
           role="status"
           className={`${compact ? "absolute left-0 top-full z-20 mt-1 w-72" : "mt-2 max-w-xs"} rounded-xl border border-line bg-card p-2 text-sm shadow-[0_8px_24px_rgba(60,30,20,0.12)]`}
         >
-          <span className={note.ok ? "text-ink" : "text-kumkum"}>{note.text}</span>
+          <span className={note.ok ? "text-ink" : "text-danger"}>{note.text}</span>
           <span className="mt-1.5 flex flex-wrap gap-3">
             {note.ok && folderSupported() && (
               <button type="button" className="text-ink-soft underline" onClick={() => void go(true)}>
