@@ -16,6 +16,7 @@ import NamedCards from "./NamedCards";
 import { cardTypeOf } from "@/lib/cardName";
 import { cardFont } from "../../../../cardFont";
 import { CalendarDays, Pencil, SlidersHorizontal, Users } from "lucide-react";
+import { SIDE_NAME, sideBadge } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +95,7 @@ export default async function EventSettings({
     h.role === "owner" ? (
       <span className="font-bold">Owner</span>
     ) : (
-      <span className={`badge ${h.side === "groom" ? "badge-groom" : h.side === "bride" ? "badge-bride" : "badge-no"}`}>
+      <span className={`badge ${sideBadge(h.side)}`}>
         Co-owner · {h.side === "groom" ? "Groom" : h.side === "bride" ? "Bride" : "Both"}
       </span>
     );
@@ -180,7 +181,7 @@ export default async function EventSettings({
           <div className="space-y-5">
             {(["bride", "groom"] as const).map((sd) => (
               <div key={sd}>
-                <h3 className="mb-2 font-bold">{sd === "bride" ? "Bride's side" : "Groom's side"}</h3>
+                <h3 className="mb-2 font-bold">{SIDE_NAME[sd]}</h3>
                 <div className="grid gap-3 md:grid-cols-2">
                   <CardUpload slug={slug} side={sd} lang="mr" has={!!host.event.cards[sd].mr} />
                   <CardUpload slug={slug} side={sd} lang="en" has={!!host.event.cards[sd].en} />

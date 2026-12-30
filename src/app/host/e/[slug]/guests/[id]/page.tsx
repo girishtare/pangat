@@ -10,6 +10,7 @@ import { Alert, Section } from "../../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../../HostChrome";
 import { CopyLink, DeleteHousehold, DetailsForm, ReplyForm, SaveAndBack } from "./HouseholdForms";
 import CardDownload from "../CardDownload";
+import { SIDE_NAME, sideBadge } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +56,8 @@ export default async function Household({ params }: { params: Promise<{ slug: st
             </p>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span className={`badge text-sm ${hh.side === "bride" ? "badge-bride" : "badge-groom"}`}>
-              {hh.side === "bride" ? "Bride's side" : "Groom's side"}
+            <span className={`badge text-sm ${sideBadge(hh.side)}`}>
+              {SIDE_NAME[hh.side]}
             </span>
             {hh.mobile ? <span>{displayPhone(hh.mobile)}</span> : <span className="font-bold text-kumkum">No mobile</span>}
             {hh.location && (

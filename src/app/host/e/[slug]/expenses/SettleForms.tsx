@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { METHOD_LABEL, METHODS, formatRupees, rupeesInput, SIDE_NAME } from "@/lib/expenses";
+import { METHOD_LABEL, METHODS, formatRupees, rupeesInput } from "@/lib/expenses";
 import type { Side } from "@/lib/types";
 import { Alert } from "../../../../ui/kit";
 import { useFormAction } from "../../../../ui/useFormAction";
 import { addSettlementAction, removeSettlementAction } from "./actions";
+import { SIDE_NAME, otherSide } from "@/lib/sides";
 
 function todayIst(): string {
   return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
@@ -27,7 +28,7 @@ export function SettlementForm({ slug, from, amount }: { slug: string; from: Sid
           {(["groom", "bride"] as const).map((s) => (
             <label key={s} className="choice relative min-h-12 text-[0.9375rem]">
               <input type="radio" name="fromSide" value={s} defaultChecked={from === s} required />
-              {SIDE_NAME[s]} paid {SIDE_NAME[s === "bride" ? "groom" : "bride"]}
+              {SIDE_NAME[s]} paid {SIDE_NAME[otherSide(s)]}
             </label>
           ))}
         </div>

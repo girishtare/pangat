@@ -3,12 +3,12 @@ import ExcelJS from "exceljs";
 import { MAX_CAP, MAX_IMPORT_ROWS, TEMPLATE_SHEET } from "./guestlist";
 import { COUNTRIES } from "./phone";
 import type { Bilingual, Side } from "./types";
+import { SIDE_IN_TEXT } from "./sides";
 
 // In the order of Add one household (owner, 14 Nov): name, Marathi name, side, country code, mobile, location,
 // language, how to send the invitation; then the functions, Guest Count and notes.
 const FIXED = ["Name", "Marathi name", "Side", "Country code", "Mobile", "Location", "Language", "Send the invitation by"] as const;
 const NOTES = "Comments / Notes";
-const SIDE_LABEL: Record<Side, string> = { bride: "bride's side", groom: "groom's side" };
 
 /**
  * The guest-list template for one event: a "Guests" sheet with the exact
@@ -72,7 +72,7 @@ export async function buildGuestTemplate(opts: {
   ws.getCell("A1").note = "Required. One row per household (one printed card), in English.";
   ws.getCell("B1").note = "Optional. The name as it should appear in Marathi on the slip.";
   ws.getCell("C1").note = opts.hostSide
-    ? `Leave blank: everything you add goes to the ${SIDE_LABEL[opts.hostSide]}.`
+    ? `Leave blank: everything you add goes to the ${SIDE_IN_TEXT[opts.hostSide]}.`
     : "Pick bride or groom.";
   ws.getCell("D1").note = "Optional. The mobile's country; blank = +91 India.";
   ws.getCell("E1").note = "One mobile per household: the one that gets the WhatsApp link. 10 digits is fine.";
@@ -123,7 +123,7 @@ export async function buildGuestTemplate(opts: {
     ["• Marathi name: as it should appear on the slip. Optional, but the slips need it."],
     [
       opts.hostSide
-        ? `• Side: leave blank. Everything you add goes to the ${SIDE_LABEL[opts.hostSide]}.`
+        ? `• Side: leave blank. Everything you add goes to the ${SIDE_IN_TEXT[opts.hostSide]}.`
         : "• Side: pick bride or groom from the list.",
     ],
     ["• Country code: optional, pick the mobile's country from the list. Blank = +91 India."],

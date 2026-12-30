@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listMyEvents, signedInUser } from "@/lib/host";
-import { scopeLabel } from "@/lib/sides";
+import { sideName } from "@/lib/sides";
 import { getStore } from "@/lib/store";
 import { dayMonthYear } from "@/lib/when";
 import { ArrowRight, CalendarDays, Plus } from "lucide-react";
@@ -88,7 +88,7 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
                     {e.firstStartsAt ? `First function: ${dayMonthYear(e.firstStartsAt)}` : "No functions yet"}
                   </p>
                   <span className="badge badge-groom mt-3 self-start whitespace-normal text-sm">
-                    {e.role === "owner" ? "Owner" : `Co-owner · ${e.side ? scopeLabel(e.side) : "Both sides"}`}
+                    {e.role === "owner" ? "Owner" : `Co-owner · ${sideName(e.side)}`}
                   </span>
                   <span className="min-h-5 flex-1" aria-hidden="true" />
                   {/* The whole card opens the event; the button is the visible, large tap target. */}

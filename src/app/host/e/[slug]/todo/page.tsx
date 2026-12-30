@@ -4,7 +4,7 @@ import { LiveSearch } from "../../../../ui/LiveSearch";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { displayPhone, whatsappLink } from "@/lib/outreach";
-import { scopeLabel } from "@/lib/sides";
+import { sideName } from "@/lib/sides";
 import { hostRoles } from "@/lib/store/admin";
 import { listHelpers, listTasks } from "@/lib/store/supabase";
 import { isOverdue, sortTasks, taskMessage, todayIst, type Helper, type Task } from "@/lib/todo";
@@ -74,7 +74,7 @@ export default async function Todo({
   const people = [...helpers].sort((a, b) => rank(a) - rank(b) || a.fullName.localeCompare(b.fullName));
   const allHelperOptions = people.map((h) => ({
     id: h.id,
-    label: `${h.fullName}${h.hostUserId ? ` (${roleOf(h)})` : ""}${host.side ? "" : ` · ${h.side ? scopeLabel(h.side) : "Both sides"}`}`,
+    label: `${h.fullName}${h.hostUserId ? ` (${roleOf(h)})` : ""}${host.side ? "" : ` · ${sideName(h.side)}`}`,
   }));
   const functionOptions = host.functions.map((f) => ({ id: f.id, name: f.name.en }));
 
@@ -175,7 +175,7 @@ export default async function Todo({
                   aria-current={side === s ? "true" : undefined}
                   className={`inline-flex min-h-10 items-center rounded-full px-3.5 font-semibold ${side === s ? "bg-kumkum text-white" : "bg-paper-deep text-ink hover:bg-sand"}`}
                 >
-                  {s ? scopeLabel(s) : "Both sides"}
+                  {sideName(s)}
                 </Link>
               ))}
             {person && (
@@ -338,7 +338,7 @@ export default async function Todo({
         <p className="text-ink-soft">
           The owner and co-owners are here by default; add relatives and friends who take on tasks. They don&apos;t sign in; the WhatsApp
           button sends them their task. An owner or co-owner leaves this list only when removed in Event settings.
-          {host.side ? ` You see the ${scopeLabel(host.side).toLowerCase()} only.` : ""}
+          {host.side ? ` You see the ${sideName(host.side).toLowerCase()} only.` : ""}
         </p>
         {helpers.length === 0 ? (
           <div className="mt-4">

@@ -15,6 +15,7 @@ import PrintList from "./PrintList";
 import { allSent } from "@/lib/invites";
 import PopupButton from "../../../../ui/PopupButton";
 import SlipLanguages from "./SlipLanguages";
+import { SIDE_NAME } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -273,7 +274,7 @@ export default async function Slips({
   const ordered = ids ? guests : [...guests.filter((g) => g.printRequested), ...guests.filter((g) => !g.printRequested)];
   // The filters in "Additional filters" (not the one-off ?ids= or the print list).
   const filterBits = [
-    side && !host.side ? (side === "bride" ? "Bride's side" : "Groom's side") : null,
+    side && !host.side ? SIDE_NAME[side] : null,
     place ? (place === "-" ? "No location given" : place) : null,
     lang ? LANG_LABEL[lang] : null,
     since ? `Added on or after ${since}` : null,
@@ -376,8 +377,8 @@ export default async function Slips({
                       <span className="label">Side</span>
                       <select name="side" defaultValue={side ?? ""} className="input">
                         <option value="">Both sides</option>
-                        <option value="bride">Bride&apos;s side</option>
-                        <option value="groom">Groom&apos;s side</option>
+                        <option value="bride">{SIDE_NAME.bride}</option>
+                        <option value="groom">{SIDE_NAME.groom}</option>
                       </select>
                     </label>
                   )}

@@ -44,6 +44,7 @@ import {
   updateFunction,
   type FunctionInput,
 } from "@/lib/store/admin";
+import { SIDE_IN_TEXT, sideName } from "@/lib/sides";
 
 export type FormState = { ok: boolean; message: string } | null;
 
@@ -172,7 +173,7 @@ async function ownerName(host: HostContext): Promise<string> {
 
 /** "both" is stored as side null: the co-owner covers both sides. */
 const sideField = z.enum(["both", "bride", "groom"]).transform((v) => (v === "both" ? null : v));
-const roleLabelFor = (side: Side | null) => `Co-owner · ${side === "bride" ? "Bride's side" : side === "groom" ? "Groom's side" : "Both sides"}`;
+const roleLabelFor = (side: Side | null) => `Co-owner · ${sideName(side)}`;
 const sideWords = (side: Side | null) => (side === "bride" ? "the bride's side" : side === "groom" ? "the groom's side" : "both sides");
 
 /** Name, mobile (and for a co-owner, side): all required. */
@@ -212,7 +213,7 @@ export async function inviteHost(slug: string, _prev: InviteState, fd: FormData)
       limit:
         side === null
           ? `A side already has ${MAX_CO_OWNERS_PER_SIDE} co-owners, and someone on both sides counts on each. Remove one first, or choose one side.`
-          : `The ${side === "bride" ? "bride's" : "groom's"} side already has ${MAX_CO_OWNERS_PER_SIDE} co-owners. Remove one first.`,
+          : `The ${SIDE_IN_TEXT[side]} already has ${MAX_CO_OWNERS_PER_SIDE} co-owners. Remove one first.`,
       rate_limited: "Too many invitations just now. Please try again in an hour.",
       invite_failed: "The invitation email couldn't be sent. Check the email address, or try again later.",
     }[r.error];

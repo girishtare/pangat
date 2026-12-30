@@ -11,6 +11,7 @@ import type { Side } from "@/lib/types";
 import { Alert } from "../../../../../ui/kit";
 import { recordReply, removeHousehold, saveHousehold, type FormState } from "./actions";
 import { useFormAction } from "../../../../../ui/useFormAction";
+import { SIDE_NAME } from "@/lib/sides";
 
 const MAX = 30;
 
@@ -318,17 +319,17 @@ export function DetailsForm(props: {
         {props.hostSide ? (
           <div>
             <p className="label">Side</p>
-            <p className="flex min-h-11 items-center">{props.side === "bride" ? "Bride's side" : "Groom's side"}</p>
+            <p className="flex min-h-11 items-center">{SIDE_NAME[props.side]}</p>
           </div>
         ) : (
           <fieldset className="min-w-0">
             <legend className="label">Side</legend>
             <div className="grid grid-cols-2 gap-2">
               <label className="choice relative min-h-11">
-                <input type="radio" name="side" value="bride" defaultChecked={props.side === "bride"} /> Bride&apos;s side
+                <input type="radio" name="side" value="bride" defaultChecked={props.side === "bride"} /> {SIDE_NAME.bride}
               </label>
               <label className="choice relative min-h-11">
-                <input type="radio" name="side" value="groom" defaultChecked={props.side === "groom"} /> Groom&apos;s side
+                <input type="radio" name="side" value="groom" defaultChecked={props.side === "groom"} /> {SIDE_NAME.groom}
               </label>
             </div>
           </fieldset>

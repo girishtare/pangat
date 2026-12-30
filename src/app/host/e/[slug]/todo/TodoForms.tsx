@@ -9,6 +9,7 @@ import type { Side } from "@/lib/types";
 import { Alert } from "../../../../ui/kit";
 import { addPerson, addTodo, editPerson, editTodo, removePerson, removeTodo, setTodoStatus, type FormState } from "./actions";
 import { useFormAction } from "../../../../ui/useFormAction";
+import { SIDE_NAME, sideBadge, sideName } from "@/lib/sides";
 
 function Message({ state }: { state: FormState }) {
   if (!state) return null;
@@ -149,8 +150,8 @@ export function PersonForm({
         <div>
           <p className="label">Side</p>
           <p className="flex flex-wrap items-center gap-2">
-            <span className={`badge ${person.side === "groom" ? "badge-groom" : person.side === "bride" ? "badge-bride" : "badge-no"}`}>
-              {person.side === "groom" ? "Groom's side" : person.side === "bride" ? "Bride's side" : "Both sides"}
+            <span className={`badge ${sideBadge(person.side)}`}>
+              {sideName(person.side)}
             </span>
             <span className="hint">An owner or co-owner: their side and their place on this list come from Event settings.</span>
           </p>
@@ -162,10 +163,10 @@ export function PersonForm({
           <legend className="label">Side</legend>
           <div className="grid grid-cols-2 gap-3">
             <label className="choice relative">
-              <input type="radio" name="side" value="bride" required defaultChecked={person?.side === "bride"} /> Bride&apos;s side
+              <input type="radio" name="side" value="bride" required defaultChecked={person?.side === "bride"} /> {SIDE_NAME.bride}
             </label>
             <label className="choice relative">
-              <input type="radio" name="side" value="groom" defaultChecked={person?.side === "groom"} /> Groom&apos;s side
+              <input type="radio" name="side" value="groom" defaultChecked={person?.side === "groom"} /> {SIDE_NAME.groom}
             </label>
           </div>
         </fieldset>

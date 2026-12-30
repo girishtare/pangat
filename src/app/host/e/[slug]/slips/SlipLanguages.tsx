@@ -7,6 +7,7 @@ import { Printer, Search } from "lucide-react";
 import type { SlipLang } from "@/lib/store/supabase";
 import type { Side } from "@/lib/types";
 import { savePrintRequest, saveSlipLang } from "./actions";
+import { SIDES, SIDE_NAME, SIDE_SHORT, sideBadge } from "@/lib/sides";
 
 export interface SlipLangRow {
   id: string;
@@ -28,10 +29,7 @@ const CHOICES: { value: SlipLang; label: string; short: string; title: string; l
   { value: "both", label: "Both", short: "Both", title: "English and Marathi" },
 ];
 
-const SIDES: { value: Side; label: string; short: string }[] = [
-  { value: "bride", label: "Bride's side", short: "Bride" },
-  { value: "groom", label: "Groom's side", short: "Groom" },
-];
+const SIDE_CHOICES = SIDES.map((value) => ({ value, label: SIDE_NAME[value], short: SIDE_SHORT[value] }));
 
 /** Places compare without case or outer spaces ("borivali " = "Borivali"). */
 const placeKey = (s: string | null) => (s ?? "").trim().toLowerCase();
@@ -174,7 +172,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
                 className="input"
               >
                 <option value="">Both sides ({rows.length})</option>
-                {SIDES.map((s) => (
+                {SIDE_CHOICES.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label} ({sideCount(s.value)})
                   </option>
@@ -306,7 +304,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
             ) : (
               shown.map((r) => {
                 const now = langOf(r);
-                const sideInfo = SIDES.find((s) => s.value === r.side)!;
+                const sideInfo = SIDE_CHOICES.find((s) => s.value === r.side)!;
                 return (
                   <tr key={r.id}>
                     <td className="max-sm:pl-3!">
@@ -330,7 +328,7 @@ export default function SlipLanguages({ slug, rows, showSide }: { slug: string; 
                     <td className="wrap-names text-sm max-sm:hidden">{r.location ?? <span className="text-ink-soft">—</span>}</td>
                     {showSide && (
                       <td className="max-sm:px-1!">
-                        <span className={`badge ${r.side === "bride" ? "badge-bride" : "badge-groom"} max-sm:px-2 max-sm:text-xs`}>
+                        <span className={`badge ${sideBadge(r.side)} max-sm:px-2 max-sm:text-xs`}>
                           <span className="sm:hidden">{sideInfo.short}</span>
                           <span className="hidden sm:inline">{sideInfo.label}</span>
                         </span>

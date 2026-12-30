@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Printer, X } from "lucide-react";
 import type { Side } from "@/lib/types";
 import { savePrintRequest } from "./actions";
+import { SIDE_NAME, sideBadge } from "@/lib/sides";
 
 export interface PrintListRow {
   id: string;
@@ -110,7 +111,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
                   <td className="text-sm max-sm:hidden">{r.location ?? <span className="text-ink-soft">—</span>}</td>
                   {showSide && (
                     <td className="max-sm:hidden">
-                      <span className={`badge ${r.side === "bride" ? "badge-bride" : "badge-groom"}`}>{r.side === "bride" ? "Bride's side" : "Groom's side"}</span>
+                      <span className={`badge ${sideBadge(r.side)}`}>{SIDE_NAME[r.side]}</span>
                     </td>
                   )}
                   <td lang={r.lang === "mr" ? "mr" : undefined}>{LANG[r.lang]}</td>
