@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { User } from "lucide-react";
 import { forecast, type Forecast } from "@/lib/forecast";
 import { factsFor, type Scope } from "@/lib/sides";
 import type { DashboardData, FunctionInfo } from "@/lib/types";
@@ -17,11 +19,14 @@ export default function Dashboard({
   data,
   scope,
   settingsHref,
+  actions,
 }: {
   data: DashboardData;
   scope: Scope;
   /** Event settings, for the owner; null for co-owners (they can't open it). */
   settingsHref: string | null;
+  /** Cards to act on, shown between the functions and the table. */
+  actions?: ReactNode;
 }) {
   const rates = { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate };
   const facts = factsFor(scope, data.facts);
@@ -43,14 +48,17 @@ export default function Dashboard({
         ))}
       </div>
 
-      <p className="mt-4 hidden text-[0.9375rem] text-ink-soft lg:block">
-        Bar: <span className="font-bold text-kumkum">■ said yes</span> · <span className="font-bold text-haldi-deep">■ said no</span> ·{" "}
-        <span className="font-bold text-ink">□ not replied yet</span> (households).
+      <p className="mt-3 text-sm text-ink-soft">
+        Each figure is about 10 people: <User className="inline h-4 w-4 text-kumkum" aria-hidden="true" /> said yes,{" "}
+        <User className="inline h-4 w-4 text-sand-deep opacity-50" aria-hidden="true" /> not replied yet.
       </p>
-      <p className="mt-4 text-[0.9375rem] text-ink-soft lg:hidden">{footnote}</p>
+
+      {actions}
+
+      <p className="mt-4 text-sm text-ink-soft lg:hidden">{footnote}</p>
 
       <div className="hidden lg:block">
-        <h2 className="mb-3 mt-9 font-display text-[1.3125rem] text-kumkum">All the numbers</h2>
+        <h2 className="mb-3 mt-9 font-display text-[1.25rem] text-ink">Every number</h2>
         <div className="overflow-x-auto rounded-2xl border border-line bg-card">
           <table className="w-full min-w-[820px] border-collapse text-[0.9375rem]">
             {/* Two groups (owner, 12 Nov): cards (households) first, then people: invited (caps), confirmed, veg, non-veg, expected. */}
@@ -113,7 +121,7 @@ export default function Dashboard({
         </div>
         <p className="mt-2.5 text-sm text-ink-soft">{footnote}</p>
       </div>
-      <div className="mt-6 rounded-2xl bg-sand px-5 py-[18px] lg:mt-8">
+      <div className="card mt-6 px-5 py-[18px] lg:mt-8">
         <h2 className="mb-1 text-base font-bold">How &quot;Expected&quot; is worked out</h2>
         <p className="text-[0.9375rem]">
           Confirmed people × <strong>{pct(rates.yesShowRate)}</strong> (some who say yes don&apos;t come) + people on the cards not replied
@@ -134,7 +142,7 @@ export default function Dashboard({
         {/* Each function's own numbers, so the cards can be checked by hand. */}
         <ul className="mt-3 space-y-1 text-[0.9375rem]">
           {per.map(({ fn, f }) => (
-            <li key={fn.id} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-card/70 px-3 py-1.5">
+            <li key={fn.id} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-sand-soft px-3 py-1.5">
               <span className="font-bold">{fn.name.en}</span>
               <span className="tabular-nums text-ink-soft">
                 {n(f.confirmedHeads)} × {pct(rates.yesShowRate)} + {oneDecimal(f.pendingPeople)} people on {n(f.pendingHouseholds)}{" "}
@@ -153,70 +161,57 @@ export default function Dashboard({
   );
 }
 
-const label = "text-[0.8125rem] font-bold uppercase tracking-[0.08em] text-ink-soft lg:text-sm";
-const big = "font-display text-[2.5rem] leading-none text-kumkum lg:text-[2.75rem]";
+/** One figure per 10 people (rounded up), so a few people still show. */
+const figures = (people: number) => Math.min(150, Math.ceil(people / 10));
 
 function FunctionCard({ fn, f }: { fn: FunctionInfo; f: Forecast }) {
-  const share = (v: number) => (f.invitedHouseholds ? `${(v / f.invitedHouseholds) * 100}%` : "0%");
+  const food = !fn.catered ? "No food served" : fn.vegOnly ? "Veg only" : `${n(f.veg)} veg · ${n(f.nonveg)} non-veg`;
   return (
-    <section className="rounded-[18px] border border-line bg-card p-[18px] lg:rounded-[20px] lg:p-[22px]">
-      {/* A long name wraps whole words; the date drops under it rather than splitting the name. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5">
-        <h2 className="wrap-names font-display text-[1.3125rem] text-ink lg:text-[1.3125rem]">{fn.name.en}</h2>
-        <span className="text-sm text-ink-soft">{shortWhen(fn.startsAt)}</span>
-      </div>
-
-      {/* Expected on the left, Confirmed on the right in the same style; veg and non-veg belong to Confirmed. */}
-      <div className="mt-1.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 lg:mt-2.5">
-        <div>
-          <div className={label}>Expected</div>
-          <div className={big}>{n(f.expected)}</div>
+    <section className="card flex flex-col p-[18px] lg:p-[22px]">
+      {/* A long name wraps whole words; the food badge drops under it rather than splitting the name. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-0">
+          <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{fn.name.en}</h2>
+          <p className="text-sm text-ink-soft">{shortWhen(fn.startsAt)}</p>
         </div>
-        <div className="ml-auto text-right">
-          <div className={label}>Confirmed</div>
-          <div className={big}>{n(f.confirmedHeads)}</div>
-          <div className="mt-1 text-sm text-ink-soft">
-            {!fn.catered ? "no food served" : fn.vegOnly ? `veg only · ${n(f.veg)}` : `veg ${n(f.veg)} · non-veg ${n(f.nonveg)}`}
-          </div>
-        </div>
+        <span className="badge badge-yes">{food}</span>
       </div>
 
-      <div className="mt-3.5 flex h-3 overflow-hidden rounded-full bg-paper-deep lg:mt-4" aria-hidden="true">
-        <span className="bg-kumkum" style={{ width: share(f.yesHouseholds) }} />
-        <span className="bg-haldi" style={{ width: share(f.noHouseholds) }} />
+      <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p>
+          <span className="font-display text-[2.5rem] leading-none tabular-nums text-kumkum">{n(f.expected)}</span>{" "}
+          <span className="text-sm text-ink-soft">expected</span>
+        </p>
+        <p className="text-sm text-ink-soft">
+          <strong className="text-ink">{n(f.yesHouseholds)}</strong> yes · <strong className="text-ink">{n(f.pendingHouseholds)}</strong> waiting
+        </p>
       </div>
 
-      {/* Phone: four counts in a row. Laptop: one line (the table below has the rest). */}
-      <dl className="mt-2.5 grid grid-cols-4 gap-1 text-center text-sm lg:hidden">
-        <Count label="Yes" value={n(f.yesHouseholds)} tone="text-kumkum" />
-        <Count label="No" value={n(f.noHouseholds)} tone="text-haldi-deep" />
-        <Count label="Waiting" value={n(f.pendingHouseholds)} tone="text-ink" />
-        <Count label="Replied" value={pct(f.responseRate)} tone="text-ink" />
-      </dl>
-      <p className="mt-2 hidden flex-wrap gap-x-3.5 gap-y-1 text-sm text-ink-soft lg:flex">
+      <div className="mt-2.5 flex flex-wrap gap-0.5" aria-hidden="true">
+        {Array.from({ length: figures(f.confirmedHeads) }, (_, i) => (
+          <User key={`y${i}`} className="h-4 w-4 text-kumkum" />
+        ))}
+        {Array.from({ length: figures(f.pendingPeople) }, (_, i) => (
+          <User key={`w${i}`} className="h-4 w-4 text-sand-deep opacity-50" />
+        ))}
+      </div>
+
+      <p className="mt-auto flex flex-wrap gap-x-3 gap-y-0.5 pt-3 text-sm text-ink-soft">
         <span>
-          <strong className="text-kumkum">{n(f.yesHouseholds)}</strong> yes
+          <strong className="text-ink">{n(f.confirmedHeads)}</strong> confirmed
         </span>
         <span>
-          <strong className="text-haldi-deep">{n(f.noHouseholds)}</strong> no
+          <strong className="text-ink">{n(f.noHouseholds)}</strong> no
         </span>
         <span>
-          <strong className="text-ink">{n(f.pendingHouseholds)}</strong> waiting
+          {pct(f.responseRate)} of {n(f.invitedHouseholds)} replied
         </span>
-        <span>
-          · {pct(f.responseRate)} of {n(f.invitedHouseholds)} replied
-        </span>
-        {f.invitedPeople > 0 && <span>· {n(f.invitedPeople)} {f.invitedPeople === 1 ? "person" : "people"} invited</span>}
+        {f.invitedPeople > 0 && (
+          <span>
+            {n(f.invitedPeople)} {f.invitedPeople === 1 ? "person" : "people"} invited
+          </span>
+        )}
       </p>
     </section>
-  );
-}
-
-function Count({ label, value, tone }: { label: string; value: string; tone: string }) {
-  return (
-    <div>
-      <dt className="text-ink-soft">{label}</dt>
-      <dd className={`text-base font-bold ${tone}`}>{value}</dd>
-    </div>
   );
 }
