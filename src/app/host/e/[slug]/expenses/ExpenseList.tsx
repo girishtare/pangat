@@ -247,7 +247,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
 
       {/* Laptops and tablets: the table. */}
       <div className="table-scroll card mt-4 hidden p-0 md:block">
-        <table className="table-p">
+        <table className="table-p [&_td]:px-2 [&_th]:px-2">
           <thead>
             <tr>
               {th("title", "Expense")}
@@ -268,7 +268,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
               const by = paidByText(e);
               return (
                 <tr key={e.id}>
-                  <td className="min-w-[12rem]">
+                  <td className="min-w-[10rem]">
                     <button type="button" onClick={() => open(e.id)} className="text-left font-semibold text-kumkum underline-offset-2 hover:underline">
                       {e.title}
                     </button>
@@ -284,8 +284,8 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                       </div>
                     ))}
                   </td>
-                  <td className="min-w-[10rem]">
-                    <Bar bridePct={(e.brideShare / e.amount) * 100} className="mx-auto h-2 w-36 max-w-full" />
+                  <td className="min-w-[8rem]">
+                    <Bar bridePct={(e.brideShare / e.amount) * 100} className="mx-auto h-2 w-24 max-w-full" />
                     <div className="mt-1 whitespace-nowrap text-[0.8125rem]">{splitLabel(e)}</div>
                   </td>
                   <td className="whitespace-nowrap">
