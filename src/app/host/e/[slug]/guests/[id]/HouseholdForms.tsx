@@ -320,12 +320,12 @@ export function DetailsForm(props: {
 
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         {props.hostSide ? (
-          <div>
+          <div className="xl:col-span-2 2xl:col-span-1">
             <p className="label">Side</p>
             <p className="flex min-h-11 items-center">{SIDE_NAME[props.side]}</p>
           </div>
         ) : (
-          <fieldset className="min-w-0">
+          <fieldset className="min-w-0 xl:col-span-2 2xl:col-span-1">
             <legend className="label">Side</legend>
             <div className="grid grid-cols-2 gap-2">
               <label className="choice relative min-h-11">
@@ -337,7 +337,7 @@ export function DetailsForm(props: {
             </div>
           </fieldset>
         )}
-        <label className="block min-w-0">
+        <label className="block min-w-0 xl:col-span-2 2xl:col-span-1">
           <span className="label">
             Mobile <span className="font-normal text-ink-soft">(for WhatsApp; blank if none)</span>
           </span>
