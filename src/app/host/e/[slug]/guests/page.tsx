@@ -158,7 +158,7 @@ export default async function GuestList({
   );
   // What each icon stands for, above the list.
   const legend = host.functions.some((f) => f.icon) ? (
-    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-line bg-sand-soft px-3.5 py-2 text-sm">
       <span className="font-semibold text-ink-soft">Invited to:</span>
       {host.functions.map((f) => (
         <span key={f.id} className="inline-flex items-center gap-1.5">
@@ -185,16 +185,6 @@ export default async function GuestList({
         actions={
           canAdd ? (
             <>
-              <PopupButton label="+ Add a household" title="Add one household" wide>
-                <AddHouseholdForm
-                  slug={slug}
-                  hostSide={host.side}
-                  functions={host.functions.map((f) => ({ id: f.id, name: f.name.en }))}
-                  places={[...new Set(guests.map((g) => (g.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
-                  placesMr={host.event.placeNamesMr}
-                  isOwner={host.canManage}
-                />
-              </PopupButton>
               <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary">
                 <ImportForm slug={slug} />
                 <p className="hint mt-4">
@@ -210,17 +200,31 @@ export default async function GuestList({
                   Export to Excel
                 </a>
               )}
+              <PopupButton label="+ Add a household" title="Add one household" wide>
+                <AddHouseholdForm
+                  slug={slug}
+                  hostSide={host.side}
+                  functions={host.functions.map((f) => ({ id: f.id, name: f.name.en }))}
+                  places={[...new Set(guests.map((g) => (g.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
+                  placesMr={host.event.placeNamesMr}
+                  isOwner={host.canManage}
+                />
+              </PopupButton>
             </>
           ) : undefined
         }
       />
+
+      <div id="wrong-link" className="scroll-mt-24">
+        <LookupQueue slug={slug} items={lookupItems} />
+      </div>
 
       {/* Two columns on phones too (owner, 12 Nov). With three cards, the total spans the row on phones so none sits alone. */}
       <div className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${overCount ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <CountCard
           className={overCount ? "max-sm:col-span-2" : ""}
           value={n(guests.length)}
-          label="households"
+          label="Households"
           sub={host.side ? undefined : `${n(bySide.bride)} bride's side · ${n(bySide.groom)} groom's side`}
         />
         {/* Nothing missing: an all-clear instead of "0 have no …", which read like a problem (owner, 12 Nov). */}
@@ -256,10 +260,6 @@ export default async function GuestList({
         )}
       </div>
 
-      <div id="wrong-link" className="scroll-mt-24">
-        <LookupQueue slug={slug} items={lookupItems} />
-      </div>
-
       {!canAdd ? (
         <div className="mt-6">
           <Alert tone="warn">
@@ -276,16 +276,17 @@ export default async function GuestList({
         </div>
       ) : null}
 
-      <section className="mt-9" aria-labelledby="households">
+      <section className="mt-6" aria-labelledby="households">
+        <h2 id="households" className="sr-only">
+          Households
+        </h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="households" className="font-display text-[1.3125rem] text-kumkum">
-            Households
-          </h2>
           <LiveSearch
-            className="w-full sm:w-auto sm:min-w-[22rem]"
+            className="w-full sm:w-auto sm:min-w-[26rem]"
             label="Find a household by name, mobile, code, location or notes"
             placeholder="Search name, mobile, code, place"
           />
+          {shown.length > 0 && legend}
         </div>
         {onlyNotSent && (
           <p className="mt-2 text-sm">
@@ -320,9 +321,8 @@ export default async function GuestList({
           </div>
         ) : (
           <>
-            {legend}
             {pager("top")}
-            <div className="table-scroll mt-4 hidden rounded-[1.25rem] border border-line bg-card lg:block">
+            <div className="table-scroll card mt-4 hidden lg:block">
               <table className="table-p min-w-[1240px]">
                 <thead>
                   <tr>
@@ -343,7 +343,7 @@ export default async function GuestList({
                     <tr key={g.id}>
                       <td className="max-w-[18rem]">
                         <span className="inline-flex items-start gap-1">
-                          <Link href={link(g.id)} target="_blank" className="wrap-names font-bold text-kumkum underline underline-offset-2 hover:text-kumkum-dark">
+                          <Link href={link(g.id)} target="_blank" className="wrap-names font-semibold text-kumkum underline-offset-2 hover:underline">
                             {g.nameEn}
                           </Link>
                           {namedCards && <CardDownload slug={slug} id={g.id} name={g.nameEn} compact />}
@@ -353,7 +353,7 @@ export default async function GuestList({
                             {g.nameMr}
                           </div>
                         ) : (
-                          <div className="text-sm text-kumkum">No Marathi name</div>
+                          <div className="text-sm text-haldi-deep">No Marathi name</div>
                         )}
                         {g.notes && (
                           <div className="mt-0.5 line-clamp-1 text-sm italic text-ink-soft" title={g.notes}>
@@ -368,7 +368,7 @@ export default async function GuestList({
                       <td>
                         <SideBadge side={g.side} />
                       </td>
-                      <td className="whitespace-nowrap">{g.mobile ? displayPhone(g.mobile) : <span className="font-bold text-kumkum">No mobile</span>}</td>
+                      <td className="whitespace-nowrap font-mono text-[0.8125rem]">{g.mobile ? displayPhone(g.mobile) : <span className="font-semibold text-haldi-deep">No mobile</span>}</td>
                       <td className="max-w-[12rem] text-sm">
                         {g.location ?? <span className="text-ink-soft">—</span>}
                         {/* The place in Marathi, from Places in Marathi (owner, 19 Nov). */}
@@ -378,7 +378,7 @@ export default async function GuestList({
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap font-display tracking-[0.2em]">{g.shortCode}</td>
+                      <td className="whitespace-nowrap font-mono tracking-[0.12em]">{g.shortCode}</td>
                       <td className="text-sm">{invitedTo(g.functionIds)}</td>
                       <td>
                         <ReplyBadge replied={g.replied.length} invited={g.functionIds.length} />
@@ -433,55 +433,48 @@ export default async function GuestList({
             <ul className="mt-3 space-y-3 lg:hidden">
               {pageRows.map((g) => (
                 <li key={g.id} className="card overflow-hidden">
-                  <Link href={link(g.id)} target="_blank" className="block p-4 hover:bg-paper-deep/40">
+                  <Link href={link(g.id)} target="_blank" className="block p-4 hover:bg-sand-soft">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="wrap-names font-bold text-kumkum underline underline-offset-2">{g.nameEn}</p>
+                        <p className="wrap-names font-semibold text-kumkum">{g.nameEn}</p>
                         {g.nameMr ? (
                           <p lang="mr" className="wrap-names text-sm text-ink-soft">
                             {g.nameMr}
                           </p>
                         ) : (
-                          <p className="text-sm text-kumkum">No Marathi name</p>
+                          <p className="text-sm text-haldi-deep">No Marathi name</p>
                         )}
                       </div>
-                      <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+                      <span className="flex shrink-0 items-center gap-1">
+                        <ReplyBadge replied={g.replied.length} invited={g.functionIds.length} />
+                        <ChevronRight className="h-5 w-5 text-ink-soft" aria-hidden="true" />
+                      </span>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <SideBadge side={g.side} />
-                      <ReplyBadge replied={g.replied.length} invited={g.functionIds.length} />
-                    </div>
-                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                      <dt className="text-ink-soft">Mobile</dt>
-                      <dd className="text-right font-semibold">{g.mobile ? displayPhone(g.mobile) : <span className="text-kumkum">No mobile</span>}</dd>
-                      {g.location && (
-                        <>
-                          <dt className="text-ink-soft">Location</dt>
-                          <dd className="text-right">
-                            {g.location}
-                            {host.event.placeNamesMr[g.location] && (
-                              <span lang="mr" className="block font-normal text-ink-soft">
-                                {host.event.placeNamesMr[g.location]}
-                              </span>
-                            )}
-                          </dd>
-                        </>
-                      )}
-                      <dt className="text-ink-soft">Code</dt>
-                      <dd className="text-right font-display tracking-[0.2em]">{g.shortCode}</dd>
-                      <dt className="text-ink-soft">Invited to</dt>
-                      <dd className="text-right">{invitedTo(g.functionIds)}</dd>
-                      {g.notes && <dd className="col-span-2 mt-1 line-clamp-2 italic text-ink-soft">Note: {g.notes}</dd>}
+                      <span className="sr-only">Invited to</span>
+                      {invitedTo(g.functionIds)}
                       {g.softCap !== null && (
-                        <>
-                          <dt className="text-ink-soft">Guest Count</dt>
-                          <dd className="text-right">
-                            {g.softCap}
-                            {overCap(g) && <OverCap heads={g.maxHeads} />}
-                          </dd>
-                        </>
+                        <span className="text-ink-soft">
+                          Guest Count {g.softCap}
+                          {overCap(g) && <OverCap heads={g.maxHeads} />}
+                        </span>
                       )}
-                    </dl>
+                    </div>
+                    <div className="mt-2.5 border-t border-line pt-2.5">
+                      <p className="font-mono text-sm">{g.mobile ? displayPhone(g.mobile) : <span className="font-semibold text-haldi-deep">No mobile</span>}</p>
+                      <p className="wrap-names text-sm text-ink-soft">
+                        {g.location && (
+                          <>
+                            {g.location}
+                            {host.event.placeNamesMr[g.location] && <span lang="mr"> ({host.event.placeNamesMr[g.location]})</span>}
+                            {" · "}
+                          </>
+                        )}
+                        Code <span className="font-mono tracking-[0.12em] text-ink">{g.shortCode}</span>
+                      </p>
+                      {g.notes && <p className="mt-1 line-clamp-2 text-sm italic text-ink-soft">Note: {g.notes}</p>}
+                    </div>
                   </Link>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-1.5">
                     <InviteSent slug={slug} id={g.id} name={g.nameEn} modes={g.invite} />
@@ -526,14 +519,15 @@ function CountCard({
   className?: string;
 }) {
   return (
-    <div className={`card h-full px-3.5 py-3 sm:px-[18px] sm:py-4 ${warn ? "border-kumkum" : ""} ${className}`}>
+    <div className={`card flex h-full flex-col px-3.5 py-3 sm:px-[18px] sm:py-4 ${warn ? "border-danger/50" : ""} ${className}`}>
+      {/* The words come first; an all-clear shows a tick where the figure would be. */}
+      <p className="text-sm font-semibold leading-snug text-ink-soft first-letter:uppercase">{label}</p>
       {ok ? (
-        <CircleCheck className="h-6 w-6 text-leaf sm:h-7 sm:w-7" aria-hidden="true" />
+        <CircleCheck className="mt-1.5 h-7 w-7 text-leaf" aria-hidden="true" />
       ) : (
-        <p className={`font-display text-[1.5rem] leading-none sm:text-[1.75rem] ${warn ? "text-kumkum" : "text-ink"}`}>{value}</p>
+        <p className={`mt-1 font-display text-[1.75rem] leading-tight tabular-nums ${warn ? "text-danger" : "text-ink"}`}>{value}</p>
       )}
-      <p className="mt-1.5 font-bold leading-snug max-sm:text-sm">{label}</p>
-      {sub && <p className="text-sm text-ink-soft max-sm:text-xs">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-ink-soft">{sub}</p>}
     </div>
   );
 }
@@ -558,7 +552,7 @@ function SortHeader({ label, active, dir, href }: { label: string; active: boole
 /** Replied with more people than the cap. */
 function OverCap({ heads }: { heads: number }) {
   return (
-    <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-kumkum-soft px-2 py-0.5 text-xs font-bold text-kumkum">
+    <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger-ink">
       <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
       {heads} replied
     </span>
