@@ -66,7 +66,8 @@ export default async function EventDashboard({
       ? `${main.expected} ${main.expected === "1" ? "was" : "were"} expected ${main.where}`
       : `Expect ${main.expected} ${main.where}`;
   const replies = `Updated just now · replies ${closed ? "closed" : "close"} on ${formatDay(host.event.cutoffAt, "en")}`;
-  const oneSide = scopes.length === 1 && scope !== "both";
+  // A co-owner, not an owner whose other side has no households yet.
+  const oneSide = host.side !== null && scope !== "both";
 
   /** Replies to chase, money to pay (owner) and the next task. */
   async function actionCards() {
