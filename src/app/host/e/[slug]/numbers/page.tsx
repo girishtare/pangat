@@ -35,7 +35,7 @@ function missLabel(value: number, actual: number): string {
 
 const th = "px-2.5 py-3";
 const tdNum = "px-2.5 py-3";
-const tableBox = "overflow-x-auto rounded-[14px] border border-line";
+const tableBox = "overflow-x-auto rounded-xl border border-line";
 
 export default async function CatererNumbers({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -94,7 +94,7 @@ export default async function CatererNumbers({ params }: { params: Promise<{ slu
     <VerdictCard rows={rows} toolWins={toolWins} baselineWins={baselineWins} judged={verdicts.length} frozenAt={frozenAt} />
   ) : (
     <section className="card p-5 sm:p-6">
-      <p className="text-sm font-bold uppercase tracking-[0.08em] text-ink-soft">4 · Which number was closer?</p>
+      <p className="text-sm font-semibold text-kumkum">4 · Which number was closer?</p>
       <p className="mt-1">Fill in the counts on the day to see which number was closer.</p>
     </section>
   );
@@ -124,7 +124,7 @@ export default async function CatererNumbers({ params }: { params: Promise<{ slu
           <div className={`${tableBox} hidden lg:block`}>
             <table className="w-full min-w-[720px] border-collapse text-center text-[0.9375rem]">
               <thead>
-                <tr className="bg-paper-deep">
+                <tr className="bg-sand-soft">
                   <th scope="col" className="px-4 py-3 text-left">
                     Function
                   </th>
@@ -140,7 +140,7 @@ export default async function CatererNumbers({ params }: { params: Promise<{ slu
                   <th scope="col" className={th}>
                     Veg · non-veg
                   </th>
-                  <th scope="col" className="bg-sand px-4 py-3 text-kumkum">
+                  <th scope="col" className="bg-sand px-4 py-3">
                     To the caterer
                   </th>
                 </tr>
@@ -205,13 +205,13 @@ export default async function CatererNumbers({ params }: { params: Promise<{ slu
           {revisedAt && (
             <div className="mt-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-display text-lg text-kumkum">Revised count</h3>
+                <h3 className="font-display text-lg text-ink">Revised count</h3>
                 <FrozenPill label={`Frozen on ${shortStamp(revisedAt)}`} />
               </div>
               <div className={`${tableBox} hidden lg:block`}>
                 <table className="w-full min-w-[600px] border-collapse text-center text-[0.9375rem]">
                   <thead>
-                    <tr className="bg-paper-deep">
+                    <tr className="bg-sand-soft">
                       <th scope="col" className="px-4 py-3 text-left">
                         Function
                       </th>
@@ -359,9 +359,9 @@ function VerdictCard({
             : `Level: each was closer for ${toolWins} of ${fns(judged)}.`;
 
   return (
-    <section className="rounded-[22px] border-2 border-kumkum bg-card px-5 py-6 sm:px-7">
-      <p className="text-sm font-bold uppercase tracking-[0.08em] text-ink-soft">4 · Which number was closer?</p>
-      <h2 className="mt-1 font-display text-[1.375rem] leading-[1.2] text-kumkum sm:text-[1.75rem]">{headline}</h2>
+    <section className="card p-[18px] sm:p-6">
+      <p className="text-sm font-semibold text-kumkum">4 · Which number was closer?</p>
+      <h2 className="mt-1 font-display text-[1.5rem] leading-snug text-ink sm:text-[2rem]">{headline}</h2>
       {judged > 0 ? (
         <p className="mt-1.5 text-base">
           Across all functions, the family&apos;s guess was off by <strong>{familyOff.toLocaleString("en-IN")}</strong> people; Pangat was off by{" "}
