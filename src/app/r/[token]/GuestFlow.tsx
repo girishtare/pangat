@@ -24,11 +24,11 @@ interface Answer {
 
 const SLOTS: ArrivalSlot[] = ["early", "on_time", "late"];
 
-/* Pieces shared by the screens. Headings: Space Grotesk bold; Marathi falls through to Noto Sans Devanagari bold. */
-const heading = "font-heading-e font-bold [font-synthesis-weight:none]";
+/* Pieces shared by the screens. Headings: Fraunces; Marathi falls through to Noto Sans Devanagari bold. */
+const heading = "font-heading-e font-semibold [font-synthesis-weight:none]";
 const card = "rounded-[18px] border border-sand bg-card-e";
-const infoBox = "rounded-[14px] border border-sky bg-[#dfe8ef] px-3.5 py-3 text-base text-ink-e";
-const dashedRow = "border-t border-dashed border-sand";
+const infoBox = "rounded-[14px] border border-sky bg-haldi-soft px-3.5 py-3 text-base text-ink-e";
+const dashedRow = "border-t border-sand";
 
 function initialAnswers(view: HouseholdView): Record<string, Answer> {
   const out: Record<string, Answer> = {};
@@ -132,7 +132,7 @@ export default function GuestFlow({
           />
           {/* One screen on a phone inside WhatsApp (owner, 20 Nov: the one link in the message lands here,
               cards included): about 575 px at 360 wide. It still scrolls for guests with large text. */}
-          <div className="mx-4 mt-2.5 rounded-2xl bg-sand px-[18px] pb-[22px] pt-5 text-center shadow-[inset_0_0_0_6px_#e5d3af,inset_0_0_0_7px_#790d16,inset_0_0_0_10px_#e5d3af,inset_0_0_0_11px_#790d16]">
+          <div className={`${card} mx-4 mt-2.5 px-[18px] pb-[22px] pt-5 text-center`}>
             <p className="text-sm font-bold text-maroon">{t(lang, "invitedBy")}</p>
             <p className={`${heading} wrap-names mt-0.5 text-[28px] leading-[1.3] text-maroon`}>{eventName}</p>
             {days && <p className="text-[15px] text-ink-e-soft">{days}</p>}
@@ -234,8 +234,8 @@ export default function GuestFlow({
                               type="button"
                               aria-pressed={a.arrivalSlot === slot}
                               onClick={() => update(f.id, { arrivalSlot: slot })}
-                              className={`min-h-12 rounded-xl border-2 px-1 text-base font-bold leading-tight text-ink-e ${
-                                a.arrivalSlot === slot ? "border-sky-ink bg-sky" : "border-sand bg-white hover:border-sky-ink"
+                              className={`min-h-12 rounded-xl border-2 px-1 text-base font-bold leading-tight ${
+                                a.arrivalSlot === slot ? "border-maroon bg-maroon text-white" : "border-sand bg-white text-ink-e hover:border-maroon"
                               }`}
                             >
                               {t(lang, slot)}
@@ -271,7 +271,7 @@ export default function GuestFlow({
               {view.functions.map((f) => {
                 const a = answers[f.id];
                 return (
-                  <li key={f.id} className="border-b border-dashed border-sand py-3 last:border-b-0">
+                  <li key={f.id} className="border-b border-sand py-3 last:border-b-0">
                     {/* Wraps instead of squeezing: the status drops to its own line rather than breaking the name mid-word. */}
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2.5">
                       <span className={`${heading} wrap-names text-xl text-maroon`}>{pick(f.name, lang)}</span>
@@ -304,7 +304,7 @@ export default function GuestFlow({
           <CardLinks token={token} cards={view.cards ?? []} lang={lang} font={cardFont} className="mx-4 mt-[18px]" />
           {closed ? (
             <p className={`${infoBox} mx-4 mt-[18px] flex items-start gap-2`}>
-              <Lock className="mt-1 h-4 w-4 shrink-0 text-sky-ink" aria-hidden="true" />
+              <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
               {view.contactPhone ? (
                 <span>
                   {t(lang, "closedCall")}{" "}
@@ -368,7 +368,7 @@ function Thanks({ text }: { text: string }) {
   return (
     <div className="px-5 pt-[18px] text-center">
       <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-full bg-sand">
-        <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="#790d16" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-10 w-10 text-maroon" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m5 12.5 4.5 4.5L19 7.5" />
         </svg>
       </div>
@@ -397,7 +397,7 @@ function FunctionWhen({ f, lang, showMap = true, small = false }: { f: Household
 
 function ErrorLine({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <p role="alert" className={`flex items-start gap-1.5 text-[15px] font-semibold text-maroon ${className}`}>
+    <p role="alert" className={`flex items-start gap-1.5 text-[15px] font-semibold text-danger ${className}`}>
       <CircleAlert className="mt-[3px] h-[18px] w-[18px] shrink-0" aria-hidden="true" />
       {children}
     </p>
@@ -439,7 +439,7 @@ function NotUs({ token, lang, langButton, onBack }: { token: string; lang: Lang;
           <label htmlFor="notus-mobile" className="mb-2 block font-bold">
             {t(lang, "mobileLabel")}
           </label>
-          <div className="flex items-stretch overflow-hidden rounded-[14px] border-2 border-maroon bg-white focus-within:shadow-[0_0_0_4px_rgba(174,196,212,0.6)]">
+          <div className="flex items-stretch overflow-hidden rounded-[14px] border-2 border-maroon bg-white focus-within:shadow-[0_0_0_4px_rgba(247,197,138,0.7)]">
             {/* Country code (owner, 14 Nov): India first; relatives abroad pick theirs. The closed box shows just "+91"
                 (the full name was cut to "+91 Indi"); the list itself, invisible on top, opens with every country named. */}
             <div className="relative flex shrink-0 items-center gap-1 border-r border-sand bg-cream px-3 font-bold text-ink-e-soft">
@@ -531,7 +531,7 @@ function BigButton({
   );
 }
 
-/** Coming / Can't come. Selected "coming" is maroon, selected "can't come" is muted brown; both get a tick. */
+/** Coming / Can't come. Selected "coming" is green, selected "can't come" is dark grey; both get a tick. */
 function Choice({ children, selected, onClick, tone }: { children: React.ReactNode; selected: boolean; onClick: () => void; tone: "yes" | "no" }) {
   const on = tone === "yes" ? "border-maroon bg-maroon text-white" : "border-ink-e-soft bg-ink-e-soft text-white";
   return (

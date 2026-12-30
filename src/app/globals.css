@@ -34,12 +34,9 @@
 }
 
 /*
- * The first look (maroon, cream, IBM Plex Sans and Space Grotesk), kept where
- * the new one hasn't been done yet: the guest pages (the whole document, by
- * `data-classic-page`) and the printed slips (`.classic`, whose layout must not
- * move).
+ * The first look (maroon, cream, IBM Plex Sans and Space Grotesk), kept only for
+ * the printed slips, whose layout must not move.
  */
-:root:has([data-classic-page]),
 .classic {
   --p-maroon: #790d16;
   --p-maroon-dark: #5c0a11;
