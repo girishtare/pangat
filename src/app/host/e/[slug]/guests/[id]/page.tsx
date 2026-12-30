@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Printer } from "lucide-react";
+import { Printer, TriangleAlert } from "lucide-react";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { displayPhone } from "@/lib/outreach";
@@ -39,6 +39,9 @@ export default async function Household({ params }: { params: Promise<{ slug: st
   const latest = hh.responses.map((r) => r.updatedAt).sort().at(-1);
   const latestSource = hh.responses.find((r) => r.updatedAt === latest)?.source;
   const closed = Date.now() > new Date(host.event.cutoffAt).getTime();
+  // More people than the card's guest count (a guide only: guests aren't stopped).
+  const coming = Math.max(0, ...hh.responses.map((r) => (r.status === "yes" ? r.heads : 0)));
+  const over = hh.softCap !== null && coming > hh.softCap;
 
   return (
     <EventShell host={host} current="guests">
@@ -47,34 +50,31 @@ export default async function Household({ params }: { params: Promise<{ slug: st
         <SaveAndBack />
       </nav>
 
-      <header className="card mb-5 flex flex-wrap items-center justify-between gap-4 p-[18px] sm:p-7">
+      <header className="card mb-4 flex flex-wrap items-center justify-between gap-4 p-[18px] sm:p-6">
         <div className="min-w-0">
-          <h1 className="wrap-names font-display text-[1.5rem] leading-[1.2] text-kumkum lg:text-[1.75rem]">{hh.nameEn}</h1>
-          {hh.nameMr && (
-            <p lang="mr" className="wrap-names font-display text-[1.3125rem] text-ink">
-              {hh.nameMr}
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span className={`badge text-sm ${sideBadge(hh.side)}`}>
-              {SIDE_NAME[hh.side]}
-            </span>
-            {hh.mobile ? <span>{displayPhone(hh.mobile)}</span> : <span className="font-bold text-kumkum">No mobile</span>}
-            {hh.location && (
-              <span>
-                {hh.location}
-                {locationMr && (
-                  <span lang="mr" className="text-ink-soft">
-                    {" "}
-                    · {locationMr}
-                  </span>
-                )}
-              </span>
-            )}
-            <span>
-              Code <span className="font-display text-base tracking-[0.2em]">{hh.shortCode}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={`badge ${sideBadge(hh.side)}`}>{SIDE_NAME[hh.side]}</span>
+            <span className="text-sm text-ink-soft">
+              Code <span className="font-mono tracking-[0.12em] text-ink">{hh.shortCode}</span>
             </span>
           </div>
+          <h1 className="wrap-names mt-2 font-display text-[1.75rem] leading-[1.2] text-ink lg:text-[2.125rem]">{hh.nameEn}</h1>
+          <p className="wrap-names mt-1 text-ink-soft">
+            {hh.nameMr && (
+              <>
+                <span lang="mr">{hh.nameMr}</span>
+                {" · "}
+              </>
+            )}
+            {hh.location && (
+              <>
+                {hh.location}
+                {locationMr && <span lang="mr"> ({locationMr})</span>}
+                {" · "}
+              </>
+            )}
+            {hh.mobile ? <span className="whitespace-nowrap">{displayPhone(hh.mobile)}</span> : <span className="font-semibold text-haldi-deep">No mobile</span>}
+          </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <CopyLink path={hh.linkCode ? `/i/${hh.linkCode}` : `/r/${hh.token}`} />
@@ -86,18 +86,29 @@ export default async function Household({ params }: { params: Promise<{ slug: st
         </div>
       </header>
 
+      {over && (
+        <p className="mb-4 flex items-start gap-2.5 rounded-xl border border-haldi bg-haldi/25 px-4 py-3 text-ink">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-haldi-deep" aria-hidden="true" />
+          <span>
+            <strong>{coming} are coming</strong>, but you invited <strong>{hh.softCap}</strong>. Call them, or change the guest count below.
+          </span>
+        </p>
+      )}
+
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Section
-          title="Reply"
+          title="Reply on their behalf"
           subtitle={
-            latest ? (
-              <>
-                Last reply: <b className="text-ink">{SOURCE[latestSource ?? ""] ?? ""}</b> · {shortStamp(latest)}. Change it here if they told you
-                something different on the phone.
-              </>
-            ) : (
-              "No reply yet. Record it here when they reply by phone or in person."
-            )
+            <>
+              {latest ? (
+                <>
+                  Last reply: <b className="text-ink">{SOURCE[latestSource ?? ""] ?? ""}</b> · {shortStamp(latest)}.
+                </>
+              ) : (
+                "No reply yet."
+              )}{" "}
+              Use this when they tell you by phone or in person. They can still change it from their link.
+            </>
           }
         >
           {closed && (

@@ -6,7 +6,7 @@ import { useActionState, useEffect, useId, useRef, useState, type FormEvent } fr
 import { useRouter } from "next/navigation";
 import { useMarathiSuggest } from "../../../../../ui/useMarathiSuggest";
 import { announceSaved, closeIfOpenedAsTab } from "../../../../../ui/tabSync";
-import { Check, ChevronLeft, Copy, Languages, Save, Trash } from "lucide-react";
+import { ArrowLeft, Check, Copy, Languages, Save, Trash } from "lucide-react";
 import type { Side } from "@/lib/types";
 import { Alert } from "../../../../../ui/kit";
 import { recordReply, removeHousehold, saveHousehold, type FormState } from "./actions";
@@ -67,23 +67,26 @@ function ReplyRow({ f }: { f: ReplyFn }) {
   const [heads, setHeads] = useState(f.current?.status === "yes" ? f.current.heads : 2);
   // A new reply starts at 0 non-veg (everyone veg), as on the guest page (owner, 20 Nov).
   const [veg, setVeg] = useState(f.current?.status === "yes" ? f.current.veg : 2);
+  const titleId = useId();
   const num = "input min-h-12 w-full min-w-0 px-3 text-base font-bold tabular-nums sm:w-20";
   return (
-    <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
-      <legend className="px-1.5 font-bold">
-        {f.name} · {f.when}
-      </legend>
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <label className="choice relative min-h-12 px-3 sm:px-5">
-          <input type="radio" name={`coming_${f.id}`} value="yes" checked={coming === "yes"} onChange={() => setComing("yes")} />
-          {coming === "yes" && <Check className="h-4 w-4" aria-hidden="true" />}
-          Coming
-        </label>
-        <label className="choice choice-no relative min-h-12 px-3 sm:px-5">
-          <input type="radio" name={`coming_${f.id}`} value="no" checked={coming === "no"} onChange={() => setComing("no")} />
-          {coming === "no" && <Check className="h-4 w-4" aria-hidden="true" />}
-          Can&apos;t come
-        </label>
+    <div role="group" aria-labelledby={titleId} className="min-w-0 rounded-xl bg-sand-soft p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <p id={titleId} className="wrap-names font-semibold text-ink">
+          {f.name} · {f.when}
+        </p>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <label className="choice relative min-h-11 px-3 sm:px-4">
+            <input type="radio" name={`coming_${f.id}`} value="yes" checked={coming === "yes"} onChange={() => setComing("yes")} />
+            {coming === "yes" && <Check className="h-4 w-4" aria-hidden="true" />}
+            Coming
+          </label>
+          <label className="choice choice-no relative min-h-11 px-3 sm:px-4">
+            <input type="radio" name={`coming_${f.id}`} value="no" checked={coming === "no"} onChange={() => setComing("no")} />
+            {coming === "no" && <Check className="h-4 w-4" aria-hidden="true" />}
+            Can&apos;t come
+          </label>
+        </div>
       </div>
       {coming === "yes" && (
         <div className="mt-3 space-y-3">
@@ -147,7 +150,7 @@ function ReplyRow({ f }: { f: ReplyFn }) {
           </fieldset>
         </div>
       )}
-    </fieldset>
+    </div>
   );
 }
 
@@ -303,7 +306,7 @@ export function DetailsForm(props: {
         </button>
       </div>
       {s.note && (
-        <p role={s.note.ok ? "status" : "alert"} className={`text-sm sm:text-right ${s.note.ok ? "text-ink-soft" : "text-kumkum"}`}>
+        <p role={s.note.ok ? "status" : "alert"} className={`text-sm sm:text-right ${s.note.ok ? "text-ink-soft" : "text-danger"}`}>
           {s.note.text}{" "}
           {s.note.ok && s.canUndo && (
             <button type="button" onClick={s.undo} className="inline-flex min-h-11 items-center font-bold text-kumkum underline underline-offset-2">
@@ -412,9 +415,9 @@ export function SaveAndBack() {
       form="household-details"
       name="then"
       value="back"
-      className="inline-flex min-h-11 items-center gap-1 font-bold text-kumkum hover:text-kumkum-dark"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-kumkum hover:text-kumkum-dark"
     >
-      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       Save and back to Guest list
     </button>
   );
@@ -425,7 +428,7 @@ export function DeleteHousehold({ slug, id, name, replied }: { slug: string; id:
   return (
     <form
       action={action}
-      className="space-y-3 rounded-[1.25rem] border-2 border-dashed border-line p-[18px] sm:p-[22px]"
+      className="card flex flex-wrap items-center justify-between gap-3 border-danger/30 p-[18px] sm:p-[22px]"
       onSubmit={(e) => {
         // Slips are printed and with guests (owner, 12 Nov): a deleted household's QR and code stop working for good,
         // and adding them again makes a new code that isn't on their slip.
@@ -437,12 +440,14 @@ export function DeleteHousehold({ slug, id, name, replied }: { slug: string; id:
           e.preventDefault();
       }}
     >
-      <h2 className="text-base font-bold">Delete household</h2>
-      <p className="text-[0.9375rem] text-ink-soft">
-        {replied
-          ? "Not possible: they have replied, so they can't be deleted. Mark them as not coming instead."
-          : "Their link, printed QR code and short code stop working for good. To correct details, use Details and invitations above: their slip keeps working."}
-      </p>
+      <div className="min-w-0 flex-1 basis-60">
+        <h2 className="text-base font-semibold text-ink">Delete household</h2>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          {replied
+            ? "Not possible: they have replied, so they can't be deleted. Mark them as not coming instead."
+            : "Their link, printed QR code and short code stop working for good. To correct details, use Details and invitations above: their slip keeps working."}
+        </p>
+      </div>
       <button type="submit" disabled={pending || replied} className="btn btn-danger">
         <Trash className="h-5 w-5" aria-hidden="true" />
         {pending ? "Deleting…" : "Delete household"}
