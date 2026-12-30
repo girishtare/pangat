@@ -31,7 +31,10 @@ export interface FunctionRef {
 }
 
 export interface HouseholdDraft {
-  side: Side;
+  /** null on events without sides. */
+  side: Side | null;
+  /** Their group on those events (null: none). */
+  groupId?: string | null;
   nameEn: string;
   nameMr: string | null;
   /** E.164, e.g. +919876543210. */
@@ -58,7 +61,7 @@ export function parseLanguage(raw: string): "both" | "en" | "mr" | null | undefi
 }
 
 export interface ExistingHousehold {
-  side: Side;
+  side: Side | null;
   nameEn: string;
   mobile: string | null;
   location?: string | null;
@@ -83,12 +86,13 @@ export interface SheetCheck {
   counts: { new: number; exists: number; error: number };
 }
 
-type Field = "nameEn" | "nameMr" | "side" | "mobile" | "location" | "functions" | "cap" | "notes" | "lang" | "inviteBy" | "country";
+type Field = "nameEn" | "nameMr" | "group" | "side" | "mobile" | "location" | "functions" | "cap" | "notes" | "lang" | "inviteBy" | "country";
 
 const HEADER_ALIASES: Record<Field, string[]> = {
   nameEn: ["name", "household", "householdname", "nameenglish", "englishname", "family", "familyname", "guest", "guestname"],
   nameMr: ["marathiname", "namemarathi", "marathi", "नाव", "मराठीनाव"],
   side: ["side", "बाजू"],
+  group: ["group", "गट"],
   mobile: ["mobile", "mobileno", "mobilenumber", "phone", "phoneno", "phonenumber", "whatsapp", "whatsappnumber", "number", "contact", "मोबाईल"],
   functions: ["functions", "function", "invitedto", "events", "event", "invited"],
   cap: ["guestcount", "cap", "softcap", "max", "maxpeople", "maxheads", "limit", "people"],
@@ -205,8 +209,8 @@ const placeKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/
  * mobile or location doesn't count as different.
  */
 export function sameHousehold(
-  a: { side: Side; nameEn: string; mobile: string | null; location?: string | null },
-  b: { side: Side; nameEn: string; mobile: string | null; location?: string | null },
+  a: { side: Side | null; nameEn: string; mobile: string | null; location?: string | null },
+  b: { side: Side | null; nameEn: string; mobile: string | null; location?: string | null },
 ): boolean {
   if (a.side !== b.side || nameKey(a.nameEn) !== nameKey(b.nameEn)) return false;
   if (a.mobile && b.mobile && a.mobile !== b.mobile) return false;
@@ -220,6 +224,8 @@ export function checkSheet(input: {
   /** null = the host may add to both sides. */
   hostSide: Side | null;
   existing: ExistingHousehold[];
+  /** Set for events without sides: their groups. */
+  groups?: { id: string; name: string }[] | null;
 }): SheetCheck {
   const empty = (problem: string): SheetCheck => ({ problem, rows: [], counts: { new: 0, exists: 0, error: 0 } });
   const table = parseTable(input.text);
@@ -235,7 +241,8 @@ export function checkSheet(input: {
   if (col.nameEn === undefined) {
     return empty('The first row must be a header with a "Name" column. Copy the header row together with the guests.');
   }
-  if (col.side === undefined && input.hostSide === null) {
+  const sided = !input.groups;
+  if (sided && col.side === undefined && input.hostSide === null) {
     return empty('Add a "Side" column (bride or groom) so each household lands on the right side.');
   }
 
@@ -285,7 +292,7 @@ export function checkSheet(input: {
 
   const existingByMobile = new Map(input.existing.filter((e) => e.mobile).map((e) => [e.mobile as string, e]));
   const seenMobile = new Map<string, number>();
-  const seenRows: { line: number; side: Side; nameEn: string; mobile: string | null; location: string | null }[] = [];
+  const seenRows: { line: number; side: Side | null; nameEn: string; mobile: string | null; location: string | null }[] = [];
 
   const rows: RowResult[] = [];
   dataRows.forEach((cells, i) => {
@@ -303,7 +310,14 @@ export function checkSheet(input: {
 
     let side: Side | null = null;
     const sideRaw = cell("side");
-    if (sideRaw) {
+    let groupId: string | null = null;
+    if (!sided) {
+      const groupRaw = cell("group");
+      if (groupRaw) {
+        groupId = input.groups!.find((g) => g.name.toLowerCase() === groupRaw.toLowerCase())?.id ?? null;
+        if (!groupId) errors.push(`Group "${groupRaw}" isn't one of this event's groups.`);
+      }
+    } else if (sideRaw) {
       side = parseSide(sideRaw);
       if (!side) errors.push(`Side "${sideRaw}" is not bride or groom.`);
     } else if (input.hostSide) {
@@ -378,22 +392,22 @@ export function checkSheet(input: {
       if (prev) errors.push(`Same mobile as row ${prev}.`);
       else seenMobile.set(mobile, line);
     }
-    if (side && nameEn) {
+    if ((side || !sided) && nameEn) {
       const me = { side, nameEn, mobile, location };
       const prev = seenRows.find((r) => sameHousehold(r, me));
-      if (prev) errors.push(`Same name and side as row ${prev.line}, with no different mobile or location to tell them apart.`);
+      if (prev) errors.push(`Same name${sided ? " and side" : ""} as row ${prev.line}, with no different mobile or location to tell them apart.`);
       seenRows.push({ line, ...me });
     }
 
     // Already in the guest list?
     let status: RowStatus = errors.length ? "error" : "new";
-    if (status === "new" && side) {
+    if (status === "new" && (side || !sided)) {
       const byMobile = mobile ? existingByMobile.get(mobile) : undefined;
       const byName = input.existing.find((e) => sameHousehold(e, { side, nameEn, mobile, location }));
       if (byName || (byMobile && byMobile.side === side)) {
         status = "exists";
         warnings.push("Already in the guest list; skipped.");
-      } else if (byMobile) {
+      } else if (byMobile?.side) {
         warnings.push(`This mobile is also on the ${SIDE_IN_TEXT[byMobile.side]}. They may be counted twice.`);
       }
     }
@@ -403,9 +417,9 @@ export function checkSheet(input: {
       label: nameEn || `(row ${line})`,
       status,
       draft:
-        status === "error" || !side
+        status === "error" || (sided && !side)
           ? null
-          : { side, nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(inviteBy ? { inviteBy } : {}) },
+          : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(inviteBy ? { inviteBy } : {}) },
       errors,
       warnings,
     });

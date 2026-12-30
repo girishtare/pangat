@@ -9,8 +9,8 @@ import { parseSort, sortGuests, type GuestSort, type SortDir } from "@/lib/guest
 import { canNameMatch, canSeeLookup } from "@/lib/lookup";
 import { displayPhone } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
-import { listPendingLookups } from "@/lib/store/admin";
-import { listGuests } from "@/lib/store/supabase";
+import { listPendingLookups, loadNudges } from "@/lib/store/admin";
+import { listGuests, loadDashboard } from "@/lib/store/supabase";
 import { shortStamp } from "@/lib/when";
 import { Alert, EmptyState, PageHeader, ReplyBadge, SideBadge } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
@@ -23,6 +23,7 @@ import CardDownload from "./CardDownload";
 import { FunctionIcon } from "../../../../ui/FunctionIcon";
 import PopupButton from "../../../../ui/PopupButton";
 import LookupQueue, { type LookupItem } from "./LookupQueue";
+import PartyGuestList, { type PartyQuery } from "./PartyGuestList";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function GuestList({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ q?: string; sort?: string; dir?: string; page?: string; invite?: string }>;
+  searchParams: Promise<PartyQuery & { invite?: string }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -70,6 +71,24 @@ export default async function GuestList({
         match,
       };
     });
+  // Events other than weddings have their own list.
+  if (host.event.kind !== "wedding") {
+    const [data, nudges] = await Promise.all([loadDashboard(host.client, slug), loadNudges(host.event.id)]);
+    return (
+      <EventShell host={host} current="guests">
+        <div id="wrong-link" className="scroll-mt-24">
+          <LookupQueue slug={slug} items={lookupItems} />
+        </div>
+        <PartyGuestList
+          host={host}
+          guests={guests}
+          facts={data?.facts ?? []}
+          invitedOn={new Set([...nudges].filter(([, v]) => v.invite).map(([id]) => id))}
+          query={sp}
+        />
+      </EventShell>
+    );
+  }
   const noMobile = guests.filter((g) => !g.mobile).length;
   const noMarathi = guests.filter((g) => !g.nameMr).length;
   // Invitation sent, ticked by hand (owner, 12 Nov). ?invite=not shows the ones still to send.

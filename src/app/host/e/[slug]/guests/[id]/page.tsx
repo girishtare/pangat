@@ -32,6 +32,8 @@ export default async function Household({ params }: { params: Promise<{ slug: st
     host.client.from("households").select("location").eq("event_id", host.event.id).not("location", "is", null).range(0, 4999),
   ]);
   if (!hh || (host.side && host.side !== hh.side)) notFound();
+  const party = host.event.kind !== "wedding";
+  const groupName = party ? host.event.groups.find((g) => g.id === hh.groupId)?.name.en : null;
   const places = [...new Set((placeRows.data ?? []).map((r) => String(r.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const locationMr = hh.location ? (host.event.placeNamesMr[hh.location] ?? null) : null;
 
@@ -53,7 +55,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
       <header className="card mb-4 flex flex-wrap items-center justify-between gap-4 p-[18px] sm:p-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`badge ${sideBadge(hh.side)}`}>{SIDE_NAME[hh.side]}</span>
+            {party ? groupName && <span className="badge badge-no">{groupName}</span> : <span className={`badge ${sideBadge(hh.side)}`}>{SIDE_NAME[hh.side]}</span>}
             <span className="text-sm text-ink-soft">
               Code <span className="font-mono tracking-[0.12em] text-ink">{hh.shortCode}</span>
             </span>
@@ -79,10 +81,12 @@ export default async function Household({ params }: { params: Promise<{ slug: st
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <CopyLink path={hh.linkCode ? `/i/${hh.linkCode}` : `/r/${hh.token}`} />
           {Object.keys(host.event.cardNameLayout).length > 0 && <CardDownload slug={slug} id={hh.id} name={hh.nameEn} />}
-          <Link href={`/host/e/${slug}/slips?tab=print&ids=${hh.id}`} className="btn btn-secondary">
-            <Printer className="h-5 w-5" aria-hidden="true" />
-            Print this slip
-          </Link>
+          {!party && (
+            <Link href={`/host/e/${slug}/slips?tab=print&ids=${hh.id}`} className="btn btn-secondary">
+              <Printer className="h-5 w-5" aria-hidden="true" />
+              Print this slip
+            </Link>
+          )}
         </div>
       </header>
 
@@ -119,7 +123,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
             </div>
           )}
           {invited.length === 0 ? (
-            <Alert tone="warn">They are not invited to any function. Tick one under Details and invitations.</Alert>
+            <Alert tone="warn">They are not invited to any function. Tick one under {party ? "Details" : "Details and invitations"}.</Alert>
           ) : (
             <ReplyForm
               slug={slug}
@@ -140,7 +144,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
         </Section>
 
         <div className="grid gap-5">
-          <Section title="Details and invitations">
+          <Section title={party ? "Details" : "Details and invitations"}>
             <DetailsForm
               slug={slug}
               id={hh.id}
@@ -163,9 +167,10 @@ export default async function Household({ params }: { params: Promise<{ slug: st
               places={places}
               placesMr={host.event.placeNamesMr}
               isOwner={host.canManage}
+              party={party ? { groups: host.event.groups.map((g) => ({ id: g.id, name: g.name.en })), selected: hh.groupId ?? null, person: host.event.kind === "get_together" } : undefined}
             />
           </Section>
-          <DeleteHousehold slug={slug} id={hh.id} name={hh.nameEn} replied={hh.responses.length > 0} />
+          <DeleteHousehold slug={slug} id={hh.id} name={hh.nameEn} replied={hh.responses.length > 0} party={party} />
         </div>
       </div>
     </EventShell>

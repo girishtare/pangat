@@ -198,7 +198,8 @@ export async function loadHouseholdKeys(eventId: string): Promise<HouseholdKey[]
 }
 
 export interface NewHousehold {
-  side: Side;
+  side: Side | null;
+  groupId?: string | null;
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -216,6 +217,7 @@ export interface NewHousehold {
 export async function insertHouseholds(eventId: string, rows: NewHousehold[]): Promise<number> {
   const payload = rows.map((r) => ({
     side: r.side,
+    group_id: r.groupId ?? null,
     name_en: r.nameEn,
     name_mr: r.nameMr,
     mobile: r.mobile,

@@ -1,6 +1,7 @@
 "use client";
 
 import InviteByField from "../InviteByField";
+import GroupPicker, { type GroupChoice } from "../GroupPicker";
 import PhoneInput from "../../../../../ui/PhoneInput";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -180,7 +181,9 @@ export function DetailsForm(props: {
   slug: string;
   id: string;
   hostSide: Side | null;
-  side: Side;
+  side: Side | null;
+  /** Set for events without sides: groups instead, and no "send the invitation by". */
+  party?: { groups: GroupChoice[]; selected: string | null; person: boolean };
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -319,10 +322,16 @@ export function DetailsForm(props: {
       <hr className="border-line" />
 
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-        {props.hostSide ? (
+        {props.party ? (
+          !props.party.person && (
+            <div className="xl:col-span-2 2xl:col-span-1">
+              <GroupPicker slug={props.slug} groups={props.party.groups} selected={props.party.selected} isOwner={props.isOwner} />
+            </div>
+          )
+        ) : props.hostSide ? (
           <div className="xl:col-span-2 2xl:col-span-1">
             <p className="label">Side</p>
-            <p className="flex min-h-11 items-center">{SIDE_NAME[props.side]}</p>
+            <p className="flex min-h-11 items-center">{SIDE_NAME[props.side!]}</p>
           </div>
         ) : (
           <fieldset className="min-w-0 xl:col-span-2 2xl:col-span-1">
@@ -346,7 +355,7 @@ export function DetailsForm(props: {
 
         <fieldset className="min-w-0">
           <legend className="label">
-            Language <span className="font-normal text-ink-soft">(slip, WhatsApp, reply page)</span>
+            Language <span className="font-normal text-ink-soft">({props.party ? "WhatsApp, reply page" : "slip, WhatsApp, reply page"})</span>
           </legend>
           <div className="grid grid-cols-3 gap-2">
             {(
@@ -362,10 +371,11 @@ export function DetailsForm(props: {
             ))}
           </div>
         </fieldset>
-        <InviteByField card={props.inviteBy.card} wa={props.inviteBy.wa} hint={false} />
+        {!props.party && <InviteByField card={props.inviteBy.card} wa={props.inviteBy.wa} hint={false} />}
       </div>
 
-      <fieldset className="min-w-0">
+      {props.party && props.functions.length === 1 && <input type="hidden" name="functions" value={props.functions[0].id} />}
+      <fieldset className={props.party && props.functions.length === 1 ? "hidden" : "min-w-0"} disabled={!!props.party && props.functions.length === 1}>
         <legend className="label">Invited to</legend>
         <div className="flex flex-wrap gap-2">
           {props.functions.map((f) => (
@@ -423,7 +433,7 @@ export function SaveAndBack() {
   );
 }
 
-export function DeleteHousehold({ slug, id, name, replied }: { slug: string; id: string; name: string; replied: boolean }) {
+export function DeleteHousehold({ slug, id, name, replied, party = false }: { slug: string; id: string; name: string; replied: boolean; party?: boolean }) {
   const [state, action, pending] = useActionState(removeHousehold.bind(null, slug, id), null);
   return (
     <form
@@ -434,23 +444,27 @@ export function DeleteHousehold({ slug, id, name, replied }: { slug: string; id:
         // and adding them again makes a new code that isn't on their slip.
         if (
           !confirm(
-            `Delete ${name} from the guest list?\n\nIf they have a printed slip, its QR code and short code stop working for good. Adding them again makes a new code that isn't on their slip.\n\nTo correct a name, mobile or functions, use Edit instead: the slip keeps working.`,
+            party
+              ? `Delete ${name} from the guest list?\n\nTheir link and short code stop working for good.\n\nTo correct a name, mobile or functions, edit their details instead: the link keeps working.`
+              : `Delete ${name} from the guest list?\n\nIf they have a printed slip, its QR code and short code stop working for good. Adding them again makes a new code that isn't on their slip.\n\nTo correct a name, mobile or functions, use Edit instead: the slip keeps working.`,
           )
         )
           e.preventDefault();
       }}
     >
       <div className="min-w-0 flex-1 basis-60">
-        <h2 className="text-base font-semibold text-ink">Delete household</h2>
+        <h2 className="text-base font-semibold text-ink">{party ? "Delete family" : "Delete household"}</h2>
         <p className="mt-0.5 text-sm text-ink-soft">
           {replied
             ? "Not possible: they have replied, so they can't be deleted. Mark them as not coming instead."
-            : "Their link, printed QR code and short code stop working for good. To correct details, use Details and invitations above: their slip keeps working."}
+            : party
+              ? "Their link and short code stop working for good. To correct details, use Details above: their link keeps working."
+              : "Their link, printed QR code and short code stop working for good. To correct details, use Details and invitations above: their slip keeps working."}
         </p>
       </div>
       <button type="submit" disabled={pending || replied} className="btn btn-danger">
         <Trash className="h-5 w-5" aria-hidden="true" />
-        {pending ? "Deleting…" : "Delete household"}
+        {pending ? "Deleting…" : party ? "Delete family" : "Delete household"}
       </button>
       <Message state={state} />
     </form>
