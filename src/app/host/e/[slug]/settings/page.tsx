@@ -17,6 +17,10 @@ import { cardTypeOf } from "@/lib/cardName";
 import { cardFont } from "../../../../cardFont";
 import { CalendarDays, Pencil, SlidersHorizontal, Users } from "lucide-react";
 import { SIDE_NAME, sideBadge } from "@/lib/sides";
+import { ClearReplies } from "../admin/ClearReplies";
+import { replyRows } from "../admin/replyRows";
+
+const KIND_NAME: Record<string, string> = { birthday: "Birthday", housewarming: "Housewarming", get_together: "Get-together" };
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +51,13 @@ export default async function EventSettings({
     );
   }
 
+  // Events other than weddings have everything on one page (additional-features 2.11).
+  const party = host.event.kind !== "wedding";
+  const show = (t: Tab) => party || tab === t;
+
   // A real household per side for the "Name on the envelope" preview (one with a place, by name).
   const sampleFor = async (side: "bride" | "groom") => {
-    if (tab !== "details" || (!host.event.cards[side].en && !host.event.cards[side].mr)) return null;
+    if (party || tab !== "details" || (!host.event.cards[side].en && !host.event.cards[side].mr)) return null;
     const { data } = await host.client
       .from("households")
       .select("name_en, name_mr, location")
@@ -61,18 +69,19 @@ export default async function EventSettings({
     const h = data?.[0];
     return h ? { nameEn: h.name_en as string, nameMr: (h.name_mr as string | null) ?? null, location: (h.location as string | null) ?? null } : null;
   };
-  const [usage, hosts, households, views, sampleBride, sampleGroom] = await Promise.all([
+  const [usage, hosts, households, views, sampleBride, sampleGroom, replies] = await Promise.all([
     Promise.all(host.functions.map((f) => functionUsage(host.event.id, f.id))),
     listHosts(host.event.id),
     loadHouseholdKeys(host.event.id),
     dashboardViewStats(host.event.id),
     sampleFor("bride"),
     sampleFor("groom"),
+    party ? replyRows(host) : null,
   ]);
   // Every place the households stay at, with how many households, for "Places in Marathi".
   const anyMarathiCard = !!(host.event.cards.bride.mr || host.event.cards.groom.mr);
   const places =
-    tab === "details" && anyMarathiCard
+    !party && tab === "details" && anyMarathiCard
       ? await (async () => {
           const { data } = await host.client.from("households").select("location").eq("event_id", host.event.id).not("location", "is", null).range(0, 4999);
           const count = new Map<string, number>();
@@ -96,7 +105,7 @@ export default async function EventSettings({
       <span className="font-bold">Owner</span>
     ) : (
       <span className={`badge ${sideBadge(h.side)}`}>
-        Co-owner · {h.side === "groom" ? "Groom" : h.side === "bride" ? "Bride" : "Both"}
+        Co-owner{party ? "" : ` · ${h.side === "groom" ? "Groom" : h.side === "bride" ? "Bride" : "Both"}`}
       </span>
     );
   const editButton = (h: (typeof hosts)[number]) => (
@@ -106,6 +115,7 @@ export default async function EventSettings({
       className="btn btn-quiet btn-sm"
     >
       <EditHostForm
+        party={party}
         slug={slug}
         full={full}
         host={{
@@ -141,10 +151,27 @@ export default async function EventSettings({
     return v ? `${v.count}, last ${dateOnly(v.last)}` : "0";
   };
 
+  const deleteBox = (
+        <section className="card mt-5 border-danger/40 p-[18px] sm:p-[22px]" aria-labelledby="danger-title">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="danger-title" className="font-display text-[1.25rem] text-danger-ink">
+                Delete this event
+              </h2>
+              <p className="text-[0.9375rem] text-ink-soft">
+                For an event created by mistake. Everything in it is deleted for everyone and can&apos;t be recovered.
+              </p>
+            </div>
+            <DeleteEvent slug={slug} eventName={host.event.name.en} households={households.length} party={party} />
+          </div>
+        </section>
+  );
+
   return (
     <EventShell host={host} current="settings">
       <PageHeader title="Event settings" subtitle="Only you, as the owner, can change these." />
 
+      {!party && (
       <PageTabs
         label="Event settings"
         current={tab}
@@ -154,9 +181,10 @@ export default async function EventSettings({
           { key: "people", label: "Owner and co-owners", href: `/host/e/${slug}/settings?tab=people`, icon: Users, count: hosts.length },
         ]}
       />
+      )}
 
-      {tab === "details" && (
-        <Section id="details" title="Event details">
+      {show("details") && (
+        <Section id="details" title={party ? "Event" : "Event details"}>
           <EventForm
             slug={slug}
             nameEn={host.event.name.en}
@@ -168,11 +196,12 @@ export default async function EventSettings({
             contactGroom={host.event.contactPhone.groom}
             catererDueOn={host.event.catererDueOn}
             catererFinalOn={host.event.catererFinalOn}
+            party={party ? { kindName: KIND_NAME[host.event.kind] ?? "Other", askArrival: host.event.askArrival } : undefined}
           />
         </Section>
       )}
 
-      {tab === "details" && (
+      {!party && tab === "details" && (
         <Section
           className="mt-5"
           title="Invitation card"
@@ -216,24 +245,11 @@ export default async function EventSettings({
         </Section>
       )}
 
-      {tab === "details" && (
-        <section className="card mt-5 border-danger/40 p-[18px] sm:p-[22px]" aria-labelledby="danger-title">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 id="danger-title" className="font-display text-[1.25rem] text-danger-ink">
-                Delete this event
-              </h2>
-              <p className="text-[0.9375rem] text-ink-soft">
-                For an event created by mistake. Everything in it is deleted for everyone and can&apos;t be recovered.
-              </p>
-            </div>
-            <DeleteEvent slug={slug} eventName={host.event.name.en} households={households.length} />
-          </div>
-        </section>
-      )}
+      {!party && tab === "details" && deleteBox}
 
-      {tab === "functions" && (
+      {show("functions") && (
         <Section
+          className={party ? "mt-5" : undefined}
           id="functions"
           title="Functions"
           subtitle="Each function gets its own headcount. Guests see them in date order. Times are Indian Standard Time."
@@ -257,10 +273,12 @@ export default async function EventSettings({
                 vegOnly={f.vegOnly}
                 invites={usage[i].invites}
                 replies={usage[i].replies}
+                party={party}
               />
             ))}
             <NewFunctionForm
               slug={slug}
+              party={party}
               households={households.length}
               usedIcons={host.functions.filter((o) => o.icon).map((o) => ({ icon: o.icon!, by: o.name.en }))}
             />
@@ -268,12 +286,13 @@ export default async function EventSettings({
         </Section>
       )}
 
-      {tab === "people" && (
+      {show("people") && (
         <Section
+          className={party ? "mt-5" : undefined}
           id="people"
           title="Owner and co-owners"
-          subtitle={`Up to ${MAX_CO_OWNERS_PER_SIDE} co-owners on each side (bride's side ${coOwners.bride} of ${MAX_CO_OWNERS_PER_SIDE}, groom's side ${coOwners.groom} of ${MAX_CO_OWNERS_PER_SIDE}; a co-owner of both sides counts on each). A co-owner works on their side, or both; only you change these settings and the caterer numbers.`}
-          actions={<InviteCoOwner slug={slug} full={full} />}
+          subtitle={party ? `${coOwners.bride} of ${MAX_CO_OWNERS_PER_SIDE} co-owners. They see and change the whole guest list, and send invitations.` : `Up to ${MAX_CO_OWNERS_PER_SIDE} co-owners on each side (bride's side ${coOwners.bride} of ${MAX_CO_OWNERS_PER_SIDE}, groom's side ${coOwners.groom} of ${MAX_CO_OWNERS_PER_SIDE}; a co-owner of both sides counts on each). A co-owner works on their side, or both; only you change these settings and the caterer numbers.`}
+          actions={<InviteCoOwner slug={slug} full={full} party={party} />}
         >
           <div className="relative hidden overflow-x-auto rounded-[14px] border border-line lg:block">
             <table className="table-p min-w-[900px]">
@@ -335,6 +354,15 @@ export default async function EventSettings({
             ))}
           </ul>
         </Section>
+      )}
+
+      {party && (
+        <>
+          <Section className="mt-5" title="Put something right" subtitle="Clear a family's reply for test replies and mistakes. Their link keeps working, and they count as waiting again.">
+            <ClearReplies slug={slug} rows={replies ?? []} party />
+          </Section>
+          {deleteBox}
+        </>
       )}
     </EventShell>
   );

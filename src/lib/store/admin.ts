@@ -80,6 +80,8 @@ export async function updateEvent(
     contactGroom: string | null;
     catererDueOn: string | null;
     catererFinalOn: string | null;
+    /** Left as it is when not given (a wedding's form doesn't ask). */
+    askArrival?: boolean;
   },
 ): Promise<void> {
   const { error } = await admin()
@@ -94,6 +96,7 @@ export async function updateEvent(
       contact_phone_groom: fields.contactGroom,
       caterer_due_on: fields.catererDueOn,
       caterer_final_on: fields.catererFinalOn,
+      ...(fields.askArrival === undefined ? {} : { ask_arrival: fields.askArrival }),
     })
     .eq("id", eventId);
   if (error) throw new Error(`update event failed: ${error.message}`);
@@ -238,6 +241,8 @@ export interface InviteDetails {
   invitedBy: string;
   /** The site's address, for the sign-in link and the logo. */
   siteUrl: string;
+  /** Events without sides say just "Co-owner". */
+  roleLabel?: string;
 }
 
 const roleLabel = (side: Side | null) => `Co-owner · ${sideName(side)}`;
@@ -269,7 +274,7 @@ export async function addCoOwner(
   // from Supabase; the caller sends a note.
   let invited = false;
   if (!userId || !(await hasConfirmed(userId))) {
-    const data = { full_name: fullName, invited_by: details.invitedBy, event_name: details.eventName, role_label: roleLabel(side) };
+    const data = { full_name: fullName, invited_by: details.invitedBy, event_name: details.eventName, role_label: details.roleLabel ?? roleLabel(side) };
     const sent = await sendInvite(email, inviteRedirect, data, userId, details.siteUrl);
     if (!sent.ok) return sent;
     userId = sent.userId;
@@ -371,7 +376,7 @@ export async function resendInvite(
     full_name: (host.full_name as string | null) ?? "",
     invited_by: details.invitedBy,
     event_name: details.eventName,
-    role_label: roleLabel(host.side as Side | null),
+    role_label: details.roleLabel ?? roleLabel(host.side as Side | null),
   };
   const sent = await sendInvite(data.user.email, redirectTo, meta, userId, details.siteUrl);
   return sent.ok ? { ok: true } : sent;

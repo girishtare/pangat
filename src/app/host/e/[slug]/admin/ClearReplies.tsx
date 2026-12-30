@@ -20,7 +20,8 @@ export interface ReplyRow {
   last: string;
 }
 
-export function ClearReplies({ slug, rows }: { slug: string; rows: ReplyRow[] }) {
+export function ClearReplies({ slug, rows, party = false }: { slug: string; rows: ReplyRow[]; party?: boolean }) {
+  const one = party ? "family" : "household";
   const [query, setQuery] = useState("");
   const [state, setState] = useState<ClearState>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function ClearReplies({ slug, rows }: { slug: string; rows: ReplyRow[] })
         </Alert>
       )}
       {rows.length === 0 ? (
-        <p className="text-ink-soft">No household has replied yet, so there is nothing to clear.</p>
+        <p className="text-ink-soft">No {one} has replied yet, so there is nothing to clear.</p>
       ) : (
         <>
           <label className="relative block max-w-md">
@@ -82,10 +83,10 @@ export function ClearReplies({ slug, rows }: { slug: string; rows: ReplyRow[] })
             />
           </label>
           <p className="text-[0.8125rem] text-ink-soft" aria-live="polite">
-            {shown.length} of {rows.length} {rows.length === 1 ? "household" : "households"} with a reply
+            {shown.length} of {rows.length} {rows.length === 1 ? one : party ? "families" : "households"} with a reply
           </p>
           {shown.length === 0 ? (
-            <p className="text-ink-soft">No replied household matches that search.</p>
+            <p className="text-ink-soft">No replied {one} matches that search.</p>
           ) : (
             <ul className="divide-y divide-line rounded-xl border border-line">
               {shown.map((r) => (

@@ -15,5 +15,7 @@ export function pageShown(event: PageSwitches, page: string): boolean {
   if (page === "numbers") return wedding && event.useNumbers;
   if (page === "expenses") return wedding && event.useExpenses;
   if (page === "todo") return wedding;
+  // "Clear a reply" is a section of Event settings on other kinds.
+  if (page === "admin") return wedding;
   return true;
 }

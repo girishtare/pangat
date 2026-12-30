@@ -9,7 +9,7 @@ describe("pageShown", () => {
     expect(all.filter((p) => pageShown({ kind: "wedding", ...on }, p))).toEqual(all);
   });
   it("gives other kinds only Home, Guests and Event settings", () => {
-    expect(all.filter((p) => pageShown({ kind: "birthday", ...on }, p))).toEqual(["dashboard", "guests", "whatsapp", "settings", "admin"]);
+    expect(all.filter((p) => pageShown({ kind: "birthday", ...on }, p))).toEqual(["dashboard", "guests", "whatsapp", "settings"]);
   });
   it("hides a switched-off page on a wedding", () => {
     expect(pageShown({ kind: "wedding", ...on, useSlips: false }, "slips")).toBe(false);

@@ -29,7 +29,10 @@ export function EventForm(props: {
   contactGroom: string | null;
   catererDueOn: string | null;
   catererFinalOn: string | null;
+  /** Events other than weddings: one contact number, the arrival question, no caterer dates or slips. */
+  party?: { kindName: string; askArrival: boolean };
 }) {
+  const party = props.party;
   const [state, action, pending] = useFormAction(saveEvent.bind(null, props.slug), { keep: true });
   const missing = "border-danger";
   return (
@@ -39,6 +42,7 @@ export function EventForm(props: {
         // guests who reply in time, so moving it earlier needs a second thought. Later is always fine.
         const next = (e.currentTarget.elements.namedItem("cutoff") as HTMLInputElement | null)?.value ?? "";
         if (
+          !party &&
           next &&
           next < props.cutoff &&
           !confirm(
@@ -52,6 +56,11 @@ export function EventForm(props: {
       }}
       className="space-y-6"
     >
+      {party && (
+        <p className="text-ink-soft">
+          Kind of event: <b className="text-ink">{party.kindName}</b>. This can&apos;t be changed.
+        </p>
+      )}
       <div className="grid gap-4 md:grid-cols-3">
         <label className="block">
           <span className="label">Event name in English</span>
@@ -61,10 +70,30 @@ export function EventForm(props: {
         <label className="block">
           <span className="label">Replies close on</span>
           <input name="cutoff" type="datetime-local" required defaultValue={props.cutoff} className="input" />
-          <span className="hint mt-1 block">After this, only hosts can change replies. Printed slips show this date as &quot;Reply by&quot;, so once they&apos;re printed, only move it later.</span>
+          <span className="hint mt-1 block">
+            After this, only hosts can change replies.
+            {!party && <> Printed slips show this date as &quot;Reply by&quot;, so once they&apos;re printed, only move it later.</>}
+          </span>
         </label>
       </div>
 
+      {party ? (
+        <>
+          <label className="block md:max-w-sm">
+            <span className="label">Who guests can call</span>
+            <PhoneInput name="contactBride" label="Who guests can call" defaultValue={props.contactBride} className="input" placeholder="Not set: no call-us line" />
+            <span className="hint mt-1 block">Shown on the reply page once replies close.</span>
+          </label>
+          <fieldset>
+            <legend className="text-base font-bold">What to ask guests</legend>
+            <p className="hint mb-2">How many are coming is always asked. Veg or non-veg is asked wherever both are served.</p>
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" name="askArrival" defaultChecked={party.askArrival} className="h-6 w-6 accent-kumkum" />
+              <span>When they will arrive</span>
+            </label>
+          </fieldset>
+        </>
+      ) : (
       <fieldset className="grid gap-4 md:grid-cols-2">
         <legend className="mb-1 text-base font-bold">The caterer&apos;s dates</legend>
         <label className="block">
@@ -76,10 +105,11 @@ export function EventForm(props: {
           <input name="catererFinalOn" type="date" defaultValue={props.catererFinalOn ?? ""} className="input" />
         </label>
       </fieldset>
+      )}
 
       <fieldset>
         <legend className="text-base font-bold">How &quot;Expected&quot; is worked out</legend>
-        <p className="hint mb-3">Your family&apos;s experience beats our guess. Leave these alone unless you know better.</p>
+        <p className="hint mb-3">{party ? "Your own" : "Your family's"} experience beats our guess. Leave these alone unless you know better.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
             <span className="label">Of those who say yes, how many come?</span>
@@ -89,7 +119,7 @@ export function EventForm(props: {
             </span>
           </label>
           <label className="block">
-            <span className="label">Of households that never reply, how many come?</span>
+            <span className="label">Of {party ? "families" : "households"} that never reply, how many come?</span>
             <span className="flex items-center gap-2">
               <input name="pendingShowRate" type="number" min={0} max={100} required defaultValue={Math.round(props.pendingShowRate * 100)} className="input w-28 text-base font-bold" />
               <span className="text-base text-ink-soft">%</span>
@@ -98,6 +128,7 @@ export function EventForm(props: {
         </div>
       </fieldset>
 
+      {!party && (
       <fieldset>
         <legend className="text-base font-bold">Contact numbers printed on slips</legend>
         <p className="hint mb-3">For guests without a smartphone: they call this number and give their code.</p>
@@ -124,11 +155,12 @@ export function EventForm(props: {
           </label>
         </div>
       </fieldset>
+      )}
 
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn btn-primary w-full sm:w-auto">
         <Save className="h-5 w-5" aria-hidden="true" />
-        {pending ? "Saving…" : "Save event details"}
+        {pending ? "Saving…" : party ? "Save changes" : "Save event details"}
       </button>
     </form>
   );
@@ -150,6 +182,7 @@ function FunctionFields(props: {
   mapUrl?: string | null;
   catered?: boolean;
   vegOnly?: boolean;
+  party?: boolean;
 }) {
   // The icon follows the name as it's typed (owner, 14 Nov: "pull the icons based on the function name"),
   // until the host picks one; a function that already has an icon keeps it.
@@ -166,13 +199,13 @@ function FunctionFields(props: {
           maxLength={60}
           defaultValue={props.nameEn ?? ""}
           className="input"
-          placeholder="Sangeet"
+          placeholder={props.party ? "Dinner" : "Sangeet"}
           onInput={(e) => {
             if (!picked) setIcon(suggestIcon(e.currentTarget.value, used));
           }}
         />
       </label>
-      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder="संगीत" />
+      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder={props.party ? "जेवण" : "संगीत"} />
       <label className="block">
         <span className="label">Date and time</span>
         <input name="startsAt" type="datetime-local" required defaultValue={props.startsAt ?? ""} className="input" />
@@ -209,7 +242,7 @@ function FunctionFields(props: {
       <fieldset className="sm:col-span-2 xl:col-span-3">
         <legend className="label">Icon</legend>
         <p className="hint mb-2">
-          Shown on the Guest list for the households invited to it. Each function has its own.
+          Shown on the Guest list for the {props.party ? "families" : "households"} invited to it. Each function has its own.
           {picked ? "" : " Picked from the name as you type; tap another to change it."}
         </p>
         <div className="flex flex-wrap gap-1.5">
@@ -261,6 +294,7 @@ export function FunctionEditor(props: {
   vegOnly: boolean;
   invites: number;
   replies: number;
+  party?: boolean;
 }) {
   const [state, action, pending] = useFormAction(saveFunction.bind(null, props.slug, props.id), { keep: true });
   const [delState, delAction, deleting] = useActionState(removeFunction.bind(null, props.slug, props.id), null);
@@ -292,7 +326,7 @@ export function FunctionEditor(props: {
         <form onSubmit={action} className="space-y-4">
           <FunctionFields {...props} />
           <p className="text-sm text-ink-soft">
-            {props.invites} households invited · {props.replies} replied{props.replies > 0 ? " · can't be deleted" : ""}
+            {props.invites} {props.party ? "families" : "households"} invited · {props.replies} replied{props.replies > 0 ? " · can't be deleted" : ""}
           </p>
           <Message state={state} />
           <button type="submit" disabled={pending} className="btn btn-primary w-full sm:w-auto">
@@ -305,7 +339,7 @@ export function FunctionEditor(props: {
           className="mt-2"
           onSubmit={(e) => {
             const warn = props.invites
-              ? `Delete ${props.nameEn}? ${props.invites} households will no longer be invited to it.`
+              ? `Delete ${props.nameEn}? ${props.invites} ${props.party ? "families" : "households"} will no longer be invited to it.`
               : `Delete ${props.nameEn}?`;
             if (!confirm(warn)) e.preventDefault();
           }}
@@ -339,7 +373,8 @@ export function AddFunctionButton() {
   );
 }
 
-export function NewFunctionForm({ slug, households, usedIcons }: { slug: string; households: number; usedIcons: { icon: string; by: string }[] }) {
+export function NewFunctionForm({ slug, households, usedIcons, party = false }: { slug: string; households: number; usedIcons: { icon: string; by: string }[]; party?: boolean }) {
+  const many = party ? "families" : "households";
   const [state, action, pending] = useFormAction(createFunction.bind(null, slug));
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -349,13 +384,13 @@ export function NewFunctionForm({ slug, households, usedIcons }: { slug: string;
     <details id="new-function" className="rounded-[14px] border-2 border-dashed border-line">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-4 font-bold text-kumkum [&::-webkit-details-marker]:hidden">
         <Plus className="h-5 w-5" aria-hidden="true" />
-        Add a function <span className="font-normal text-ink-soft">(for example Sangeet or Mehendi)</span>
+        Add a function <span className="font-normal text-ink-soft">(for example {party ? "Dinner" : "Sangeet or Mehendi"})</span>
       </summary>
       <form ref={form} onSubmit={action} className="space-y-4 border-t border-dashed border-line p-4">
-        <FunctionFields key={state?.ok ? state.message : "new"} usedIcons={usedIcons} />
+        <FunctionFields key={state?.ok ? state.message : "new"} usedIcons={usedIcons} party={party} />
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" name="inviteAll" defaultChecked={households > 0} disabled={households === 0} className="h-6 w-6 accent-kumkum" />
-          <span>{households > 0 ? `Invite all ${households} households already on the list` : "No households on the list yet"}</span>
+          <span>{households > 0 ? `Invite all ${households} ${many} already on the list` : `No ${many} on the list yet`}</span>
         </label>
         <Message state={state} />
         <button type="submit" disabled={pending} className="btn btn-primary w-full sm:w-auto">
@@ -372,7 +407,7 @@ export function NewFunctionForm({ slug, households, usedIcons }: { slug: string;
 type Full = { bride: boolean; groom: boolean };
 
 /** "Invite co-owner" button; the form opens in a dialog, fresh and empty each time. */
-export function InviteCoOwner({ slug, full }: { slug: string; full: Full }) {
+export function InviteCoOwner({ slug, full, party = false }: { slug: string; full: Full; party?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
   const bothFull = full.bride && full.groom;
@@ -386,7 +421,7 @@ export function InviteCoOwner({ slug, full }: { slug: string; full: Full }) {
         type="button"
         onClick={open}
         disabled={bothFull}
-        title={bothFull ? "Both sides have 3 co-owners. Remove one to invite someone else." : undefined}
+        title={bothFull ? `${party ? "There are" : "Both sides have"} 3 co-owners. Remove one to invite someone else.` : undefined}
         className="btn btn-secondary"
       >
         <UserPlus className="h-5 w-5" aria-hidden="true" />
@@ -409,7 +444,7 @@ export function InviteCoOwner({ slug, full }: { slug: string; full: Full }) {
           </button>
         </div>
         <div className="p-5">
-          <InviteForm key={formKey} slug={slug} full={full} onDone={() => dialog.current?.close()} />
+          <InviteForm key={formKey} slug={slug} full={full} party={party} onDone={() => dialog.current?.close()} />
         </div>
       </dialog>
     </>
@@ -423,7 +458,9 @@ function HostFields({
   full,
   values,
   isOwner = false,
+  party = false,
 }: {
+  party?: boolean;
   full: Full;
   /** Edit: the person's current details (their email can't change). */
   values?: { fullName: string | null; email: string; phone: string | null; side: "bride" | "groom" | null };
@@ -466,7 +503,10 @@ function HostFields({
         </span>
         <PhoneInput name="phone" label="Mobile" required defaultValue={values?.phone} />
       </label>
-      {isOwner ? (
+      {party ? (
+        // No sides: everyone sees every family. The server reads "both" as no side.
+        !isOwner && <input type="hidden" name="side" value="both" />
+      ) : isOwner ? (
         <div>
           <p className="label">Side</p>
           <p className="flex flex-wrap items-center gap-2">
@@ -492,7 +532,7 @@ function HostFields({
   );
 }
 
-function InviteForm({ slug, full, onDone }: { slug: string; full: Full; onDone: () => void }) {
+function InviteForm({ slug, full, party, onDone }: { slug: string; full: Full; party: boolean; onDone: () => void }) {
   const [state, action, pending] = useFormAction(inviteHost.bind(null, slug));
   if (state?.ok) {
     return (
@@ -514,11 +554,13 @@ function InviteForm({ slug, full, onDone }: { slug: string; full: Full; onDone: 
   }
   return (
     <form onSubmit={action} className="space-y-4">
-      <HostFields full={full} />
+      <HostFields full={full} party={party} />
       <p className="hint">
         Pangat emails them: a link to set a password if they are new to Pangat, or a note that they&apos;ve been added. They can also
-        sign in with Google using this address. A co-owner of one side sees and works on that side only; of both sides, on everything
-        except Event settings and the caterer numbers.
+        sign in with Google using this address.{" "}
+        {party
+          ? "They'll see every family and can change the guest list. Event settings stay with you."
+          : "A co-owner of one side sees and works on that side only; of both sides, on everything except Event settings and the caterer numbers."}
       </p>
       <Message state={state} />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -539,15 +581,17 @@ export function EditHostForm({
   slug,
   full,
   host,
+  party = false,
 }: {
   slug: string;
   full: Full;
+  party?: boolean;
   host: { userId: string; fullName: string | null; email: string; phone: string | null; side: "bride" | "groom" | null; role: "owner" | "co_owner" };
 }) {
   const [state, action, pending] = useFormAction(editHost.bind(null, slug, host.userId), { keep: true });
   return (
     <form onSubmit={action} className="mt-4 space-y-4">
-      <HostFields full={full} values={host} isOwner={host.role === "owner"} />
+      <HostFields full={full} values={host} isOwner={host.role === "owner"} party={party} />
       <Message state={state} />
       <button type="submit" disabled={pending} className="btn btn-primary w-full">
         <Save className="h-5 w-5" aria-hidden="true" />

@@ -17,7 +17,9 @@ export interface RepliedHousehold {
   id: string;
   nameEn: string;
   nameMr: string | null;
-  side: Side;
+  /** Null on events without sides, which have groups instead. */
+  side: Side | null;
+  groupId: string | null;
   location: string | null;
   mobile: string | null;
   shortCode: string;
@@ -28,7 +30,8 @@ interface Row {
   id: string;
   name_en: string;
   name_mr: string | null;
-  side: Side;
+  side: Side | null;
+  group_id: string | null;
   location: string | null;
   mobile: string | null;
   short_code: string;
@@ -47,7 +50,7 @@ interface Row {
 export async function loadRepliedHouseholds(client: SupabaseClient, eventId: string): Promise<RepliedHousehold[]> {
   const { data, error } = await client
     .from("households")
-    .select("id, name_en, name_mr, side, location, mobile, short_code, responses!inner(function_id, status, heads, veg, nonveg, source, updated_at)")
+    .select("id, name_en, name_mr, side, group_id, location, mobile, short_code, responses!inner(function_id, status, heads, veg, nonveg, source, updated_at)")
     .eq("event_id", eventId)
     .order("name_en");
   if (error) throw new Error(`loading replies failed: ${error.message}`);
@@ -56,6 +59,7 @@ export async function loadRepliedHouseholds(client: SupabaseClient, eventId: str
     nameEn: h.name_en,
     nameMr: h.name_mr,
     side: h.side,
+    groupId: h.group_id,
     location: h.location,
     mobile: h.mobile,
     shortCode: h.short_code,
