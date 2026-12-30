@@ -49,6 +49,9 @@ export async function createEvent(input: {
   nameMr: string | null;
   cutoffAt: string;
   functions: FunctionInput[];
+  kind: string;
+  groups: { nameEn: string; nameMr: string | null; sortOrder: number }[];
+  switches: { askArrival: boolean; useSlips: boolean; useNumbers: boolean; useExpenses: boolean };
 }): Promise<void> {
   const { error } = await admin().rpc("create_event", {
     p_user: input.userId,
@@ -62,8 +65,18 @@ export async function createEvent(input: {
       starts_at: f.startsAt,
       venue: f.venue,
       catered: f.catered,
+      veg_only: f.vegOnly ?? false,
+      map_url: f.mapUrl ?? null,
       sort_order: f.sortOrder ?? 0,
     })),
+    p_kind: input.kind,
+    p_groups: input.groups.map((g) => ({ name_en: g.nameEn, name_mr: g.nameMr, sort_order: g.sortOrder })),
+    p_switches: {
+      ask_arrival: input.switches.askArrival,
+      use_slips: input.switches.useSlips,
+      use_numbers: input.switches.useNumbers,
+      use_expenses: input.switches.useExpenses,
+    },
   });
   if (error) throw new Error(`create event failed: ${error.message}`);
 }

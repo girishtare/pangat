@@ -182,6 +182,7 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
 export interface MyEvent {
   slug: string;
   name: Bilingual;
+  kind: string;
   side: Side | null;
   role: "owner" | "co_owner";
   firstStartsAt: string | null;
@@ -191,7 +192,7 @@ export interface MyEvent {
 export async function listMyEvents(client: SupabaseClient): Promise<MyEvent[]> {
   const { data, error } = await client
     .from("hosts")
-    .select("side, role, events(slug, name_en, name_mr, created_at, functions(starts_at))");
+    .select("side, role, events(slug, name_en, name_mr, kind, created_at, functions(starts_at))");
   if (error) throw new Error(`events lookup failed: ${error.message}`);
   /* eslint-disable @typescript-eslint/no-explicit-any */
   return ((data ?? []) as any[])
@@ -201,6 +202,7 @@ export async function listMyEvents(client: SupabaseClient): Promise<MyEvent[]> {
       return {
         slug: h.events.slug,
         name: { en: h.events.name_en, mr: h.events.name_mr },
+        kind: h.events.kind,
         side: h.side,
         role: (h.role === "owner" ? "owner" : "co_owner") as MyEvent["role"],
         firstStartsAt: starts[0] ?? null,

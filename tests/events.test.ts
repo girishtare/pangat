@@ -1,23 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultCutoff, defaultFunctions, istInputToIso, isoToIstInput, isValidDate, makeSlug } from "@/lib/events";
-
-describe("default functions", () => {
-  it("puts Haldi the day before, then Wedding and Reception on the day, in IST", () => {
-    expect(defaultFunctions("2026-12-28")).toEqual([
-      { nameEn: "Haldi", nameMr: "हळद", startsAt: "2026-12-27T10:00:00+05:30", catered: true, sortOrder: 1 },
-      { nameEn: "Wedding", nameMr: "विवाह", startsAt: "2026-12-28T11:30:00+05:30", catered: true, sortOrder: 2 },
-      { nameEn: "Reception", nameMr: "स्वागत समारंभ", startsAt: "2026-12-28T19:00:00+05:30", catered: true, sortOrder: 3 },
-    ]);
-  });
-
-  it("handles a wedding on the first of a month", () => {
-    expect(defaultFunctions("2027-01-01")[0].startsAt).toBe("2026-12-31T10:00:00+05:30");
-  });
-
-  it("closes replies 15 days before the wedding by default", () => {
-    expect(defaultCutoff("2026-12-28")).toBe("2026-12-13T23:59");
-  });
-});
+import { istInputToIso, isoToIstInput, isValidDate, makeSlug } from "@/lib/events";
 
 describe("IST date-time inputs", () => {
   it("round-trips a datetime-local value", () => {

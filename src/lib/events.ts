@@ -3,29 +3,10 @@
  * pages use <input type="datetime-local"> values like "2026-12-28T11:30".
  */
 
-export interface FunctionTemplate {
-  nameEn: string;
-  nameMr: string;
-  /** Days relative to the wedding date. */
-  dayOffset: number;
-  time: string; // HH:MM, IST
-  catered: boolean;
-}
-
-/** What a new wedding starts with. Hosts can rename, re-time, delete or add. */
-export const DEFAULT_FUNCTIONS: FunctionTemplate[] = [
-  { nameEn: "Haldi", nameMr: "हळद", dayOffset: -1, time: "10:00", catered: true },
-  { nameEn: "Wedding", nameMr: "विवाह", dayOffset: 0, time: "11:30", catered: true },
-  { nameEn: "Reception", nameMr: "स्वागत समारंभ", dayOffset: 0, time: "19:00", catered: true },
-];
-
-/** Replies close this many days before the wedding by default (caterer's count needs time). */
-export const DEFAULT_CUTOFF_DAYS = 15;
-
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCAL_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
 
-function shiftDate(date: string, days: number): string {
+export function shiftDate(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
@@ -48,20 +29,6 @@ export function istInputToIso(value: string): string | null {
 export function isoToIstInput(iso: string): string {
   const t = new Date(iso).getTime() + 330 * 60_000;
   return new Date(t).toISOString().slice(0, 16);
-}
-
-export function defaultFunctions(weddingDate: string) {
-  return DEFAULT_FUNCTIONS.map((f, i) => ({
-    nameEn: f.nameEn,
-    nameMr: f.nameMr,
-    startsAt: `${shiftDate(weddingDate, f.dayOffset)}T${f.time}:00+05:30`,
-    catered: f.catered,
-    sortOrder: i + 1,
-  }));
-}
-
-export function defaultCutoff(weddingDate: string): string {
-  return `${shiftDate(weddingDate, -DEFAULT_CUTOFF_DAYS)}T23:59`;
 }
 
 /** URL name for an event: readable part from the English name plus a random tail. */

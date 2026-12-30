@@ -2,51 +2,80 @@
 
 import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
-import { defaultCutoff, defaultFunctions, istInputToIso, isValidDate, makeSlug } from "@/lib/events";
+import { istInputToIso, makeSlug } from "@/lib/events";
 import { signedInUser } from "@/lib/host";
+import { checkNewEvent, isNewKind, KIND_SETUP, type NewEventInput } from "@/lib/newEvent";
 import { createEvent, MAX_OWNED_EVENTS, ownedEventCount, slugTaken } from "@/lib/store/admin";
 
-export type NewEventState = { error: string } | null;
+export type NewEventState = { errors: string[]; fields: string[] } | null;
 
 const text = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, " ").trim();
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 const tail = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+const fail = (message: string): NewEventState => ({ errors: [message], fields: [] });
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-export async function createEventAction(_prev: NewEventState, formData: FormData): Promise<NewEventState> {
+export async function createEventAction(_prev: NewEventState, fd: FormData): Promise<NewEventState> {
   const who = await signedInUser();
-  if (!who.ok) return { error: who.reason === "demo" ? "Events can't be created in demo mode." : "Please sign in again." };
+  if (!who.ok) return fail(who.reason === "demo" ? "Events can't be created in demo mode." : "Please sign in again.");
 
-  if (text(formData.get("kind")) !== "wedding") return { error: "Choose the kind of event." };
+  const kind = text(fd.get("kind"));
+  if (!isNewKind(kind)) return fail("Choose the kind of event.");
   if ((await ownedEventCount(who.userId)) >= MAX_OWNED_EVENTS) {
-    return { error: `You already run ${MAX_OWNED_EVENTS} events. Write to us if you need more.` };
+    return fail(`You already run ${MAX_OWNED_EVENTS} events. Write to us if you need more.`);
   }
 
-  const nameEn = text(formData.get("nameEn"));
-  const nameMr = text(formData.get("nameMr")) || null;
-  const weddingDate = text(formData.get("weddingDate"));
-  const cutoffRaw = text(formData.get("cutoff"));
+  const setup = KIND_SETUP[kind];
+  const input: NewEventInput = {
+    kind,
+    answers: Object.fromEntries(setup.questions.map((q) => [q.key, text(fd.get(`q_${q.key}`))])),
+    nameEn: text(fd.get("nameEn")),
+    nameMr: text(fd.get("nameMr")),
+    date: text(fd.get("date")),
+    cutoff: text(fd.get("cutoff")),
+    // One "row" per ticked function, in the order on the page.
+    functions: fd.getAll("row").map((id) => ({
+      en: text(fd.get(`fnEn_${id}`)),
+      mr: text(fd.get(`fnMr_${id}`)),
+      date: text(fd.get(`fnDate_${id}`)),
+      time: text(fd.get(`fnTime_${id}`)),
+      food: text(fd.get(`fnFood_${id}`)),
+    })),
+    groups: kind === "wedding" ? [] : fd.getAll("group").map(text),
+  };
+  const checked = checkNewEvent(input, today());
+  if (checked.errors.length) return checked;
 
-  if (!nameEn || nameEn.length > 120) return { error: "Enter the event's name (up to 120 characters)." };
-  if (nameMr && nameMr.length > 120) return { error: "The Marathi name is too long (up to 120 characters)." };
-  if (!isValidDate(weddingDate)) return { error: "Choose the wedding date." };
-  const cutoffAt = istInputToIso(cutoffRaw || defaultCutoff(weddingDate));
-  if (!cutoffAt) return { error: "The reply cut-off isn't a valid date and time." };
+  let slug = makeSlug(input.nameEn, tail);
+  for (let i = 0; i < 5 && (await slugTaken(slug)); i++) slug = makeSlug(input.nameEn, tail);
 
-  let slug = makeSlug(nameEn, tail);
-  for (let i = 0; i < 5 && (await slugTaken(slug)); i++) slug = makeSlug(nameEn, tail);
-
+  const wedding = kind === "wedding";
+  const marathi = new Map(setup.groups);
   try {
     await createEvent({
       userId: who.userId,
       slug,
-      nameEn,
-      nameMr,
-      cutoffAt,
-      functions: defaultFunctions(weddingDate).map((f) => ({ ...f, venue: null })),
+      nameEn: input.nameEn,
+      nameMr: input.nameMr || null,
+      cutoffAt: istInputToIso(`${input.cutoff}T23:59`)!,
+      functions: input.functions.map((f, i) => ({
+        nameEn: f.en,
+        nameMr: f.mr || null,
+        startsAt: istInputToIso(`${f.date}T${f.time}`)!,
+        venue: input.answers.where || null,
+        mapUrl: input.answers.map || null,
+        catered: f.food !== "none",
+        vegOnly: f.food === "veg",
+        sortOrder: i + 1,
+      })),
+      kind,
+      groups: input.groups.map((en, i) => ({ nameEn: en, nameMr: marathi.get(en) ?? null, sortOrder: i + 1 })),
+      // Slips, caterer numbers and expenses are for weddings until their stages; children is stage 3.
+      switches: { askArrival: fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: wedding },
     });
   } catch (err) {
     console.error("createEventAction failed", err);
-    return { error: "Creating the event failed. Please try again." };
+    return fail("Creating the event failed. Please try again.");
   }
-  redirect(`/host/e/${slug}/settings`);
+  redirect(wedding ? `/host/e/${slug}/settings` : `/host/e/${slug}`);
 }
