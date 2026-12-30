@@ -58,6 +58,8 @@ export interface HouseholdView {
   cards?: Lang[];
   /** The number this household's side asks guests to call (Event settings), if set. */
   contactPhone?: string | null;
+  /** Set for events other than weddings: their reply page says "host", and may skip the arrival question. */
+  party?: { askArrival: boolean };
 }
 
 /** One household x function pair, as the forecast and dashboard see it. */
