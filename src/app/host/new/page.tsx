@@ -32,11 +32,10 @@ export default async function NewEvent() {
       <main className="mx-auto max-w-3xl px-4 pb-14 pt-8 sm:px-6 sm:pt-10">
         <h1 className="font-display text-[1.5rem] leading-tight text-kumkum sm:text-[1.75rem]">Create an event</h1>
         <p className="mt-1.5 text-ink-soft">
-          Takes a minute. You&apos;ll be its owner, can invite up to 3 co-owners from each side afterwards, and can change everything later in
-          Event settings.
+          Takes a minute. You&apos;ll be its owner, can invite co-owners afterwards, and can change the details later in Event settings.
         </p>
-        <div className="card mt-6 p-5 sm:p-7">
-          <NewEventForm />
+        <div className="mt-6">
+          <NewEventForm today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} />
         </div>
       </main>
     </div>

@@ -2,6 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listMyEvents, signedInUser } from "@/lib/host";
 import { sideName } from "@/lib/sides";
+import { forecast } from "@/lib/forecast";
+import { KIND_NAME } from "@/lib/newEvent";
+import { loadDashboard } from "@/lib/store/supabase";
+import type { DashboardData } from "@/lib/types";
 import { getStore } from "@/lib/store";
 import { dayMonthYear } from "@/lib/when";
 import { ArrowRight, CalendarDays, PartyPopper, Plus } from "lucide-react";
@@ -10,6 +14,19 @@ import { SignOutButton } from "./HostChrome";
 import Logo from "../ui/Logo";
 
 export const dynamic = "force-dynamic";
+
+/** "25 expected", "19 expected for lunch"; nothing until there are guests. */
+function expectedLine(data: DashboardData | null): string | null {
+  if (!data || data.facts.length === 0 || data.functions.length === 0) return null;
+  const rates = { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate };
+  const per = data.functions.map((fn) => ({ fn, expected: forecast(data.facts.filter((x) => x.functionId === fn.id), rates).expected }));
+  const wedding = per.find(({ fn }) => /^wedding$/i.test(fn.name.en.trim()));
+  const fed = per.filter(({ fn }) => fn.catered);
+  const top = wedding ?? (fed.length ? fed : per).reduce((a, b) => (b.expected > a.expected ? b : a));
+  const n = `${top.expected.toLocaleString("en-IN")} expected`;
+  if (wedding) return `${n} at the wedding`;
+  return per.length === 1 ? n : `${n} for ${top.fn.name.en.toLowerCase()}`;
+}
 
 export default async function HostHome({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const who = await signedInUser();
@@ -38,6 +55,10 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
   const { all } = await searchParams;
   // Most hosts have one event: take them straight to it.
   if (events.length === 1 && !all) redirect(`/host/e/${events[0].slug}`);
+  // Read as this host, so a one-side co-owner's figure is their side's.
+  const expected = new Map(
+    await Promise.all(events.map(async (e) => [e.slug, expectedLine(await loadDashboard(who.client, e.slug))] as const)),
+  );
 
   const create = (
     <Link href="/host/new" className="btn btn-primary min-h-12 w-full px-6 text-base sm:w-auto">
@@ -73,8 +94,10 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-kumkum-soft text-kumkum">
               <PartyPopper className="h-7 w-7" aria-hidden="true" />
             </span>
-            <p className="font-display text-[1.25rem] text-ink">No events yet</p>
-            <p className="max-w-md text-ink-soft">You are not a host of any event yet. Create one, or ask the person running an event to add you.</p>
+            <p className="font-display text-[1.25rem] text-ink">What are you hosting?</p>
+            <p className="max-w-md text-ink-soft">
+              A wedding, a birthday or just dinner. It takes about a minute to set up. If someone else is running the event, ask them to add you.
+            </p>
             {create}
           </div>
         ) : (
@@ -84,13 +107,15 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
               <li key={e.slug} className="flex">
                 <article className="card relative flex w-full flex-col p-5 transition-colors hover:border-kumkum">
                   <span className="badge badge-yes self-start whitespace-normal">
-                    {e.role === "owner" ? "Owner" : `Co-owner · ${sideName(e.side)}`}
+                    {e.role === "owner" ? "Owner" : e.kind === "wedding" ? `Co-owner · ${sideName(e.side)}` : "Co-owner"}
                   </span>
-                  <h2 className="wrap-names mt-3 font-display text-[1.25rem] leading-snug text-ink">{e.name.en}</h2>
+                  <p className="mt-3 text-sm font-semibold text-ink-soft">{KIND_NAME[e.kind] ?? "Event"}</p>
+                  <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{e.name.en}</h2>
                   <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-soft">
                     <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {e.firstStartsAt ? `First function: ${dayMonthYear(e.firstStartsAt)}` : "No functions yet"}
+                    {e.firstStartsAt ? dayMonthYear(e.firstStartsAt) : "No functions yet"}
                   </p>
+                  {expected.get(e.slug) && <p className="mt-2 font-bold text-kumkum">{expected.get(e.slug)}</p>}
                   <span className="min-h-4 flex-1" aria-hidden="true" />
                   {/* The whole card opens the event; the button is the visible, large tap target. */}
                   <Link

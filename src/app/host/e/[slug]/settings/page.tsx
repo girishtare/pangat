@@ -19,8 +19,8 @@ import { CalendarDays, Pencil, SlidersHorizontal, Users } from "lucide-react";
 import { SIDE_NAME, sideBadge } from "@/lib/sides";
 import { ClearReplies } from "../admin/ClearReplies";
 import { replyRows } from "../admin/replyRows";
+import { KIND_NAME } from "@/lib/newEvent";
 
-const KIND_NAME: Record<string, string> = { birthday: "Birthday", housewarming: "Housewarming", get_together: "Get-together" };
 
 export const dynamic = "force-dynamic";
 
