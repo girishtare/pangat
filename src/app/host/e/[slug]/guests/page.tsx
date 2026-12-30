@@ -137,7 +137,16 @@ export default async function GuestList({
     qs.set("dir", sort === col && dir === "asc" ? "desc" : "asc");
     return `/host/e/${slug}/guests?${qs}`;
   };
-  const th = (col: GuestSort, label: string) => <SortHeader key={col} label={label} active={sort === col} dir={dir} href={sortHref(col)} />;
+  // A column may show two things: its header then has a sort link for each.
+  const th = (...cols: [GuestSort, string][]) => (
+    <th aria-sort={cols.some(([c]) => c === sort) ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+      <span className="inline-flex flex-wrap items-center justify-center gap-x-2">
+        {cols.map(([col, label]) => (
+          <SortLink key={col} label={label} active={sort === col} dir={dir} href={sortHref(col)} />
+        ))}
+      </span>
+    </th>
+  );
   // In date order, like the functions themselves: each function's icon (owner, 14 Nov), named for screen readers and on hover.
   const invitedTo = (ids: string[]) => (
     <span className="inline-flex flex-wrap items-center justify-center gap-1.5 text-kumkum">
@@ -323,25 +332,22 @@ export default async function GuestList({
           <>
             {pager("top")}
             <div className="table-scroll card mt-4 hidden lg:block">
-              <table className="table-p min-w-[1240px]">
+              <table className="table-p min-w-[960px]">
                 <thead>
                   <tr>
-                    {th("name", "Household")}
-                    {th("cap", "Guest Count")}
-                    {th("side", "Side")}
-                    {th("mobile", "Mobile")}
-                    {th("location", "Location")}
-                    {th("code", "Code")}
-                    {th("invited", "Invited to")}
-                    {th("replied", "Replied")}
-                    {th("sent", "Invitation mode")}
+                    {th(["name", "Household"], ["side", "Side"])}
+                    {th(["mobile", "Mobile"], ["code", "Code"])}
+                    {th(["location", "Location"])}
+                    {th(["invited", "Invited to"])}
+                    {th(["replied", "Replied"], ["cap", "Guest Count"])}
+                    {th(["sent", "Invitation mode"])}
                     <th>Print slips</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageRows.map((g) => (
                     <tr key={g.id}>
-                      <td className="max-w-[18rem]">
+                      <td className="max-w-[16rem]">
                         <span className="inline-flex items-start gap-1">
                           <Link href={link(g.id)} target="_blank" className="wrap-names font-semibold text-kumkum underline-offset-2 hover:underline">
                             {g.nameEn}
@@ -355,21 +361,22 @@ export default async function GuestList({
                         ) : (
                           <div className="text-sm text-haldi-deep">No Marathi name</div>
                         )}
+                        <div className="mt-1">
+                          <SideBadge side={g.side} />
+                        </div>
                         {g.notes && (
                           <div className="mt-0.5 line-clamp-1 text-sm italic text-ink-soft" title={g.notes}>
                             Note: {g.notes}
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap">
-                        {g.softCap ?? "—"}
-                        {overCap(g) && <OverCap heads={g.maxHeads} />}
+                      <td className="whitespace-nowrap font-mono">
+                        <span className="block text-[0.8125rem]">
+                          {g.mobile ? displayPhone(g.mobile) : <span className="font-sans font-semibold text-haldi-deep">No mobile</span>}
+                        </span>
+                        <span className="block tracking-[0.12em] text-ink-soft">{g.shortCode}</span>
                       </td>
-                      <td>
-                        <SideBadge side={g.side} />
-                      </td>
-                      <td className="whitespace-nowrap font-mono text-[0.8125rem]">{g.mobile ? displayPhone(g.mobile) : <span className="font-semibold text-haldi-deep">No mobile</span>}</td>
-                      <td className="max-w-[12rem] text-sm">
+                      <td className="max-w-[11rem] text-sm">
                         {g.location ?? <span className="text-ink-soft">—</span>}
                         {/* The place in Marathi, from Places in Marathi (owner, 19 Nov). */}
                         {g.location && host.event.placeNamesMr[g.location] && (
@@ -378,10 +385,15 @@ export default async function GuestList({
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap font-mono tracking-[0.12em]">{g.shortCode}</td>
                       <td className="text-sm">{invitedTo(g.functionIds)}</td>
                       <td>
                         <ReplyBadge replied={g.replied.length} invited={g.functionIds.length} />
+                        {g.softCap !== null && (
+                          <span className="mt-1 block whitespace-nowrap text-sm text-ink-soft">
+                            Guest Count {g.softCap}
+                            {overCap(g) && <OverCap heads={g.maxHeads} />}
+                          </span>
+                        )}
                       </td>
                       <td>
                         <InviteSent slug={slug} id={g.id} name={g.nameEn} modes={g.invite} />
@@ -532,20 +544,18 @@ function CountCard({
   );
 }
 
-/** A column header that sorts the list (a plain link, so it works without JavaScript). */
-function SortHeader({ label, active, dir, href }: { label: string; active: boolean; dir: SortDir; href: string }) {
+/** A sort link in a column header (a plain link, so it works without JavaScript). */
+function SortLink({ label, active, dir, href }: { label: string; active: boolean; dir: SortDir; href: string }) {
   const Icon = !active ? ArrowUpDown : dir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <th aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
-      <Link
-        href={href}
-        className={`inline-flex items-center gap-1 rounded-md px-1 hover:text-kumkum ${active ? "text-kumkum" : ""}`}
-        title={`Sort by ${label.toLowerCase()}`}
-      >
-        {label}
-        <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
-      </Link>
-    </th>
+    <Link
+      href={href}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1 hover:text-kumkum ${active ? "text-kumkum" : ""}`}
+      title={`Sort by ${label.toLowerCase()}`}
+    >
+      {label}
+      <Icon className={`h-4 w-4 ${active ? "" : "opacity-40"}`} aria-hidden="true" />
+    </Link>
   );
 }
 
