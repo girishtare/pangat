@@ -123,11 +123,12 @@ export default async function Expenses({
             <ExpenseList slug={slug} expenses={expenses} functions={functions} initial={initial} today={today} />
           ) : (
             <>
+          <SettleHead s={s} slug={slug} />
           {/* Summary. Phones: Total and Still due side by side, then Paid and each side's share across. */}
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
             <div className="card order-1 p-4 sm:p-5">
               <p className="text-sm font-semibold text-ink-soft">Total</p>
-              <p className="font-display text-[1.5rem] leading-tight text-kumkum sm:text-[2rem]">{formatRupees(s.total)}</p>
+              <p className="font-display text-[1.5rem] leading-tight text-ink sm:text-[2rem]">{formatRupees(s.total)}</p>
               <p className="mt-1 text-sm text-ink-soft">
                 {s.count} expense{s.count === 1 ? "" : "s"} · {fnCount} function{fnCount === 1 ? "" : "s"}
               </p>
@@ -140,7 +141,7 @@ export default async function Expenses({
                 {nextDue && (
                   <>
                     {" "}
-                    · next on <strong className="text-kumkum">{dayMonth(nextDue)}</strong>
+                    · next on <strong className="text-ink">{dayMonth(nextDue)}</strong>
                   </>
                 )}
               </p>
@@ -181,6 +182,34 @@ export default async function Expenses({
   );
 }
 
+/** The one line that matters: who owes whom, and the button to record it. */
+function SettleHead({ s, slug }: { s: ReturnType<typeof summarise>; slug: string }) {
+  return (
+    <section aria-labelledby="settle-title" className="card mb-4 flex flex-wrap items-center justify-between gap-4 p-[18px] sm:p-6">
+      <div className="min-w-0 flex-1 basis-72">
+        <p className="text-sm font-semibold text-kumkum">Settle up · for what&apos;s been paid so far</p>
+        <h2 id="settle-title" className="mt-1 font-display text-[1.5rem] leading-snug text-ink sm:text-[2rem]">
+          {s.owes ? (
+            <>
+              {SIDE_NAME[s.owes.from]} owes {SIDE_NAME[s.owes.to]} <span className="whitespace-nowrap">{formatRupees(s.owes.amount)}</span>
+            </>
+          ) : s.paid === 0 ? (
+            "All square: nothing paid yet"
+          ) : (
+            "All square"
+          )}
+        </h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          When everything is paid: {SIDE_NAME.bride} {formatRupees(s.side.bride.shareOfTotal)} · {SIDE_NAME.groom} {formatRupees(s.side.groom.shareOfTotal)}.
+        </p>
+      </div>
+      <PopupButton label="Record a settlement" title="Record a settlement" className="btn btn-primary w-full sm:w-auto">
+        <SettlementForm slug={slug} from={s.owes?.from ?? "groom"} amount={s.owes?.amount ?? null} />
+      </PopupButton>
+    </section>
+  );
+}
+
 function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; slug: string; settlements: Settlement[] }) {
   const sides: Side[] = ["bride", "groom"];
   const diff = (b: number) =>
@@ -189,25 +218,16 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
     ) : b > 0 ? (
       <span className="font-bold text-leaf">+{formatRupees(b)} extra</span>
     ) : (
-      <span className="font-bold text-kumkum">−{formatRupees(-b)} short</span>
+      <span className="font-bold text-danger">−{formatRupees(-b)} short</span>
     );
   return (
-    <section aria-labelledby="settle-title" className="rounded-[18px] bg-sand p-4 sm:p-6">
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-soft">Settle up · for what&apos;s been paid so far</p>
-      <h2 id="settle-title" className="mt-1 font-display text-[1.3125rem] leading-snug text-ink sm:text-[1.5rem]">
-        {s.owes ? (
-          <>
-            {SIDE_NAME[s.owes.from]} owes {SIDE_NAME[s.owes.to]} <span className="text-kumkum">{formatRupees(s.owes.amount)}</span>
-          </>
-        ) : s.paid === 0 ? (
-          "All square: nothing paid yet"
-        ) : (
-          "All square"
-        )}
+    <section aria-labelledby="paid-title" className="card p-[18px] sm:p-6">
+      <h2 id="paid-title" className="font-display text-[1.25rem] text-ink">
+        Who has paid what
       </h2>
 
       {/* Laptops and tablets: the four columns. */}
-      <div className="mt-4 hidden overflow-x-auto rounded-[14px] bg-card sm:block">
+      <div className="mt-3 hidden overflow-x-auto rounded-xl border border-line sm:block">
         <table className="table-p">
           <thead>
             <tr>
@@ -232,7 +252,7 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
         </table>
       </div>
       {/* Phones: what each side has paid, of its share. */}
-      <dl className="mt-4 divide-y divide-line rounded-[14px] bg-card px-4 sm:hidden">
+      <dl className="mt-2 divide-y divide-line sm:hidden">
         {sides.map((k) => (
           <div key={k} className="flex items-baseline justify-between gap-3 py-3 text-sm">
             <dt>{SIDE_NAME[k]} paid</dt>
@@ -242,16 +262,10 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
           </div>
         ))}
       </dl>
-      <div className="mt-4">
-        <PopupButton label="Record a settlement" title="Record a settlement" className="btn btn-secondary w-full bg-card sm:w-auto">
-          <SettlementForm slug={slug} from={s.owes?.from ?? "groom"} amount={s.owes?.amount ?? null} />
-        </PopupButton>
-      </div>
-
       {settlements.length > 0 && (
         <div className="mt-4">
           <h3 className="text-sm font-bold text-ink">Settlements</h3>
-          <ul className="mt-2 divide-y divide-line rounded-[14px] bg-card px-4">
+          <ul className="mt-1 divide-y divide-line">
             {settlements.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm">
                 <span>
@@ -267,29 +281,25 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
           </ul>
         </div>
       )}
-
-      <p className="mt-4 text-sm text-ink">
-        When everything is paid: {SIDE_NAME.bride} {formatRupees(s.side.bride.shareOfTotal)} · {SIDE_NAME.groom} {formatRupees(s.side.groom.shareOfTotal)}.
-      </p>
     </section>
   );
 }
 
 function DueSoon({ list, today }: { list: Expense[]; today: string }) {
   return (
-    <section aria-labelledby="due-soon-title" className="rounded-[18px] border border-haldi bg-haldi-soft p-4 sm:p-6">
-      <h2 id="due-soon-title" className="font-display text-[1.3125rem] text-ink">
+    <section aria-labelledby="due-soon-title" className="card p-[18px] sm:p-6">
+      <h2 id="due-soon-title" className="font-display text-[1.25rem] text-ink">
         Due in the next 14 days
       </h2>
       {list.length === 0 ? (
-        <p className="mt-3 text-ink">Nothing is due in the next 14 days.</p>
+        <p className="mt-3 text-ink-soft">Nothing is due in the next 14 days.</p>
       ) : (
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-2 divide-y divide-line">
           {list.map((e, i) => {
             const overdue = daysUntil(e.dueDate!, today) < 0;
             const strong = overdue || i === 0;
             return (
-              <li key={e.id} className="flex items-start justify-between gap-3 rounded-[14px] bg-card px-4 py-3">
+              <li key={e.id} className="flex items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="leading-snug">
                     <strong>{e.title}</strong>
@@ -299,7 +309,7 @@ function DueSoon({ list, today }: { list: Expense[]; today: string }) {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-bold">{formatRupees(dueOf(e))}</p>
-                  <p className={`text-sm ${strong ? "font-bold text-kumkum" : "text-ink-soft"}`}>
+                  <p className={`text-sm ${strong ? "font-bold text-danger" : "text-ink-soft"}`}>
                     {overdue ? "overdue · " : ""}
                     {dayOfDate(e.dueDate!)}
                   </p>

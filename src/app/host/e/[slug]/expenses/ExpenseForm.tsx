@@ -649,7 +649,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
             {due !== null && (
               <>
                 {" "}
-                · Still due <strong className={due > 0 ? "text-kumkum" : "text-leaf"}>{formatRupees(Math.max(0, due))}</strong>
+                · Still due <strong className={due > 0 ? "text-haldi-deep" : "text-leaf"}>{formatRupees(Math.max(0, due))}</strong>
               </>
             )}
           </p>

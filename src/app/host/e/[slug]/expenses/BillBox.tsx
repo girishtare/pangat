@@ -78,7 +78,7 @@ export function BillBox({
       }}
     />
   );
-  const message = status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-kumkum"}`}>{status.text}</p>;
+  const message = status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-danger"}`}>{status.text}</p>;
 
   if (hasBill && expenseId) {
     return (
