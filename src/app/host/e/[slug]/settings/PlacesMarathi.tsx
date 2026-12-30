@@ -73,7 +73,7 @@ export default function PlacesMarathi({ slug, places, saved }: { slug: string; p
           {saving ? "Saving…" : "Save places"}
         </button>
       </div>
-      {status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-kumkum"}`}>{status.text}</p>}
+      {status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-danger"}`}>{status.text}</p>}
       <div className="table-scroll mt-3 rounded-lg border border-line">
         <table className="table-p">
           <thead>

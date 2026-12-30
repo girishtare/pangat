@@ -217,10 +217,10 @@ export default async function EventSettings({
       )}
 
       {tab === "details" && (
-        <section className="mt-5 rounded-[1.25rem] border-2 border-dashed border-danger/40 p-[18px] sm:p-[22px]" aria-labelledby="danger-title">
+        <section className="card mt-5 border-danger/40 p-[18px] sm:p-[22px]" aria-labelledby="danger-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 id="danger-title" className="font-display text-lg text-danger-ink">
+              <h2 id="danger-title" className="font-display text-[1.25rem] text-danger-ink">
                 Delete this event
               </h2>
               <p className="text-[0.9375rem] text-ink-soft">

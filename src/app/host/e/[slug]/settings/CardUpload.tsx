@@ -87,7 +87,7 @@ export default function CardUpload({ slug, side, lang, has }: { slug: string; si
           </>
         )}
       </div>
-      {status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-kumkum"}`}>{status.text}</p>}
+      {status && <p className={`mt-2 text-sm font-semibold ${status.ok ? "text-leaf" : "text-danger"}`}>{status.text}</p>}
     </div>
   );
 }

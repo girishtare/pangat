@@ -158,7 +158,7 @@ export default function NamedCards({ slug, family, fontClass }: { slug: string; 
         {!state ? (
           <span className="text-ink-soft">Checking…</span>
         ) : !state.ok ? (
-          <span className="text-kumkum">{state.message}</span>
+          <span className="text-danger">{state.message}</span>
         ) : state.total === 0 ? (
           <span className="text-ink-soft">Upload a card and save where the name goes first.</span>
         ) : (

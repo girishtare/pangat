@@ -31,7 +31,7 @@ export function EventForm(props: {
   catererFinalOn: string | null;
 }) {
   const [state, action, pending] = useFormAction(saveEvent.bind(null, props.slug), { keep: true });
-  const missing = "border-kumkum";
+  const missing = "border-danger";
   return (
     <form
       onSubmit={(e) => {
@@ -400,8 +400,8 @@ export function InviteCoOwner({ slug, full }: { slug: string; full: Full }) {
           if (e.target === dialog.current) dialog.current?.close(); // click on the backdrop
         }}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line bg-paper-deep px-5 py-4">
-          <h3 id="invite-title" className="font-display text-[1.125rem] leading-tight text-kumkum">
+        <div className="flex items-center justify-between gap-3 border-b border-line bg-sand-soft px-5 py-4">
+          <h3 id="invite-title" className="font-display text-[1.125rem] leading-tight text-ink">
             Invite a co-owner
           </h3>
           <button type="button" onClick={() => dialog.current?.close()} className="btn btn-quiet btn-sm" aria-label="Close">
@@ -577,7 +577,7 @@ They lose access to this event and get an email saying so. If they have no other
       <button type="submit" disabled={pending} className="btn btn-quiet btn-sm align-middle">
         {pending ? "Removing…" : "Remove"}
       </button>
-      {state && !state.ok && <span className="text-sm text-kumkum">{state.message}</span>}
+      {state && !state.ok && <span className="text-sm text-danger">{state.message}</span>}
     </form>
   );
 }
@@ -590,7 +590,7 @@ export function ResendInviteButton({ slug, userId }: { slug: string; userId: str
       <button type="submit" disabled={pending || !!state?.ok} className="btn btn-quiet btn-sm min-h-9 py-0 text-sm">
         {pending ? "Sending…" : state?.ok ? "Sent" : "Send again"}
       </button>
-      {state && !state.ok && <span className="max-w-[14rem] text-xs text-kumkum">{state.message}</span>}
+      {state && !state.ok && <span className="max-w-[14rem] text-xs text-danger">{state.message}</span>}
     </form>
   );
 }
