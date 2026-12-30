@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import type { Bilingual, Side } from "./types";
+import { SIDE_NAME } from "./sides";
 
 export interface ExportFunction {
   id: string;
@@ -31,7 +32,6 @@ export interface ExportHousehold {
   replies: ExportReply[];
 }
 
-const SIDE: Record<Side, string> = { bride: "Bride's side", groom: "Groom's side" };
 const SLIP: Record<ExportHousehold["slipLang"], string> = { both: "English and Marathi", en: "English", mr: "Marathi" };
 /** "Card (sent) · WhatsApp (not sent)". */
 const inviteCell = (m: ExportHousehold["invite"]) =>
@@ -80,7 +80,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
     const row: Record<string, string | number | null> = {
       name: h.nameEn,
       nameMr: h.nameMr ?? "",
-      side: SIDE[h.side],
+      side: SIDE_NAME[h.side],
       mobile: h.mobile ?? "",
       location: h.location ?? "",
       code: h.shortCode,

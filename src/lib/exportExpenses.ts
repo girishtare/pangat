@@ -7,7 +7,6 @@ import {
   METHOD_LABEL,
   paidOf,
   pctText,
-  SIDE_NAME,
   splitLabel,
   STATUS_LABEL,
   statusOf,
@@ -15,6 +14,7 @@ import {
   type Expense,
   type Settlement,
 } from "./expenses";
+import { SIDE_NAME } from "./sides";
 
 /** Rupees with Indian grouping (₹10,93,000), as Excel number formats can't group by lakh on their own. */
 export const RUPEE_FORMAT = '[>=10000000]"₹"#\\,##\\,##\\,##0;[>=100000]"₹"#\\,##\\,##0;"₹"#,##0';
@@ -64,8 +64,8 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     { header: "GST in price?", key: "gstMode", width: 14 },
     { header: "Total to pay", key: "amount", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Who pays", key: "split", width: 22 },
-    { header: "Bride's side share", key: "bride", width: 16, style: { numFmt: RUPEE_FORMAT } },
-    { header: "Groom's side share", key: "groom", width: 16, style: { numFmt: RUPEE_FORMAT } },
+    { header: `${SIDE_NAME.bride} share`, key: "bride", width: 16, style: { numFmt: RUPEE_FORMAT } },
+    { header: `${SIDE_NAME.groom} share`, key: "groom", width: 16, style: { numFmt: RUPEE_FORMAT } },
     { header: "Paid", key: "paid", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Still due", key: "due", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Rest due by", key: "dueDate", width: 14, style: { numFmt: DATE_FORMAT } },

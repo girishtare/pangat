@@ -4,6 +4,7 @@ import { CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react"
 import type { Side } from "@/lib/types";
 import Logo from "./Logo";
 import { NavPending } from "./NavPending";
+import { SIDE_SHORT, sideBadge } from "@/lib/sides";
 
 /* Small, restrained wedding details: the mark and a divider. */
 
@@ -194,7 +195,7 @@ export function Stat({
 /* Badges */
 
 export function SideBadge({ side }: { side: Side }) {
-  return <span className={`badge ${side === "bride" ? "badge-bride" : "badge-groom"}`}>{side === "bride" ? "Bride" : "Groom"}</span>;
+  return <span className={`badge ${sideBadge(side)}`}>{SIDE_SHORT[side]}</span>;
 }
 
 export function ReplyBadge({ replied, invited }: { replied: number; invited: number }) {

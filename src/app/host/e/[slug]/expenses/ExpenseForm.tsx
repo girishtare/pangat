@@ -18,7 +18,6 @@ import {
   pricingLines,
   readPricing,
   rupeesInput,
-  SIDE_NAME,
   type Expense,
   type Method,
   type PricingText,
@@ -31,6 +30,7 @@ import { useFormAction } from "../../../../ui/useFormAction";
 import { Bar } from "./Bar";
 import { BillBox, uploadBill } from "./BillBox";
 import { deleteExpenseAction, saveExpenseAction, type FormState } from "./actions";
+import { SIDE_NAME, sideBadge } from "@/lib/sides";
 
 type Mode = "bride" | "groom" | "shared";
 type SplitBy = "pct" | "amount";
@@ -527,7 +527,7 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
                     <td className="whitespace-nowrap font-semibold">{formatRupees(p.amount)}</td>
                     {split.mode === "shared" && (
                       <td>
-                        <span className={`badge ${p.paidBy === "bride" ? "badge-bride" : "badge-groom"}`}>{SIDE_NAME[p.paidBy]}</span>
+                        <span className={`badge ${sideBadge(p.paidBy)}`}>{SIDE_NAME[p.paidBy]}</span>
                       </td>
                     )}
                     <td>
@@ -598,8 +598,8 @@ export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string
             <label className="block">
               <span className="label">Paid by</span>
               <select value={draft.paidBy} onChange={(e) => setDraft((d) => ({ ...d, paidBy: e.target.value as Side }))} className="input">
-                <option value="bride">Bride&apos;s side</option>
-                <option value="groom">Groom&apos;s side</option>
+                <option value="bride">{SIDE_NAME.bride}</option>
+                <option value="groom">{SIDE_NAME.groom}</option>
               </select>
             </label>
           )}

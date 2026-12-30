@@ -3,7 +3,7 @@ import { Info, Settings, Users } from "lucide-react";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { canSeeLookup } from "@/lib/lookup";
-import { scopesFor, type Scope } from "@/lib/sides";
+import { SIDE_NAME, SIDE_POSSESSIVE, scopesFor, type Scope } from "@/lib/sides";
 import { listPendingLookups, recordDashboardView } from "@/lib/store/admin";
 import { loadDashboard } from "@/lib/store/supabase";
 import { EmptyState, PageHeader } from "../../../ui/kit";
@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 
 const SWITCH_LABELS: Record<Scope, { long: string; short: string }> = {
   both: { long: "Both sides", short: "Both" },
-  bride: { long: "Bride's side", short: "Bride's" },
-  groom: { long: "Groom's side", short: "Groom's" },
+  bride: { long: SIDE_NAME.bride, short: SIDE_POSSESSIVE.bride },
+  groom: { long: SIDE_NAME.groom, short: SIDE_POSSESSIVE.groom },
 };
 
 export default async function EventDashboard({

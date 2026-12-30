@@ -10,6 +10,7 @@ import { Alert } from "../../../../ui/kit";
 import { useMarathiSuggest } from "../../../../ui/useMarathiSuggest";
 import { addHousehold } from "./actions";
 import { useFormAction } from "../../../../ui/useFormAction";
+import { SIDE_NAME } from "@/lib/sides";
 
 /** Which box an error is about, so it can be brought into view. */
 function fieldFor(message: string): string | null {
@@ -220,17 +221,17 @@ export default function AddHouseholdForm({
             <div>
               <input type="hidden" name="side" value={hostSide} />
               <p className="label">Side</p>
-              <p className="flex min-h-11 items-center">{hostSide === "bride" ? "Bride's side" : "Groom's side"} (yours)</p>
+              <p className="flex min-h-11 items-center">{SIDE_NAME[hostSide]} (yours)</p>
             </div>
           ) : (
             <fieldset className="min-w-0">
               <legend className="label">Side</legend>
               <div className="grid grid-cols-2 gap-2">
                 <label className="choice relative min-h-11">
-                  <input type="radio" name="side" value="bride" required /> Bride&apos;s side
+                  <input type="radio" name="side" value="bride" required /> {SIDE_NAME.bride}
                 </label>
                 <label className="choice relative min-h-11">
-                  <input type="radio" name="side" value="groom" /> Groom&apos;s side
+                  <input type="radio" name="side" value="groom" /> {SIDE_NAME.groom}
                 </label>
               </div>
             </fieldset>

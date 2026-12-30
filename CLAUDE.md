@@ -103,6 +103,8 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
 
 9. Admin (owner, 24 Nov; beyond v1 scope): an **Admin** tab for the owner only (rail after Event settings; the page and the action both check `role === "owner"`). First tool: **Clear a reply** lists households with a reply (search by name, place, mobile or code); Clear, after a confirm that shows the reply, deletes its `responses` and `response_history` rows (`src/lib/store/replies.ts`), so the household is back to waiting. The household, link, QR and short code stay; frozen caterer numbers don't change. No migration.
 
+10. Event kinds (owner, 30 Dec; brief in `docs/features/event-kinds/`). **Stage 1, groundwork, nothing visible:** migration 0035 (seven more kinds, fixed once made; switches `ask_children`, `ask_arrival`, `use_slips`, `use_numbers`, `use_expenses`; `event_groups`, at most 6; `households.group_id`; `side` only on weddings; `create_event` and `import_households` take the new values with defaults), SQL proof in `supabase/tests/0035_event_kinds.sql` (always rolls back). Side names and badges come from `src/lib/sides.ts`; `familyLabel` there gives side or group. `responses.children` waits for stage 3, the card columns for stage 5.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

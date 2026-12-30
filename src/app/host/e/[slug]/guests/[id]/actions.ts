@@ -8,12 +8,11 @@ import { setPlaceNameMr, deleteHousehold, loadHousehold, saveOnBehalf, updateHou
 import { loadHouseholdKeys } from "@/lib/store/supabase";
 import type { ArrivalSlot, FunctionInfo } from "@/lib/types";
 import { MAX_HEADS, normalise } from "@/lib/validate";
+import { SIDE_IN_TEXT } from "@/lib/sides";
 
 export type FormState = { ok: boolean; message: string } | null;
 
 const text = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\s+/g, " ").trim();
-const SIDE_NAMES = { bride: "bride's side", groom: "groom's side" } as const;
-
 /** The signed-in host, and the household, if this host may see it (their side, or both). */
 async function access(slug: string, id: string): Promise<{ host: HostContext; hh: HouseholdDetail } | { error: string }> {
   const gate = await hostGate(slug);
@@ -122,7 +121,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
       if (before) placeNote = ` Marathi for ${location} updated for every household there.`;
     } else placeNote = " The Marathi place wasn't saved: only the owner can save a new Marathi place.";
   }
-  return done((sameMobile ? `Saved. Note: this mobile is also on the ${SIDE_NAMES[sameMobile.side]}.` : "Saved.") + placeNote);
+  return done((sameMobile ? `Saved. Note: this mobile is also on the ${SIDE_IN_TEXT[sameMobile.side]}.` : "Saved.") + placeNote);
 }
 
 export async function removeHousehold(slug: string, id: string, _prev: FormState): Promise<FormState> {

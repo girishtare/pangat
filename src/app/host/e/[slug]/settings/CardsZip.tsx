@@ -5,6 +5,7 @@ import { Download, FolderDown } from "lucide-react";
 import { makeZip, uniqueNames } from "@/lib/zip";
 import { chooseFolder, folderSupported, saveInFolder } from "../../../../ui/saveFolder";
 import { namedCardsForZip } from "./actions";
+import { SIDE_NAME } from "@/lib/sides";
 
 type Side = "all" | "bride" | "groom";
 type Lang = "all" | "mr" | "en";
@@ -65,7 +66,7 @@ export default function CardsZip({ slug }: { slug: string }) {
       return setNote(`Saved ${got.length} card${got.length === 1 ? "" : "s"} in “${dir.name}”.${failed ? ` ${failed} couldn't be downloaded; run it again for those (saved ones are replaced, not doubled).` : ""}`);
     }
     const zip = makeZip(got);
-    const what = [side === "all" ? "" : side === "bride" ? "Bride's side" : "Groom's side", lang === "all" ? "" : lang === "mr" ? "Marathi" : "English"]
+    const what = [side === "all" ? "" : SIDE_NAME[side], lang === "all" ? "" : lang === "mr" ? "Marathi" : "English"]
       .filter(Boolean)
       .join(", ");
     const a = document.createElement("a");
@@ -93,8 +94,8 @@ export default function CardsZip({ slug }: { slug: string }) {
           <span className="mb-1 block font-semibold">Side</span>
           <select className="input" value={side} onChange={(e) => setSide(e.target.value as Side)} disabled={!!progress}>
             <option value="all">Both sides</option>
-            <option value="bride">Bride&apos;s side</option>
-            <option value="groom">Groom&apos;s side</option>
+            <option value="bride">{SIDE_NAME.bride}</option>
+            <option value="groom">{SIDE_NAME.groom}</option>
           </select>
         </label>
         <label className="text-sm">

@@ -1,4 +1,3 @@
-import { SIDE_NAME } from "@/lib/expenses";
 import { hostGate } from "@/lib/host";
 import { loadRepliedHouseholds, type StoredReply } from "@/lib/store/replies";
 import type { ResponseSource } from "@/lib/types";
@@ -6,6 +5,7 @@ import { shortStamp } from "@/lib/when";
 import { Alert, PageHeader, Section } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
 import { ClearReplies, type ReplyRow } from "./ClearReplies";
+import { SIDE_NAME } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 

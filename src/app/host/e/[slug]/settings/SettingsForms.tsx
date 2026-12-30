@@ -9,6 +9,7 @@ import { Alert, WhatsAppIcon } from "../../../../ui/kit";
 import { MarathiInput } from "../../../../ui/MarathiInput";
 import { createFunction, dropHost, editHost, inviteHost, removeFunction, resendHostInvite, saveEvent, saveFunction, type FormState } from "./actions";
 import { useFormAction } from "../../../../ui/useFormAction";
+import { SIDE_NAME } from "@/lib/sides";
 
 function Message({ state }: { state: FormState }) {
   if (!state) return null;
@@ -102,20 +103,20 @@ export function EventForm(props: {
         <p className="hint mb-3">For guests without a smartphone: they call this number and give their code.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block">
-            <span className="label">Bride&apos;s side</span>
+            <span className="label">{SIDE_NAME.bride}</span>
             <PhoneInput
               name="contactBride"
-              label="Bride's side contact number"
+              label={`${SIDE_NAME.bride} contact number`}
               defaultValue={props.contactBride}
               className={`input ${props.contactBride ? "" : missing}`}
               placeholder="Not set: no call-us line"
             />
           </label>
           <label className="block">
-            <span className="label">Groom&apos;s side</span>
+            <span className="label">{SIDE_NAME.groom}</span>
             <PhoneInput
               name="contactGroom"
-              label="Groom's side contact number"
+              label={`${SIDE_NAME.groom} contact number`}
               defaultValue={props.contactGroom}
               className={`input ${props.contactGroom ? "" : missing}`}
               placeholder="Not set: no call-us line"
@@ -438,8 +439,8 @@ function HostFields({
   };
   const choices: [SideChoice, string][] = [
     ["both", "Both sides"],
-    ["bride", "Bride's side"],
-    ["groom", "Groom's side"],
+    ["bride", SIDE_NAME.bride],
+    ["groom", SIDE_NAME.groom],
   ];
   const picked = current ?? choices.map(([k]) => k).find((k) => !blocked[k]);
   return (

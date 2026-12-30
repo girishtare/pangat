@@ -9,6 +9,7 @@ import { cardFileName, cardLines, readLayouts, readPlaces, type CardKey, type Na
 import { coOwnerInviteCard } from "../emailDesign";
 import { onlyChangedReplies } from "./changed";
 import { mailConfigured, sendCardMail } from "../mail";
+import { sideName } from "../sides";
 
 // Writes for event setup and host management. Service role: every caller must
 // first check, with hostGate(), that the signed-in user may make the change.
@@ -239,7 +240,7 @@ export interface InviteDetails {
   siteUrl: string;
 }
 
-const roleLabel = (side: Side | null) => `Co-owner · ${side === "bride" ? "Bride's side" : side === "groom" ? "Groom's side" : "Both sides"}`;
+const roleLabel = (side: Side | null) => `Co-owner · ${sideName(side)}`;
 
 export async function addCoOwner(
   eventId: string,

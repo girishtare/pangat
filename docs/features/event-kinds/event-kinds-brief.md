@@ -1,6 +1,6 @@
 # Event kinds: build brief
 
-Status: design, 29 Dec 2026. Nothing is built. Screens (private to the owner): [Create an event](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-dc) for all eight kinds, and the whole app in the [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look), which the owner is refining. Page "A in detail" is the earlier version in today's look.
+Status: design, 29 Dec 2026; stage 1 (groundwork) started 30 Dec. Screens (private to the owner): [Create an event](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-dc) for all eight kinds, and the whole app in the [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look), which the owner is refining. Page "A in detail" is the earlier version in today's look.
 
 Pangat stays one product with one look. The host picks a kind of event; that sets the starting functions, guest groups, questions and pages. Weddings keep working exactly as they do now.
 

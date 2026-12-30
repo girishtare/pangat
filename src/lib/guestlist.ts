@@ -1,6 +1,7 @@
 import type { Bilingual, Side } from "./types";
 import { parseInviteBy } from "./invites";
 import { COUNTRIES, joinPhone } from "./phone";
+import { SIDE_IN_TEXT } from "./sides";
 
 /**
  * Guest list import: turn rows pasted from a sheet into households.
@@ -212,7 +213,6 @@ export function sameHousehold(
   if (a.location && b.location && placeKey(a.location) !== placeKey(b.location)) return false;
   return true;
 }
-const SIDE_NAMES: Record<Side, string> = { bride: "bride's side", groom: "groom's side" };
 
 export function checkSheet(input: {
   text: string;
@@ -312,7 +312,7 @@ export function checkSheet(input: {
       errors.push("Side is missing (bride or groom).");
     }
     if (side && input.hostSide && side !== input.hostSide) {
-      errors.push(`You can only add households to the ${SIDE_NAMES[input.hostSide]}.`);
+      errors.push(`You can only add households to the ${SIDE_IN_TEXT[input.hostSide]}.`);
     }
 
     // Country code column (owner, 14 Nov): "+971 United Arab Emirates", "+971", "UAE"…; blank = India.
@@ -394,7 +394,7 @@ export function checkSheet(input: {
         status = "exists";
         warnings.push("Already in the guest list; skipped.");
       } else if (byMobile) {
-        warnings.push(`This mobile is also on the ${SIDE_NAMES[byMobile.side]}. They may be counted twice.`);
+        warnings.push(`This mobile is also on the ${SIDE_IN_TEXT[byMobile.side]}. They may be counted twice.`);
       }
     }
 

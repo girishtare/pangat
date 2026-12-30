@@ -11,18 +11,17 @@ import {
   paidBy,
   paidOf,
   pricingLines,
-  SIDE_NAME,
   splitLabel,
   STATUS_LABEL,
   statusOf,
   type Category,
   type Expense,
-  type Status,
-} from "@/lib/expenses";
+  type Status } from "@/lib/expenses";
 import { displayPhone } from "@/lib/outreach";
 import { dayMonth } from "@/lib/when";
 import { Bar } from "./Bar";
 import { ExpenseForm, type FunctionChoice } from "./ExpenseForm";
+import { SIDE_NAME } from "@/lib/sides";
 
 export type SortKey = "due" | "title" | "function" | "category" | "amount" | "split" | "paid" | "status" | "bill";
 export interface Filters {
@@ -193,8 +192,8 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         <span className="sr-only">Who pays</span>
         <select value={f.split} onChange={(e) => setF((s) => ({ ...s, split: e.target.value }))} className="input">
           <option value="">Any split</option>
-          <option value="bride">Bride&apos;s side only</option>
-          <option value="groom">Groom&apos;s side only</option>
+          <option value="bride">{SIDE_NAME.bride} only</option>
+          <option value="groom">{SIDE_NAME.groom} only</option>
           <option value="shared">Shared</option>
         </select>
       </label>
@@ -348,7 +347,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         </table>
       </div>
       <p className="mt-2 hidden text-sm text-ink-soft md:block">
-        Bar: <span className="font-bold text-kumkum">■ Bride&apos;s side</span> · <span className="font-bold text-haldi-deep">■ Groom&apos;s side</span>. Each name opens the
+        Bar: <span className="font-bold text-kumkum">■ {SIDE_NAME.bride}</span> · <span className="font-bold text-haldi-deep">■ {SIDE_NAME.groom}</span>. Each name opens the
         expense to edit it, add a payment or attach the bill.
       </p>
 

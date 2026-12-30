@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factsFor, scopeLabel, scopesFor } from "@/lib/sides";
+import { factsFor, familyLabel, otherSide, scopeLabel, scopesFor, sideBadge, sideName } from "@/lib/sides";
 import type { InviteFact } from "@/lib/types";
 
 const fact = (householdId: string, side: "bride" | "groom"): InviteFact => ({
@@ -38,5 +38,24 @@ describe("dashboard sections by side", () => {
   it("labels sections in plain English", () => {
     expect(scopeLabel("groom")).toBe("Groom's side");
     expect(scopeLabel("both")).toBe("Both sides");
+  });
+});
+
+describe("side or group", () => {
+  const groups = [{ id: "g1", name: { en: "Friends", mr: null } }];
+
+  it("names a side, and calls no side both", () => {
+    expect(sideName("bride")).toBe("Bride's side");
+    expect(sideName(null)).toBe("Both sides");
+    expect(sideBadge("groom")).toBe("badge-groom");
+    expect(sideBadge(null)).toBe("badge-no");
+    expect(otherSide("bride")).toBe("groom");
+  });
+
+  it("lists a wedding family by side and any other by group", () => {
+    expect(familyLabel({ side: "groom" }, groups)).toBe("Groom's side");
+    expect(familyLabel({ side: null, groupId: "g1" }, groups)).toBe("Friends");
+    expect(familyLabel({ side: null, groupId: null }, groups)).toBeNull();
+    expect(familyLabel({ side: null, groupId: "gone" }, groups)).toBeNull();
   });
 });

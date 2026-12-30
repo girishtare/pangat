@@ -5,6 +5,7 @@
 // through BigInt and round half up, so the two sides always add up exactly.
 
 import type { Side } from "./types";
+import { SIDE_NAME } from "./sides";
 
 export const CATEGORIES = [
   "catering",
@@ -43,8 +44,6 @@ export type Split = (typeof SPLITS)[number];
 export const METHODS = ["upi", "cash", "bank", "cheque", "card"] as const;
 export type Method = (typeof METHODS)[number];
 export const METHOD_LABEL: Record<Method, string> = { upi: "UPI", cash: "Cash", bank: "Bank transfer", cheque: "Cheque", card: "Card" };
-
-export const SIDE_NAME: Record<Side, string> = { bride: "Bride's side", groom: "Groom's side" };
 
 /** ₹100 crore: far above any wedding cost, and keeps every product well inside BigInt-free territory for display. */
 export const MAX_PAISE = 100_000_000_000;
@@ -422,9 +421,9 @@ export function dueSoon<T extends Pick<Expense, "amount" | "payments" | "dueDate
 export function splitLabel(e: Pick<Expense, "split" | "bridePctBp" | "brideShare" | "groomShare">): string {
   switch (e.split) {
     case "bride":
-      return "Bride's side only";
+      return `${SIDE_NAME.bride} only`;
     case "groom":
-      return "Groom's side only";
+      return `${SIDE_NAME.groom} only`;
     case "shared_pct": {
       const bp = e.bridePctBp ?? 0;
       return `Shared ${pctText(bp)} / ${pctText(10_000 - bp)}`;

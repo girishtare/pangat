@@ -1,5 +1,5 @@
 import { FileSpreadsheet, LayoutGrid, List, Wallet } from "lucide-react";
-import { daysUntil, dueOf, dueSoon, formatRupees, METHOD_LABEL, SIDE_NAME, splitLabel, summarise, type Expense, type Settlement } from "@/lib/expenses";
+import { daysUntil, dueOf, dueSoon, formatRupees, METHOD_LABEL, splitLabel, summarise, type Expense, type Settlement } from "@/lib/expenses";
 import { hostGate } from "@/lib/host";
 import { loadExpenses } from "@/lib/store/expenses";
 import { todayIst } from "@/lib/todo";
@@ -12,6 +12,7 @@ import { Bar } from "./Bar";
 import { ExpenseForm } from "./ExpenseForm";
 import { ExpenseList, type Filters, type SortKey } from "./ExpenseList";
 import { RemoveSettlement, SettlementForm } from "./SettleForms";
+import { SIDE_NAME, SIDE_SHORT, sideBadge } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -157,11 +158,11 @@ export default async function Expenses({
               <Bar bridePct={(s.side.bride.shareOfTotal / Math.max(1, s.total)) * 100} className="mt-3 h-2.5" />
               <div className="mt-2 flex justify-between gap-3 text-sm">
                 <p>
-                  <span className="block font-bold text-kumkum">Bride&apos;s side</span>
+                  <span className="block font-bold text-kumkum">{SIDE_NAME.bride}</span>
                   <span className="font-semibold">{formatRupees(s.side.bride.shareOfTotal)}</span>
                 </p>
                 <p className="text-right">
-                  <span className="block font-bold text-haldi-deep">Groom&apos;s side</span>
+                  <span className="block font-bold text-haldi-deep">{SIDE_NAME.groom}</span>
                   <span className="font-semibold">{formatRupees(s.side.groom.shareOfTotal)}</span>
                 </p>
               </div>
@@ -220,7 +221,7 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
             {sides.map((k) => (
               <tr key={k}>
                 <td>
-                  <span className={`badge ${k === "bride" ? "badge-bride" : "badge-groom"}`}>{k === "bride" ? "Bride" : "Groom"}</span>
+                  <span className={`badge ${sideBadge(k)}`}>{SIDE_SHORT[k]}</span>
                 </td>
                 <td className="whitespace-nowrap">{formatRupees(s.side[k].shareOfPaid)}</td>
                 <td className="whitespace-nowrap">{formatRupees(s.side[k].hasPaid)}</td>
@@ -268,7 +269,7 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
       )}
 
       <p className="mt-4 text-sm text-ink">
-        When everything is paid: Bride&apos;s side {formatRupees(s.side.bride.shareOfTotal)} · Groom&apos;s side {formatRupees(s.side.groom.shareOfTotal)}.
+        When everything is paid: {SIDE_NAME.bride} {formatRupees(s.side.bride.shareOfTotal)} · {SIDE_NAME.groom} {formatRupees(s.side.groom.shareOfTotal)}.
       </p>
     </section>
   );
