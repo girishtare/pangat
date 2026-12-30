@@ -95,7 +95,7 @@ export function RemoveSettlement({ slug, id, amount }: { slug: string; id: strin
       >
         {pending ? "Removing…" : "Remove"}
       </button>
-      {error && <span className="text-xs text-kumkum">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </span>
   );
 }

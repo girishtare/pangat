@@ -35,16 +35,9 @@ export default async function HostLogin({ searchParams }: { searchParams: Promis
 
   return (
     <AuthShell
+      tab="login"
       title="Welcome back"
       subtitle="Sign in to see who is coming. For hosts and co-owners of an event."
-      below={
-        <p>
-          New to Pangat?{" "}
-          <Link href="/host/signup" className="font-bold text-kumkum underline underline-offset-2">
-            Create a free account
-          </Link>
-        </p>
-      }
     >
       {error && LINK_ERRORS[error] && <AuthNote>{LINK_ERRORS[error]}</AuthNote>}
       <GoogleButton />

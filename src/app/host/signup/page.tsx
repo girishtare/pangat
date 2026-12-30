@@ -18,16 +18,9 @@ export default async function SignUp() {
   }
   return (
     <AuthShell
+      tab="signup"
       title="Create your account"
       subtitle="Set up your event, send each family its own link, and see the headcount. Free."
-      below={
-        <p>
-          Already have an account?{" "}
-          <Link href="/host/login" className="font-bold text-kumkum underline underline-offset-2">
-            Sign in
-          </Link>
-        </p>
-      }
     >
       <GoogleButton />
       <OrDivider />

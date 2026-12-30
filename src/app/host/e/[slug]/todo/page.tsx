@@ -259,7 +259,7 @@ export default async function Todo({
                         <td>{t.functionId ? (fnName.get(t.functionId) ?? "—") : "—"}</td>
                         <td className="whitespace-nowrap">
                           <span className={late ? "font-bold text-kumkum" : ""}>{dueLabel(t)}</span>
-                          {late && <div className="text-xs font-bold text-kumkum">Overdue</div>}
+                          {late && <div className="text-xs font-bold text-danger">Overdue</div>}
                         </td>
                         <td>
                           <StatusSwitch slug={slug} id={t.id} status={t.status} title={t.title} />

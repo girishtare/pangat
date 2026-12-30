@@ -62,7 +62,7 @@ export default function InviteByField({ card = true, wa = false, hint = true }: 
           WhatsApp
         </label>
         {nudge && !hasMobile && (
-          <span id="wa-needs-mobile" role="alert" className="text-sm font-semibold text-kumkum">
+          <span id="wa-needs-mobile" role="alert" className="text-sm font-semibold text-danger">
             Enter phone number to enable the checkbox.
           </span>
         )}

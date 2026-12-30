@@ -7,7 +7,10 @@ import { useEffect, useState } from "react";
 import { LayoutList, Menu, X } from "lucide-react";
 import { NavIcon, type NavItem } from "./navIcons";
 
-/** Phone and tablet: a top bar with the event name and a menu button. */
+/**
+ * Phone and tablet: a top bar with the event name and a button for the account
+ * (all events, sign out), and the menu's places in a tab bar along the bottom.
+ */
 export default function MobileNav({
   eventName,
   eventDate,
@@ -24,58 +27,72 @@ export default function MobileNav({
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
-  const active = items.find((i) => i.active);
+  // Event settings is a small icon at the top; the other places are tabs.
+  const settings = items.find((i) => i.key === "settings");
+  const places = items.filter((i) => i !== settings);
+  const iconButton = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl";
 
   return (
-    <div className="sticky top-0 z-30 border-b border-line bg-card lg:hidden print:hidden">
-      <div className="flex items-center gap-3 px-4 py-2.5">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="event-menu"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-kumkum bg-card px-3 text-[0.9375rem] font-bold text-kumkum hover:bg-kumkum-soft"
-        >
-          {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-          <span>{open ? "Close" : "Menu"}</span>
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-lg leading-[1.25] text-kumkum">{eventName}</div>
-          <div className="truncate text-[0.8125rem] text-ink-soft">
-            {active?.label}
-            {eventDate ? ` · ${eventDate}` : ""}
+    <>
+      <div className="sticky top-0 z-30 border-b border-line bg-card lg:hidden print:hidden">
+        <div className="flex items-center gap-2 px-4 py-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-display text-lg leading-[1.25] text-ink">{eventName}</div>
+            {eventDate && <div className="truncate text-[0.8125rem] text-ink-soft">{eventDate}</div>}
           </div>
+          {settings && (
+            <Link
+              href={settings.href}
+              aria-label={settings.label}
+              aria-current={settings.active ? "page" : undefined}
+              className={`${iconButton} ${settings.active ? "bg-kumkum text-white" : "text-ink hover:bg-paper-deep"}`}
+            >
+              <NavIcon name={settings.icon} />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="account-menu"
+            aria-label={open ? "Close menu" : "All events and sign out"}
+            className={`${iconButton} text-ink hover:bg-paper-deep`}
+          >
+            {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
         </div>
-      </div>
-      {open && (
-        <nav id="event-menu" aria-label="Event" className="border-t border-line bg-card px-4 pb-4 pt-3 shadow-lg">
-          <ul className="space-y-1">
-            {items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3.5 text-[0.9375rem] ${
-                    item.active ? "bg-kumkum font-bold text-white" : "font-semibold text-ink hover:bg-paper"
-                  }`}
-                >
-                  <NavIcon name={item.icon} />
-                  {item.label}
-                  <NavPending className="ml-auto" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 border-y border-line py-1">
-            <Link href="/host?all=1" className="flex min-h-12 items-center gap-3 rounded-xl px-3.5 font-semibold text-ink hover:bg-paper">
+        {open && (
+          <nav id="account-menu" aria-label="Account" className="border-t border-line bg-card px-4 pb-3 pt-2 shadow-lg">
+            <Link href="/host?all=1" className="flex min-h-12 items-center gap-3 rounded-xl px-1.5 font-semibold text-ink hover:bg-paper">
               <LayoutList className="h-5 w-5 shrink-0" aria-hidden="true" />
               All events
             </Link>
-          </div>
-          <p className="mt-3 px-3.5 text-sm text-ink-soft [overflow-wrap:anywhere]">{who}</p>
-          <div className="px-2">{signOut}</div>
-        </nav>
-      )}
-    </div>
+            <p className="px-1.5 pt-2 text-sm text-ink-soft [overflow-wrap:anywhere]">{who}</p>
+            {signOut}
+          </nav>
+        )}
+      </div>
+      <nav aria-label="Event" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card lg:hidden print:hidden">
+        <ul className="grid auto-cols-fr grid-flow-col gap-1 px-2 py-1.5">
+          {places.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold ${
+                  item.active ? "bg-kumkum-soft text-kumkum" : "text-ink-soft"
+                }`}
+              >
+                <NavIcon name={item.icon} />
+                <span className="flex items-center gap-1">
+                  {item.label}
+                  <NavPending />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   );
 }

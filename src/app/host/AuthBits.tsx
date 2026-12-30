@@ -8,14 +8,48 @@ import { signInWithGoogle } from "./actions";
  * password): phone-first single column, the logo centred at the top, one card
  * with the title and form, and a secondary line below the card.
  */
-export function AuthShell({ title, subtitle, children, below }: { title: string; subtitle?: ReactNode; children: ReactNode; below?: ReactNode }) {
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+  below,
+  tab,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  below?: ReactNode;
+  /** Shows the "Sign in | Create account" switch with this one chosen. */
+  tab?: "login" | "signup";
+}) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[28rem] flex-col px-4 pb-10 pt-8 sm:pt-12">
       <Link href="/" className="mx-auto rounded-lg" aria-label="Pangat home">
         <Logo decorative className="h-12 sm:h-14" />
       </Link>
       <div className="card mt-6 p-5 sm:p-7">
-        <h1 className="font-display text-[1.5rem] leading-tight text-kumkum sm:text-[1.625rem]">{title}</h1>
+        {tab && (
+          <nav aria-label="Account" className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-sand-soft p-1">
+            {(
+              [
+                ["login", "/host/login", "Sign in"],
+                ["signup", "/host/signup", "Create account"],
+              ] as const
+            ).map(([key, href, label]) => (
+              <Link
+                key={key}
+                href={href}
+                aria-current={tab === key ? "page" : undefined}
+                className={`flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold ${
+                  tab === key ? "bg-card text-ink shadow-[0_1px_3px_rgb(25_28_27/0.12)]" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <h1 className="font-display text-[1.5rem] leading-tight text-ink sm:text-[1.625rem]">{title}</h1>
         {subtitle && <div className="mt-1.5 text-ink-soft">{subtitle}</div>}
         <div className="mt-5">{children}</div>
       </div>
@@ -29,7 +63,7 @@ export function AuthNote({ children, tone = "error" }: { children: ReactNode; to
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={`mb-4 rounded-xl border px-4 py-3 ${tone === "error" ? "border-kumkum/30 bg-kumkum-soft text-kumkum-dark" : "border-haldi bg-haldi-soft text-ink"}`}
+      className={`mb-4 rounded-xl border px-4 py-3 ${tone === "error" ? "border-danger/30 bg-danger-soft text-danger-ink" : "border-haldi bg-haldi-soft text-ink"}`}
     >
       {children}
     </p>

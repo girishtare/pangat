@@ -1,5 +1,7 @@
 # docs/design: superseded proposal (10 Nov 2026)
 
+**Since 30 Dec 2026** the app is moving to the look in [stitch/](stitch/) (tokens: `stitch/pangat_design_system.md`), in stages. Done first: colours, fonts, the shorter menu, landing, sign-in and Your events. Guest pages and printed slips keep the earlier look for now.
+
 **Do not implement anything in this folder.** It is kept as history only.
 
 These are the design boards and Claude Code prompts from the 10 Nov redesign

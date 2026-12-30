@@ -220,7 +220,7 @@ export function StatusSwitch({ slug, id, status, title }: { slug: string; id: st
           );
         })}
       </div>
-      {error && <p className="mt-1 text-sm text-kumkum">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 }
@@ -249,7 +249,7 @@ export function DeleteButton({ slug, id, kind, name }: { slug: string; id: strin
       >
         <Trash className="h-4 w-4" aria-hidden="true" />
       </button>
-      {error && <span className="max-w-[14rem] text-left text-xs text-kumkum">{error}</span>}
+      {error && <span className="max-w-[14rem] text-left text-xs text-danger">{error}</span>}
     </span>
   );
 }

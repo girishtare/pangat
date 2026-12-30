@@ -1,13 +1,46 @@
 @import "tailwindcss";
 
 /*
- * Pangat design tokens. One palette for the whole app: maroon, sand, cream,
- * dusty blue. The values live once, in :root; the Tailwind names below (old
- * and new) all point at them, so `kumkum` and `maroon` are the same colour.
- * Never use `haldi` / `sky` (#aec4d4) for text: about 1.5:1 on cream. Its
- * text-safe partner is `haldi-deep` / `sky-ink` (#4f6b80).
+ * Pangat design tokens (docs/design/stitch/pangat_design_system.md). The values
+ * live in the two blocks below; the Tailwind names point at them.
+ *
+ * The names are those of the first palette, kept so pages didn't have to be
+ * rewritten: `kumkum` / `maroon` is the primary (now deep green), `haldi` /
+ * `sky` the second accent (now saffron), `paper` / `cream` the background,
+ * `line` / `sand` the hairlines. Never use `haldi` / `sky` for text; its
+ * text-safe partner is `haldi-deep` / `sky-ink`. Errors and deletes use `danger`.
  */
 :root {
+  --p-maroon: #005230;
+  --p-maroon-dark: #003d23;
+  --p-maroon-soft: #ddede3;
+  --p-cream: #f8faf8;
+  --p-track: #eceeec;
+  --p-card: #ffffff;
+  --p-ink: #191c1b;
+  --p-ink-soft: #3f4941;
+  --p-sand: #d8dfd9;
+  --p-sand-soft: #f2f4f2;
+  --p-sand-deep: #8a948c;
+  --p-sky: #f7c58a;
+  --p-sky-ink: #895100;
+  --p-sky-soft: #fdecd8;
+  --p-danger: #ba1a1a;
+  --p-danger-soft: #ffdad6;
+  --p-danger-ink: #93000a;
+  --p-font-sans: var(--font-dm-sans), var(--font-noto-sans), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
+  --p-font-display: var(--font-fraunces), var(--font-noto-sans-deva), "Nirmala UI", Georgia, serif;
+  --p-font-mono: var(--font-plex-mono), var(--font-noto-sans-deva), ui-monospace, monospace;
+}
+
+/*
+ * The first look (maroon, cream, IBM Plex Sans and Space Grotesk), kept where
+ * the new one hasn't been done yet: the guest pages (the whole document, by
+ * `data-classic-page`) and the printed slips (`.classic`, whose layout must not
+ * move).
+ */
+:root:has([data-classic-page]),
+.classic {
   --p-maroon: #790d16;
   --p-maroon-dark: #5c0a11;
   --p-maroon-soft: #f2e4d8;
@@ -22,6 +55,11 @@
   --p-sky: #aec4d4;
   --p-sky-ink: #4f6b80;
   --p-sky-soft: #dfe8ef;
+  --p-danger: #790d16;
+  --p-danger-soft: #f2e4d8;
+  --p-danger-ink: #5c0a11;
+  --p-font-sans: var(--font-plex-sans), var(--font-noto-sans), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
+  --p-font-display: var(--font-space-grotesk), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
 }
 
 @theme inline {
@@ -55,17 +93,32 @@
   --color-card-e: var(--p-card);
   --color-track: var(--p-track);
 
-  /* Fonts (src/app/fonts.ts, set on <html>), the same on every page. English as
-     in Sutradhar: IBM Plex Sans for text, Space Grotesk for headings. Neither has
-     Devanagari, so Marathi falls through to Noto Sans (text) and Noto Sans
-     Devanagari (headings), at the same size as the English around it. */
-  --font-sans: var(--font-plex-sans), var(--font-noto-sans), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
+  --color-danger: var(--p-danger);
+  --color-danger-soft: var(--p-danger-soft);
+  --color-danger-ink: var(--p-danger-ink);
+
+  /* Fonts (src/app/fonts.ts, set on <html>): DM Sans for text, Fraunces for
+     headings, IBM Plex Mono for figures. None has Devanagari, so Marathi falls
+     through to Noto Sans (text) and Noto Sans Devanagari (headings). */
+  --font-sans: var(--p-font-sans);
+  --font-display: var(--p-font-display);
+  --font-mono: var(--p-font-mono);
   /* Older names used by the landing and guest pages: the same two stacks. */
-  --font-body-e: var(--font-plex-sans), var(--font-noto-sans), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
-  --font-heading-e: var(--font-space-grotesk), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
-  --font-playfair: var(--font-space-grotesk), var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
+  --font-body-e: var(--p-font-sans);
+  --font-heading-e: var(--p-font-display);
+  --font-playfair: var(--p-font-display);
   --font-marathi: var(--font-noto-sans-deva), "Nirmala UI", system-ui, sans-serif;
+}
+
+.classic {
+  --color-kumkum: var(--p-maroon);
+  --color-line: var(--p-sand);
+  --color-ink: var(--p-ink);
+  --color-ink-soft: var(--p-ink-soft);
+  --font-sans: var(--p-font-sans);
+  --font-display: var(--p-font-display);
+  font-family: var(--p-font-sans);
+  color: var(--p-ink);
 }
 
 html {
@@ -96,7 +149,7 @@ h3,
 /* Pop-ups: dim the page behind. A plain colour, because ::backdrop doesn't
    inherit the theme variables in every browser. */
 dialog::backdrop {
-  background: rgb(46 26 28 / 0.55);
+  background: rgb(25 28 27 / 0.5);
 }
 
 :focus-visible {
@@ -105,8 +158,7 @@ dialog::backdrop {
 }
 
 @layer components {
-  /* Headings: Space Grotesk semibold, as in Sutradhar; Marathi in them is Noto
-     Sans Devanagari bold. Real weights only, so no synthetic bold is drawn. */
+  /* Headings: Fraunces semibold; Marathi in them is Noto Sans Devanagari bold. Real weights only, so no synthetic bold is drawn. */
   .font-display {
     font-family: var(--font-display);
     font-weight: 600;
@@ -118,7 +170,7 @@ dialog::backdrop {
     background: var(--color-card);
     border: 1px solid var(--color-line);
     border-radius: 1.25rem;
-    box-shadow: 0 1px 2px rgb(46 26 28 / 0.05), 0 4px 16px -8px rgb(121 13 22 / 0.08);
+    box-shadow: 0 1px 2px rgb(25 28 27 / 0.04);
   }
 
   .btn {
@@ -163,7 +215,14 @@ dialog::backdrop {
     color: var(--color-ink);
   }
   .btn-haldi:hover:not(:disabled) {
-    background: #98b2c5;
+    background: color-mix(in srgb, var(--color-haldi) 85%, var(--color-ink));
+  }
+  .btn-danger {
+    background: var(--color-danger);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-ink);
   }
   .btn-whatsapp {
     background: var(--color-whatsapp);
@@ -205,7 +264,7 @@ dialog::backdrop {
   .input:focus {
     border-color: var(--color-kumkum);
     outline: none;
-    box-shadow: 0 0 0 4px rgb(174 196 212 / 0.6);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-kumkum) 22%, transparent);
   }
   textarea.input {
     min-height: 8rem;
@@ -263,9 +322,9 @@ dialog::backdrop {
     border: 1px solid transparent;
   }
   .alert-error {
-    background: var(--color-kumkum-soft);
-    border-color: #e3c3b0;
-    color: var(--color-kumkum-dark);
+    background: var(--color-danger-soft);
+    border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
+    color: var(--color-danger-ink);
   }
   .alert-success {
     background: var(--color-leaf-soft);
@@ -329,7 +388,7 @@ dialog::backdrop {
     vertical-align: middle;
   }
   .table-p tbody tr:hover {
-    background: rgb(242 232 210 / 0.55);
+    background: color-mix(in srgb, var(--color-sand-soft) 60%, transparent);
   }
 
   /* Choice pills (radio and checkbox look-alikes with big targets). */

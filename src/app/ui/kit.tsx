@@ -58,7 +58,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     <header className="mb-5 lg:mb-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[1.5rem] leading-[1.2] text-kumkum lg:text-[1.75rem]">{title}</h1>
+          <h1 className="font-display text-[1.5rem] leading-[1.25] text-ink lg:text-[1.75rem]">{title}</h1>
           {subtitle && <div className="mt-1 text-ink-soft">{subtitle}</div>}
         </div>
         {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
@@ -141,7 +141,7 @@ export function Section({
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="font-display text-[1.3125rem] leading-[1.3] text-kumkum">{title}</h2>
+            <h2 className="font-display text-[1.25rem] leading-[1.3] text-ink">{title}</h2>
             {subtitle && <div className="mt-0.5 text-[0.9375rem] text-ink-soft">{subtitle}</div>}
           </div>
         </div>

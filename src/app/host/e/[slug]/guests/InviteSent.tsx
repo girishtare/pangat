@@ -58,7 +58,7 @@ export default function InviteSent({ slug, id, name, modes }: { slug: string; id
         {!modes.card && !modes.wa && <span className="text-ink-soft">—</span>}
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-kumkum">
+        <p role="alert" className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}
