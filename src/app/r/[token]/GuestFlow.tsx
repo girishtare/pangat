@@ -2,7 +2,7 @@
 
 import { COUNTRIES, joinPhone } from "@/lib/phone";
 import { useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleAlert, Lock } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, CircleAlert, Lock, Phone, User } from "lucide-react";
 import { formatDay, formatWhen, t } from "@/lib/i18n";
 import { eventDays, splitLead } from "@/lib/text";
 import { pick, type ArrivalSlot, type HouseholdView, type Lang } from "@/lib/types";
@@ -31,12 +31,14 @@ const infoBox = "rounded-[14px] border border-sky bg-haldi-soft px-3.5 py-3 text
 const dashedRow = "border-t border-sand";
 
 function initialAnswers(view: HouseholdView): Record<string, Answer> {
+  // A wedding's reply starts at 2; other events start at the family's guest count (stage 2).
+  const start = view.party ? Math.min(view.household.softCap ?? 2, MAX_HEADS) : 2;
   const out: Record<string, Answer> = {};
   for (const f of view.functions) {
     const r = view.responses.find((x) => x.functionId === f.id);
     out[f.id] = r
-      ? { coming: r.status === "yes", heads: r.heads || 2, veg: r.status === "yes" ? r.veg : 2, arrivalSlot: r.arrivalSlot ?? "on_time" }
-      : { coming: null, heads: 2, veg: 2, arrivalSlot: "on_time" };
+      ? { coming: r.status === "yes", heads: r.heads || start, veg: r.status === "yes" ? r.veg : start, arrivalSlot: r.arrivalSlot ?? "on_time" }
+      : { coming: null, heads: start, veg: start, arrivalSlot: "on_time" };
   }
   return out;
 }
@@ -69,7 +71,11 @@ export default function GuestFlow({
   };
   // Replied to some functions but not all (one was added later): open the form, not the thank-you page.
   const unanswered = view.functions.some((f) => !view.responses.some((r) => r.functionId === f.id));
-  const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : "confirm");
+  const party = view.party;
+  const askArrival = !party || party.askArrival;
+  // A party with one function: the invitation and the reply share one screen.
+  const single = !!party && view.functions.length === 1;
+  const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single ? "form" : "confirm");
   const [answers, setAnswers] = useState(() => initialAnswers(view));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -87,9 +93,10 @@ export default function GuestFlow({
     });
   };
 
-  const submit = () => {
-    if (view.functions.some((f) => answers[f.id].coming === null)) {
-      setError(t(lang, "answerAll"));
+  const submit = (chosen: Record<string, Answer> = answers) => {
+    const missed = view.functions.find((f) => chosen[f.id].coming === null);
+    if (missed) {
+      setError(party ? t(lang, "answerToo").replace("{name}", pick(missed.name, lang)) : t(lang, "answerAll"));
       return;
     }
     setError(null);
@@ -98,8 +105,8 @@ export default function GuestFlow({
         token,
         source,
         answers: view.functions.map((f) => {
-          const a = answers[f.id];
-          return { functionId: f.id, coming: a.coming === true, heads: a.coming ? a.heads : 0, veg: a.coming ? a.veg : 0, arrivalSlot: a.coming ? a.arrivalSlot : null };
+          const a = chosen[f.id];
+          return { functionId: f.id, coming: a.coming === true, heads: a.coming ? a.heads : 0, veg: a.coming ? a.veg : 0, arrivalSlot: a.coming && askArrival ? a.arrivalSlot : null };
         }),
       });
       if (result.ok) setStep("done");
@@ -117,6 +124,12 @@ export default function GuestFlow({
     lang,
   );
   const langButton = <LangButton lang={lang} onSwitch={setLang} />;
+  /** Both of a one-function party's answers send at once. */
+  const answerNow = (coming: boolean) => {
+    const f = view.functions[0];
+    update(f.id, { coming });
+    submit({ ...answers, [f.id]: { ...answers[f.id], coming } });
+  };
 
   // svh, not 100vh (owner, 20 Nov, Galaxy S25): phone browsers count 100vh as if their address bar were
   // hidden, so the page was taller than the screen and the last line scrolled.
@@ -135,7 +148,18 @@ export default function GuestFlow({
           <div className={`${card} mx-4 mt-2.5 px-[18px] pb-[22px] pt-5 text-center`}>
             <p className="text-sm font-bold text-maroon">{t(lang, "invitedBy")}</p>
             <p className={`${heading} wrap-names mt-0.5 text-[28px] leading-[1.3] text-maroon`}>{eventName}</p>
-            {days && <p className="text-[15px] text-ink-e-soft">{days}</p>}
+            {party ? (
+              <div className="mt-1.5 space-y-1">
+                {view.functions.map((f) => (
+                  <div key={f.id}>
+                    <p className="font-bold">{pick(f.name, lang)}</p>
+                    <FunctionWhen f={f} lang={lang} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              days && <p className="text-[15px] text-ink-e-soft">{days}</p>
+            )}
             <CardLinks token={token} cards={view.cards ?? []} lang={lang} font={cardFont} compact className="mt-3" />
           </div>
           <div className={`${card} mx-4 mt-3 rounded-2xl px-3.5 py-2.5 text-center`}>
@@ -155,9 +179,27 @@ export default function GuestFlow({
         </>
       )}
 
-      {step === "notus" && <NotUs token={token} lang={lang} langButton={langButton} onBack={() => setStep("confirm")} />}
+      {step === "notus" && <NotUs token={token} lang={lang} party={!!party} langButton={langButton} onBack={() => setStep(single ? "form" : "confirm")} />}
 
-      {step === "form" && (
+      {step === "form" && single && (
+        <OneFunction
+          f={view.functions[0]}
+          a={answers[view.functions[0].id]}
+          lang={lang}
+          askArrival={askArrival}
+          eventName={eventName}
+          householdName={householdName}
+          cutoffAt={view.event.cutoffAt}
+          langButton={langButton}
+          error={error}
+          pending={pending}
+          update={(patch) => update(view.functions[0].id, patch)}
+          onAnswer={answerNow}
+          onNotUs={hasReplied ? null : () => setStep("notus")}
+        />
+      )}
+
+      {step === "form" && !single && (
         <>
           <div className="flex items-center justify-between gap-2.5 border-b border-sand px-4 pb-3 pt-3.5">
             <div className="min-w-0">
@@ -225,24 +267,7 @@ export default function GuestFlow({
                           </div>
                         </div>
                       )}
-                      <div className={`${dashedRow} pt-3`}>
-                        <p className="mb-2 font-bold">{t(lang, "arrival")}</p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {SLOTS.map((slot) => (
-                            <button
-                              key={slot}
-                              type="button"
-                              aria-pressed={a.arrivalSlot === slot}
-                              onClick={() => update(f.id, { arrivalSlot: slot })}
-                              className={`min-h-12 rounded-xl border-2 px-1 text-base font-bold leading-tight ${
-                                a.arrivalSlot === slot ? "border-maroon bg-maroon text-white" : "border-sand bg-white text-ink-e hover:border-maroon"
-                              }`}
-                            >
-                              {t(lang, slot)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      {askArrival && <Arrival lang={lang} value={a.arrivalSlot} onChange={(arrivalSlot) => update(f.id, { arrivalSlot })} />}
                     </>
                   )}
                 </fieldset>
@@ -251,7 +276,7 @@ export default function GuestFlow({
           </div>
           <div className="px-4 pb-7 pt-5">
             {error && <ErrorLine className="mb-3">{error}</ErrorLine>}
-            <BigButton onClick={submit} disabled={pending}>
+            <BigButton onClick={() => submit()} disabled={pending}>
               {pending ? t(lang, "saving") : t(lang, "submit")}
             </BigButton>
             <p className="mt-2.5 text-center text-sm text-ink-e-soft">{t(lang, "changeBy").replace("{date}", formatDay(view.event.cutoffAt, lang))}</p>
@@ -302,7 +327,23 @@ export default function GuestFlow({
             </ul>
           </section>
           <CardLinks token={token} cards={view.cards ?? []} lang={lang} font={cardFont} className="mx-4 mt-[18px]" />
-          {closed ? (
+          {closed && party ? (
+            <div className="px-4 pt-[18px]">
+              <p className={`${infoBox} flex items-start gap-2`}>
+                <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
+                <span>{t(lang, "closedHost")}</span>
+              </p>
+              {view.contactPhone && (
+                <a
+                  href={`tel:${view.contactPhone}`}
+                  className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] border-2 border-maroon bg-maroon px-4 text-[19px] font-bold text-white"
+                >
+                  <Phone className="h-5 w-5" aria-hidden="true" />
+                  {t(lang, "callNumber").replace("{n}", displayPhone(view.contactPhone) ?? "")}
+                </a>
+              )}
+            </div>
+          ) : closed ? (
             <p className={`${infoBox} mx-4 mt-[18px] flex items-start gap-2`}>
               <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
               {view.contactPhone ? (
@@ -405,13 +446,13 @@ function ErrorLine({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 /** "This isn't us": take their mobile so a host can send them their own link. Reveals nothing about the guest list. */
-function NotUs({ token, lang, langButton, onBack }: { token: string; lang: Lang; langButton: React.ReactNode; onBack: () => void }) {
+function NotUs({ token, lang, party, langButton, onBack }: { token: string; lang: Lang; party: boolean; langButton: React.ReactNode; onBack: () => void }) {
   const [country, setCountry] = useState("IN");
   const [mobile, setMobile] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [lead, rest] = splitLead(t(lang, "notUsAsk"));
+  const [lead, rest] = splitLead(t(lang, party ? "notUsAskHost" : "notUsAsk"));
 
   return (
     <>
@@ -432,7 +473,7 @@ function NotUs({ token, lang, langButton, onBack }: { token: string; lang: Lang;
       </div>
       {sent ? (
         <p role="status" className={`${infoBox} mx-4 mt-6`}>
-          {t(lang, "notUsThanks")}
+          {t(lang, party ? "notUsThanksHost" : "notUsThanks")}
         </p>
       ) : (
         <div className={`${card} mx-4 mt-6 p-[18px]`}>
@@ -486,7 +527,7 @@ function NotUs({ token, lang, langButton, onBack }: { token: string; lang: Lang;
                 setError(null);
                 const r = await reportNotUs(token, joinPhone(country, mobile));
                 if (r.ok) setSent(true);
-                else setError(t(lang, r.error === "bad_mobile" ? "badMobile" : "notUsHelp"));
+                else setError(t(lang, r.error === "bad_mobile" ? "badMobile" : party ? "notUsHelpHost" : "notUsHelp"));
               })
             }
           >
@@ -494,6 +535,129 @@ function NotUs({ token, lang, langButton, onBack }: { token: string; lang: Lang;
           </BigButton>
         </div>
       )}
+    </>
+  );
+}
+
+function Arrival({ lang, value, onChange }: { lang: Lang; value: ArrivalSlot; onChange: (slot: ArrivalSlot) => void }) {
+  return (
+    <div className={`${dashedRow} pt-3`}>
+      <p className="mb-2 font-bold">{t(lang, "arrival")}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {SLOTS.map((slot) => (
+          <button
+            key={slot}
+            type="button"
+            aria-pressed={value === slot}
+            onClick={() => onChange(slot)}
+            className={`min-h-12 rounded-xl border-2 px-1 text-base font-bold leading-tight ${
+              value === slot ? "border-maroon bg-maroon text-white" : "border-sand bg-white text-ink-e hover:border-maroon"
+            }`}
+          >
+            {t(lang, slot)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A party with one function: the invitation and the reply on one screen, answered by one button. */
+function OneFunction({
+  f,
+  a,
+  lang,
+  askArrival,
+  eventName,
+  householdName,
+  cutoffAt,
+  langButton,
+  error,
+  pending,
+  update,
+  onAnswer,
+  onNotUs,
+}: {
+  f: HouseholdView["functions"][number];
+  a: Answer;
+  lang: Lang;
+  askArrival: boolean;
+  eventName: string;
+  householdName: string;
+  cutoffAt: string;
+  langButton: React.ReactNode;
+  error: string | null;
+  pending: boolean;
+  update: (patch: Partial<Answer>) => void;
+  onAnswer: (coming: boolean) => void;
+  /** Null once they have replied: it was for them. */
+  onNotUs: (() => void) | null;
+}) {
+  const less = lang === "mr" ? "एक कमी" : "one less";
+  const more = lang === "mr" ? "एक जास्त" : "one more";
+  const nonVeg = a.heads - a.veg;
+  const mixed = f.catered && !f.vegOnly;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2.5 px-4 pt-3">
+        <p className="wrap-names min-w-0 font-bold text-ink-e-soft">{t(lang, "forName").replace("{name}", householdName)}</p>
+        {langButton}
+      </div>
+      <div className={`${card} mx-4 mt-3 px-[18px] py-4 text-center`}>
+        <p className="text-sm font-bold text-maroon">{t(lang, "invitedBy")}</p>
+        <h1 className={`${heading} wrap-names mt-0.5 text-[28px] leading-[1.3] text-maroon`}>{eventName}</h1>
+        <FunctionWhen f={f} lang={lang} />
+      </div>
+      <div className={`${card} mx-4 mt-3 px-4 py-1.5`}>
+        <div className="flex items-center justify-between gap-2.5 py-3">
+          <span className="min-w-0 font-bold">{t(lang, "howManyYou")}</span>
+          <div className="shrink-0">
+            <Stepper variant="guest" label={t(lang, "howManyYou")} value={a.heads} min={1} max={MAX_HEADS} onChange={(heads) => update({ heads })} lessLabel={less} moreLabel={more} />
+          </div>
+        </div>
+        {f.catered && f.vegOnly && <p className="pb-3 text-[15px] text-ink-e-soft">{t(lang, "vegOnlyNote")}</p>}
+        {mixed && (
+          <div className={`${dashedRow} py-3`}>
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="min-w-0">
+                <span className="block font-bold">{t(lang, "howManyNonVeg")}</span>
+                <span className="text-sm text-ink-e-soft">
+                  {t(lang, "vegetarian")}: {a.veg}
+                </span>
+              </span>
+              <div className="shrink-0">
+                <Stepper variant="guest" label={t(lang, "howManyNonVeg")} value={nonVeg} min={0} max={a.heads} onChange={(n) => update({ veg: a.heads - n })} lessLabel={less} moreLabel={more} />
+              </div>
+            </div>
+            {/* The split as small people: green vegetarian, brown non-vegetarian. */}
+            <div className="mt-2 flex flex-wrap gap-0.5" aria-hidden="true">
+              {Array.from({ length: a.heads }, (_, i) => (
+                <User key={i} className={`h-5 w-5 ${i < a.veg ? "text-maroon" : "text-haldi-deep"}`} />
+              ))}
+            </div>
+          </div>
+        )}
+        {askArrival && (
+          <div className="pb-3">
+            <Arrival lang={lang} value={a.arrivalSlot} onChange={(arrivalSlot) => update({ arrivalSlot })} />
+          </div>
+        )}
+      </div>
+      <div className="grid gap-2.5 px-4 pt-4">
+        {error && <ErrorLine>{error}</ErrorLine>}
+        <BigButton onClick={() => onAnswer(true)} disabled={pending}>
+          {pending ? t(lang, "saving") : a.heads === 1 ? t(lang, "yesMe") : t(lang, "yesUs").replace("{n}", String(a.heads))}
+        </BigButton>
+        <BigButton variant="outline" size="md" onClick={() => onAnswer(false)} disabled={pending}>
+          {t(lang, "sorryNo")}
+        </BigButton>
+        {onNotUs && (
+          <button type="button" onClick={onNotUs} className="min-h-11 justify-self-center px-2 font-bold text-maroon underline underline-offset-2">
+            {t(lang, "notForUs")}
+          </button>
+        )}
+      </div>
+      <p className="mt-auto px-4 pb-4 pt-3 text-center text-sm text-ink-e-soft">{t(lang, "changeBy").replace("{date}", formatDay(cutoffAt, lang))}</p>
     </>
   );
 }

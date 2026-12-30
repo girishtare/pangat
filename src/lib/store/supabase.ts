@@ -93,6 +93,7 @@ export const supabaseStore = {
       },
       functions,
       responses: (row.responses ?? []).map(toResponse),
+      ...(row.events?.kind && row.events.kind !== "wedding" ? { party: { askArrival: row.events.ask_arrival !== false } } : {}),
       contactPhone: (row.side === "groom" ? row.events?.contact_phone_groom : row.events?.contact_phone_bride) ?? null,
       cards: (["mr", "en"] as const).filter(
         (l) => (row.slip_lang === "both" || row.slip_lang === l) && !!row.events?.[`card_${row.side}_${l}_path`],

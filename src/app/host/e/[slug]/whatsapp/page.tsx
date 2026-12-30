@@ -43,11 +43,12 @@ export default async function WhatsApp({
   if (host.event.kind !== "wedding") {
     const [families, sentLog, root] = await Promise.all([listGuests(host.client, host.event.id), loadNudges(host.event.id), publicBaseUrl()]);
     const groups = host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
+    const byName = [...families].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
     const text = (k: MessageKind): PartyText => ({
       text: host.event.messageText[k] ?? defaultText(k, host.event.kind),
       // In both languages, filled in for the first family.
-      preview: families[0]
-        ? householdMessage(host, root, { ...families[0], slipLang: "both" }, k)
+      preview: byName[0]
+        ? householdMessage(host, root, { ...byName[0], slipLang: "both" }, k)
         : (host.event.messageText[k] ?? defaultText(k, host.event.kind)),
       isDefault: !host.event.messageText[k],
     });
@@ -59,9 +60,7 @@ export default async function WhatsApp({
           groups={groups}
           canEdit={host.canManage}
           texts={{ invite: text("invite"), reminder: text("reminder") }}
-          families={[...families]
-            .sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }))
-            .map((g) => {
+          families={byName.map((g) => {
               const n = sentLog.get(g.id);
               const href = (k: MessageKind) => whatsappLink(g.mobile, householdMessage(host, root, g, k));
               return {
