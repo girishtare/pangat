@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Guest Link States (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface px-gutter-lg py-gutter-lg gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Guest Header: Logo + English (Default) / Event Language -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+        </div>
+        <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+      </div>
+      <div role="group" aria-label="Event languages" class="inline-flex p-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+        <button type="button" class="px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" data-design-text-token="label-sm">English</button>
+        <button type="button" class="px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">मराठी</button>
+      </div>
+    </header>
+
+    <!-- State 1: Replies are now closed (Section 2.14) -->
+    <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <span class="self-start px-gutter-sm py-0.5 rounded-full bg-light-secondary-container/25 text-light-secondary font-label text-label-sm" data-design-text-token="label-sm">Replies closed</span>
+      <h1 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Replies are now closed</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">For any change, please call the host directly. Your saved reply: <strong>4 people (1 non-veg, 3 veg)</strong>.</p>
+      <a href="tel:+919820055588" class="min-h-[56px] inline-flex items-center justify-center gap-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+        <span>Call +91 98200 55588</span>
+      </a>
+    </section>
+
+    <!-- State 2: This isn't for us (Section 2.14) -->
+    <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">This isn&#39;t for us</h2>
+      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sorry about that. Enter your mobile number and the host will send you your own link.</p>
+      <div class="flex gap-gutter-xs">
+        <span class="px-gutter-sm py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md" data-design-text-token="mono-md">+91</span>
+        <input type="tel" placeholder="98200 00000" class="flex-1 rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md">
+      </div>
+      <button type="button" class="min-h-[56px] rounded-md bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">Send my number</button>
+    </section>
+  </div>
+
+
+
+</body></html>

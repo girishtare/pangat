@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Money &amp; Shared Expenses (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Top Header (Identical 4-Place Shell) -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 border-b border-light-outline-variant/50 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <button id="btn-open-menu" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open menu" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-light-on-surface truncate leading-tight" data-design-text-token="title-md">Class of 2001 reunion</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Money • Sat 20 Feb</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Event settings" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+        </button>
+        <div class="w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Main Feed -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Mode Switcher: Shared Split vs Single Payer -->
+      <div role="tablist" aria-label="Expense mode" class="grid grid-cols-2 p-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant/60 gap-gutter-xs">
+        <button role="tab" aria-selected="true" type="button" data-moneytab="shared" class="mobile-money-tab py-gutter-xs px-gutter-sm rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm">Shared split</button>
+        <button role="tab" aria-selected="false" type="button" data-moneytab="single" class="mobile-money-tab py-gutter-xs px-gutter-sm rounded-sm text-light-on-surface-variant font-label text-label-sm">I&#39;m paying</button>
+      </div>
+
+      <div id="mobile-panel-shared" class="flex flex-col gap-gutter-lg">
+      <!-- Shared Balance Headline (Section 4.3) -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">6 families · 12 people</span>
+        <h1 class="font-headline text-headline-lg-mobile text-light-on-surface tabular-nums" data-design-text-token="headline-lg-mobile">You get back ₹14,300</h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">You paid ₹24,000. Your share of ₹55,200 is ₹9,700.</p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" class="py-gutter-sm px-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">Settle up</button>
+          <button type="button" class="py-gutter-sm px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Share links</button>
+        </div>
+      </section>
+
+      <!-- Five Payments and It's Square -->
+      <section aria-label="Payments to settle" class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">5 payments to go</h2>
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col divide-y divide-light-outline-variant/40">
+          <div class="pb-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Suresh pays you</span>
+              <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">₹9,700</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Remind</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Paid</button>
+            </div>
+          </div>
+
+          <div class="py-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rohit pays you</span>
+              <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">₹2,950</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Remind</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Paid</button>
+            </div>
+          </div>
+
+          <div class="pt-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Neha pays you</span>
+              <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">₹1,650</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Remind</button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Paid</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- What We Spent -->
+      <section aria-label="What we spent" class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">What we spent</h2>
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col divide-y divide-light-outline-variant/40">
+          <div class="pb-gutter-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Villa for the night</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Amit paid · Family size</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">₹24,000</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Dinner</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Farah paid · Family size</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">₹14,400</span>
+          </div>
+          <div class="pt-gutter-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Drinks</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Rohit paid · 4 of 6 sharing</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">₹6,000</span>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- Single-payer Panel (Section 3.4: I'm paying) -->
+      <div id="mobile-panel-single" hidden class="flex flex-col gap-gutter-lg">
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-primary">Aarav turns 5 · Owner only</span>
+          <h1 class="font-headline text-headline-lg-mobile text-light-on-surface tabular-nums">Left to pay ₹18,750</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Only you, as the owner, can see these.</p>
+          <div class="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+            <div class="p-gutter-sm rounded-md bg-light-surface-container-low">
+              <span class="block font-body text-body-sm text-light-on-surface-variant">Total</span>
+              <span class="font-headline text-headline-sm text-light-on-surface tabular-nums">₹47,030</span>
+            </div>
+            <div class="p-gutter-sm rounded-md bg-light-surface-container-low">
+              <span class="block font-body text-body-sm text-light-on-surface-variant">Paid so far</span>
+              <span class="font-headline text-headline-sm text-light-primary tabular-nums">₹28,280</span>
+            </div>
+            <div class="p-gutter-sm rounded-md bg-light-surface-container-low">
+              <span class="block font-body text-body-sm text-light-on-surface-variant">Left to pay</span>
+              <span class="font-headline text-headline-sm text-light-secondary tabular-nums">₹18,750</span>
+            </div>
+            <div class="p-gutter-sm rounded-md bg-light-surface-container-low">
+              <span class="block font-body text-body-sm text-light-on-surface-variant">Per guest</span>
+              <span class="font-headline text-headline-sm text-light-on-surface tabular-nums">₹797</span>
+            </div>
+          </div>
+          <button type="button" class="mt-gutter-xs py-gutter-sm px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md">Export to Excel</button>
+        </section>
+
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col divide-y divide-light-outline-variant/40">
+          <h2 class="font-headline text-headline-sm text-light-on-surface pb-gutter-sm">Expenses</h2>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface">Catering</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">59 plates at ₹450 · Paid ₹15,000</span>
+            </div>
+            <div class="text-right">
+              <span class="block font-mono text-mono-md text-light-on-surface tabular-nums">₹26,550</span>
+              <span class="font-body text-body-sm text-light-secondary tabular-nums">₹11,550 left</span>
+            </div>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface">Hall &amp; decor</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Kamala Hall · Paid ₹8,000</span>
+            </div>
+            <div class="text-right">
+              <span class="block font-mono text-mono-md text-light-on-surface tabular-nums">₹12,000</span>
+              <span class="font-body text-body-sm text-light-secondary tabular-nums">₹4,000 left</span>
+            </div>
+          </div>
+          <div class="pt-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface">Return gifts &amp; cake</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">21 children · Paid ₹3,280</span>
+            </div>
+            <div class="text-right">
+              <span class="block font-mono text-mono-md text-light-on-surface tabular-nums">₹5,480</span>
+              <span class="font-body text-body-sm text-light-secondary tabular-nums">₹2,200 left</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Floating Add Expense Button -->
+    <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="fixed right-gutter-lg bottom-20 z-30 inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg shadow-md">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+      <span data-design-text-token="label-lg">Add expense</span>
+    </button>
+
+    <!-- Fixed Mobile Bottom Navigation Bar (Identical 4-Place Shell) -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant/60 px-gutter-md py-gutter-sm grid grid-cols-4">
+      <a href="celebrations_ledger_mobile.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="guest_list_slips_mobile.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">family_restroom</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Guests</span>
+      </a>
+      <a href="money_shared_expenses_mobile.html" aria-current="page" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Money</span>
+      </a>
+      <a href="plan_caterer_numbers_mobile.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">checklist</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Plan</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Slide-out Left Navigation Drawer -->
+  <div id="mobile-nav-drawer" hidden class="fixed inset-0 z-50 flex">
+    <div id="mobile-nav-backdrop" class="fixed inset-0 bg-light-on-surface/40"></div>
+    <aside aria-label="Event navigation" class="relative z-10 w-72 max-w-[85vw] bg-light-surface-container-low h-full p-gutter-lg flex flex-col justify-between border-r border-light-outline-variant/60">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-8 h-8 rounded-lg bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md">P</div>
+            <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+          </div>
+          <button id="btn-close-menu" type="button" aria-label="Close menu" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-variant">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav class="flex flex-col gap-gutter-xs">
+          <a href="celebrations_ledger_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            <span>Home</span>
+          </a>
+          <a href="guest_list_slips_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">family_restroom</span>
+            <span>Guests</span>
+          </a>
+          <a href="printed_qr_slips_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+            <span>Slips</span>
+          </a>
+          <a href="whatsapp_distribution_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+            <span>WhatsApp</span>
+          </a>
+          <a href="money_shared_expenses_mobile.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg bg-light-primary text-light-on-primary font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span>
+            <span>Money</span>
+          </a>
+          <a href="plan_caterer_numbers_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">checklist</span>
+            <span>Plan</span>
+          </a>
+          <a href="event_settings_co_owners_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span>Event settings</span>
+          </a>
+          <div class="my-gutter-xs border-t border-light-outline-variant/60"></div>
+          <a href="all_events_mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">grid_view</span>
+            <span>All events</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">AK</div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-light-on-surface truncate">Aarav Kulkarni</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant truncate">Owner</span>
+          </div>
+        </div>
+        <a href="sign_in_create_account_mobile.html" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface shrink-0">Sign out</a>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      const openBtn = document.getElementById('btn-open-menu');
+      const closeBtn = document.getElementById('btn-close-menu');
+      const backdrop = document.getElementById('mobile-nav-backdrop');
+      if (openBtn && drawer) openBtn.addEventListener('click', () => { drawer.hidden = false; });
+      if (closeBtn && drawer) closeBtn.addEventListener('click', () => { drawer.hidden = true; });
+      if (backdrop && drawer) backdrop.addEventListener('click', () => { drawer.hidden = true; });
+
+      const tabs = document.querySelectorAll('.mobile-money-tab');
+      const sharedPanel = document.getElementById('mobile-panel-shared');
+      const singlePanel = document.getElementById('mobile-panel-single');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-moneytab');
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.className = active
+              ? 'mobile-money-tab py-gutter-xs px-gutter-sm rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm'
+              : 'mobile-money-tab py-gutter-xs px-gutter-sm rounded-sm text-light-on-surface-variant font-label text-label-sm';
+          });
+          if (sharedPanel) sharedPanel.hidden = target !== 'shared';
+          if (singlePanel) singlePanel.hidden = target !== 'single';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

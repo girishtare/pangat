@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — WhatsApp Message Editor (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col md:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar Navigation Rail -->
+    <aside aria-label="Event navigation" class="w-full md:w-60 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant/60 flex flex-col justify-between p-gutter-lg gap-gutter-lg md:sticky md:top-0 md:h-[1024px]" data-stitch-vh="md:h-[1024px]===md:h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="landing_page_desktop.html" class="flex items-center gap-gutter-sm px-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex md:flex-col gap-gutter-xs overflow-x-auto md:overflow-visible">
+          <a href="celebrations_ledger_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md">Home</span>
+          </a>
+          <a href="guest_list_slips_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">family_restroom</span>
+            <span data-design-text-token="label-md">Guests</span>
+          </a>
+          <a href="printed_qr_slips_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">qr_code_2</span>
+            <span data-design-text-token="label-md">Slips</span>
+          </a>
+          <a href="whatsapp_distribution_desktop.html" aria-current="page" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">chat</span>
+            <span data-design-text-token="label-md">WhatsApp</span>
+          </a>
+          <a href="money_shared_expenses_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-md">Money</span>
+          </a>
+          <a href="plan_caterer_numbers_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">checklist</span>
+            <span data-design-text-token="label-md">Plan</span>
+          </a>
+          <a href="event_settings_co_owners_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-md">Event settings</span>
+          </a>
+
+          <div class="hidden md:block border-t border-light-outline-variant/60 my-gutter-xs"></div>
+
+          <a href="all_events_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md shrink-0 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-md">All events</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden md:flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant/60">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-sm shrink-0">
+            <span data-design-text-token="label-sm">AK</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Aarav Kulkarni</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Owner</span>
+          </div>
+        </div>
+        <a href="landing_page_desktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-md">Sign out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 px-section py-gutter-xl">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+        <!-- Header -->
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="whatsapp_distribution_desktop.html" class="self-start inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary hover:underline" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Back to WhatsApp invitations</span>
+          </a>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Edit WhatsApp message</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                Tap a detail below to insert it into your message.
+              </p>
+            </div>
+
+            <div role="group" aria-label="Message language" class="inline-flex p-1 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+              <button id="tab-en" type="button" class="px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">English</button>
+              <button id="tab-mr" type="button" class="px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-md">मराठी</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two-Column Editor & Live Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+          <!-- Editor Card -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Tap to add</span>
+              <div class="flex flex-wrap gap-gutter-xs">
+                <button type="button" data-token="{Family name}" class="token-btn px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container">+ Family name</button>
+                <button type="button" data-token="{Event}" class="token-btn px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container">+ Event</button>
+                <button type="button" data-token="{Reply-by date}" class="token-btn px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container">+ Reply-by date</button>
+                <button type="button" data-token="{Their link}" class="token-btn px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container">+ Their link</button>
+                <button type="button" data-token="{Invitation card}" class="token-btn px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container">+ Invitation card</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="msg-editor" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Message text</label>
+              <textarea id="msg-editor" rows="7" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface leading-relaxed">Namaste {Family name},
+You are warmly invited to {Event}. Please let us know who is coming by {Reply-by date} using your personal link:
+{Their link}</textarea>
+            </div>
+
+            <div id="link-error-banner" hidden class="bg-light-error/10 border border-light-error/30 rounded-md p-gutter-sm flex items-center gap-gutter-xs text-light-error font-label text-label-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+              <span>Add {Their link}, or they can&#39;t reply.</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+              <a href="whatsapp_distribution_desktop.html" class="px-gutter-lg py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container">Cancel</a>
+              <button id="btn-save-msg" type="button" class="px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Save message</button>
+            </div>
+          </section>
+
+          <!-- Live Preview Card -->
+          <section class="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Live preview</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">For Shri. R. Deshmukh &amp; family</span>
+            </div>
+
+            <div class="bg-light-surface-container-lowest border border-light-outline-variant/80 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+              <p id="preview-text" class="font-body text-body-md text-light-on-surface whitespace-pre-line leading-relaxed"></p>
+              <span class="self-end font-mono text-mono-sm text-light-on-surface-variant">10:42 am</span>
+            </div>
+
+            <p id="save-toast" hidden class="font-label text-label-sm text-light-primary">Saved. New invitations will use this message.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const templates = {
+        en: "Namaste {Family name},\nYou are warmly invited to {Event}. Please let us know who is coming by {Reply-by date} using your personal link:\n{Their link}",
+        mr: "नमस्कार {Family name},\n{Event} साठी आपणास सस्नेह निमंत्रण! कृपया {Reply-by date} पर्यंत खालील लिंकवर क्लिक करून आपली उपस्थिती कळवा:\n{Their link}"
+      };
+      let lang = 'en';
+
+      const editor = document.getElementById('msg-editor');
+      const preview = document.getElementById('preview-text');
+      const errBanner = document.getElementById('link-error-banner');
+      const saveBtn = document.getElementById('btn-save-msg');
+      const saveToast = document.getElementById('save-toast');
+
+      function renderPreview() {
+        const raw = editor.value;
+        templates[lang] = raw;
+        const hasLink = raw.includes('{Their link}');
+        errBanner.hidden = hasLink;
+        saveBtn.disabled = !hasLink;
+        saveBtn.className = hasLink
+          ? 'px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors'
+          : 'px-gutter-lg py-gutter-sm rounded-md bg-light-surface-container text-light-on-surface-variant font-label text-label-md opacity-60 cursor-not-allowed';
+
+        const isMr = lang === 'mr';
+        const resolved = raw
+          .replace(/\{Family name\}/g, isMr ? 'देशमुख परिवार' : 'Shri. R. Deshmukh & family')
+          .replace(/\{Event\}/g, isMr ? 'मीरा आणि कबीरचे लग्न' : "Meera & Kabir's Wedding")
+          .replace(/\{Reply-by date\}/g, isMr ? '१३ डिसेंबर २०२६' : '13 December 2026')
+          .replace(/\{Their link\}/g, 'https://pangat.in/r/dshm-842')
+          .replace(/\{Invitation card\}/g, 'https://pangat.in/c/mk-card');
+        preview.textContent = resolved;
+      }
+
+      document.querySelectorAll('.token-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const token = btn.dataset.token;
+          const start = editor.selectionStart || editor.value.length;
+          const end = editor.selectionEnd || editor.value.length;
+          editor.value = editor.value.slice(0, start) + token + editor.value.slice(end);
+          editor.focus();
+          renderPreview();
+        });
+      });
+
+      document.getElementById('tab-en').addEventListener('click', () => {
+        lang = 'en';
+        document.getElementById('tab-en').className = 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-md';
+        document.getElementById('tab-mr').className = 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-md';
+        editor.value = templates.en;
+        renderPreview();
+      });
+
+      document.getElementById('tab-mr').addEventListener('click', () => {
+        lang = 'mr';
+        document.getElementById('tab-mr').className = 'px-gutter-md py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-md';
+        document.getElementById('tab-en').className = 'px-gutter-md py-1 rounded-full text-light-on-surface-variant font-label text-label-md';
+        editor.value = templates.mr;
+        renderPreview();
+      });
+
+      editor.addEventListener('input', renderPreview);
+      saveBtn.addEventListener('click', () => {
+        saveToast.hidden = false;
+        setTimeout(() => { saveToast.hidden = true; }, 3000);
+      });
+
+      renderPreview();
+    })();
+  </script>
+
+
+</body></html>

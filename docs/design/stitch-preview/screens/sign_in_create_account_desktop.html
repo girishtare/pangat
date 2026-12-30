@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — Sign In &amp; Create Account (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="px-section py-gutter-lg">
+      <div class="max-w-5xl mx-auto flex items-center justify-between">
+        <a href="landing_page_desktop.html" class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+          </div>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Pangat</span>
+        </a>
+        <a href="landing_page_desktop.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface" data-design-text-token="label-md">Back to home</a>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center px-section py-gutter-xl">
+      <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
+        <div role="tablist" aria-label="Account mode" class="grid grid-cols-2 p-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant/60 gap-gutter-xs">
+          <button id="tab-signin" role="tab" aria-selected="true" type="button" class="py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Sign in</button>
+          <button id="tab-signup" role="tab" aria-selected="false" type="button" class="py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md" data-design-text-token="label-md">Create account</button>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <h1 id="auth-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Welcome back</h1>
+          <p id="auth-subtitle" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sign in to manage your events, guest list, and expenses.</p>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md" onsubmit="window.location.href=&#39;../all-events-desktop/AllEventsDesktop.html&#39;; return false;">
+          <label id="name-field" hidden class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Your name</span>
+            <input type="text" placeholder="Amit Kulkarni" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Email address</span>
+            <input type="email" value="amit@kulkarni.in" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Password</span>
+              <a id="forgot-link" href="#forgot" class="font-label text-label-sm text-light-primary hover:underline" data-design-text-token="label-sm">Forgot password?</a>
+            </div>
+            <input type="password" value="••••••••••••" class="rounded-md border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary">
+          </label>
+
+          <button id="auth-submit" type="submit" class="mt-gutter-xs py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container" data-design-text-token="label-lg">Sign in</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var tabIn = document.getElementById('tab-signin');
+      var tabUp = document.getElementById('tab-signup');
+      var nameField = document.getElementById('name-field');
+      var forgotLink = document.getElementById('forgot-link');
+      var title = document.getElementById('auth-title');
+      var sub = document.getElementById('auth-subtitle');
+      var submit = document.getElementById('auth-submit');
+
+      function activateSignIn() {
+        tabIn.className = 'py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md';
+        tabUp.className = 'py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md';
+        tabIn.setAttribute('aria-selected', 'true');
+        tabUp.setAttribute('aria-selected', 'false');
+        nameField.hidden = true;
+        forgotLink.hidden = false;
+        title.textContent = 'Welcome back';
+        sub.textContent = 'Sign in to manage your events, guest list, and expenses.';
+        submit.textContent = 'Sign in';
+      }
+      function activateSignUp() {
+        tabUp.className = 'py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-md';
+        tabIn.className = 'py-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-md';
+        tabUp.setAttribute('aria-selected', 'true');
+        tabIn.setAttribute('aria-selected', 'false');
+        nameField.hidden = false;
+        forgotLink.hidden = true;
+        title.textContent = 'Create a free account';
+        sub.textContent = 'Set up your first wedding, birthday, or get-together in a minute.';
+        submit.textContent = 'Create free account';
+      }
+
+      tabIn.addEventListener('click', activateSignIn);
+      tabUp.addEventListener('click', activateSignUp);
+      if (window.location.search.indexOf('mode=signup') !== -1) {
+        activateSignUp();
+      }
+    })();
+  </script>
+
+
+</body></html>

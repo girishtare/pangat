@@ -1,0 +1,169 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pangat — All Events (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../theme.js"></script>
+  <script src="../runtime.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&amp;family=DM+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 border-b border-light-outline-variant/50 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-headline-sm text-light-on-surface leading-tight" data-design-text-token="headline-sm">Pangat</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">8 active events</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <a href="landing_page_mobile.html" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Sign out</a>
+        <div class="w-9 h-9 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Event Feed -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-lg-mobile text-light-on-surface" data-design-text-token="headline-lg-mobile">Your events</h1>
+
+      <!-- Event 1 -->
+      <a href="celebrations_ledger_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm" data-design-text-token="label-sm">Wedding · Owner</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Meera &amp; Kabir&#39;s Wedding</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Feb 14–16, 2027 · Udaipur</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">431 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">₹3,75,000 left</span>
+        </div>
+      </a>
+
+      <!-- Event 2 -->
+      <a href="birthday_aarav_turns_5_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container/25 text-light-secondary font-label text-label-sm" data-design-text-token="label-sm">Birthday · Owner</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Aarav turns 5</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sat 20 Mar · Kamala Hall, Thane</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">25 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">9 children</span>
+        </div>
+      </a>
+
+      <!-- Event 3 -->
+      <a href="get_together_class_of_2001_reunion_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm" data-design-text-token="label-sm">Get-together · Shared</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">EN + हिन्दी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Class of 2001 reunion</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sat 20 Feb · Lonavala</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">12 expected</span>
+          <span class="font-body text-body-sm text-light-primary font-medium tabular-nums" data-design-text-token="body-sm">You get back ₹14,300</span>
+        </div>
+      </a>
+
+      <!-- Event 4 -->
+      <a href="housewarming_kulkarni_new_home_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm" data-design-text-token="label-sm">Housewarming</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">The Kulkarni family&#39;s new home</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Sun 11 Apr · Baner</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums" data-design-text-token="mono-md">19 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Veg lunch</span>
+        </div>
+      </a>
+
+      <!-- Event 5 -->
+      <a href="naming_ceremony_neha_amit_s_baby_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm">Naming ceremony</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Neha &amp; Amit&#39;s baby&#39;s naming ceremony</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Sun 26 Apr · Kothrud</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums">64 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">QR slips on</span>
+        </div>
+      </a>
+
+      <!-- Event 6 -->
+      <a href="puja_satyanarayan_puja_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container/25 text-light-secondary font-label text-label-sm">Puja</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Satyanarayan puja at the Joshi home</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Sat 02 May · Shivajinagar</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums">38 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Prasad</span>
+        </div>
+      </a>
+
+      <!-- Event 7 -->
+      <a href="office_event_sahyadri_tech_dinner_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm">Office event</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Sahyadri Tech annual dinner</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Fri 15 May · The Westin, Pune</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums">142 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">+1 allowed</span>
+        </div>
+      </a>
+
+      <!-- Event 8 -->
+      <a href="something_else_golden_jubilee_mobile.html" class="bg-light-surface-container-lowest border border-light-outline-variant/60 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm">Something else</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant">EN + मराठी</span>
+        </div>
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Kulkarni Golden Jubilee</h2>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Sun 24 May · PYC Hindu Gymkhana</span>
+        <div class="pt-gutter-xs border-t border-light-outline-variant/40 flex items-center justify-between">
+          <span class="font-mono text-mono-md text-light-primary tabular-nums">52 expected</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Veg &amp; non-veg</span>
+        </div>
+      </a>
+
+    </main>
+
+    <!-- Fixed Create Event FAB -->
+    <div class="fixed bottom-gutter-lg right-gutter-lg z-30">
+      <a href="create_an_event_mobile.html" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shadow-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-md">Create an event</span>
+      </a>
+    </div>
+  </div>
+
+
+
+</body></html>

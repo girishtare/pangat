@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pangat designer</title>
+<meta name="claude:search" content="A viewer for a set of app screen designs: 47 screens for Pangat, a guest reply and headcount app, grouped by entry, event kinds, host pages and guest pages. Pick a screen from the list, switch between desktop and mobile, jump to states, compare with the original picture, and see the design tokens. A prototype gallery with sample data in a green and white look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap">
+<script src="theme.js"></script><script src="screens.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:272px minmax(0,1fr);font:400 14px/20px var(--body);color:var(--on-surface);background:var(--surface-container)}
+aside{display:flex;flex-direction:column;min-height:0;background:var(--surface-container-lowest);border-right:1px solid var(--outline-variant)}
+.top{padding:20px 16px 12px;display:grid;gap:12px}h1{margin:0;font:600 20px/26px var(--head);color:var(--primary)}
+input{width:100%;height:40px;padding:0 12px;border:1px solid var(--outline);border-radius:12px;font:inherit;background:none;color:inherit}
+nav{overflow:auto;padding:0 8px 16px;flex:1}nav h2{margin:16px 8px 4px;font:600 12px/16px var(--body);color:var(--on-surface-variant)}
+nav button{display:flex;width:100%;justify-content:space-between;gap:8px;padding:8px;border:0;border-radius:8px;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+nav button:hover{background:var(--surface-container-low)}nav button[aria-current=true]{background:var(--surface-variant);color:var(--primary);font-weight:600}
+nav small{font:500 12px/20px var(--mono);color:var(--on-surface-variant);white-space:nowrap}
+main{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 24px;background:var(--surface-container-lowest);border-bottom:1px solid var(--outline-variant)}
+header h2{margin:0;font:600 18px/24px var(--body)}.sp{flex:1}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--surface-container)}
+.seg button{min-height:32px;padding:0 12px;border:0;border-radius:8px;background:none;font:600 12px/16px var(--body);color:var(--on-surface-variant);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface-container-lowest);color:var(--on-surface)}.seg button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--primary);outline-offset:1px}
+#stage{overflow:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start}
+#box{flex:none;overflow:hidden;background:var(--surface);border:1px solid var(--outline-variant)}
+#box.mobile{border-radius:20px}iframe{border:0;display:block;transform-origin:0 0}#pic{display:block;width:100%}
+#tokens{width:100%;max-width:1000px;display:grid;gap:32px}#tokens h3{margin:0 0 12px;font:600 20px/26px var(--head)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.sw div{font-size:12px;line-height:16px}.sw i{display:block;height:48px;border-radius:12px;border:1px solid var(--outline-variant);margin-bottom:4px}
+code{font:500 12px/16px var(--mono);color:var(--on-surface-variant)}.ty>div{padding:10px 0;border-top:1px solid var(--outline-variant)}.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end}
+#menu{display:none}
+@media(max-width:760px){
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100dvh}
+aside{border-right:0;border-bottom:1px solid var(--outline-variant)}.top{padding:8px 12px;grid-template-columns:1fr auto;align-items:center}
+#menu{display:block;min-height:44px;padding:0 16px;border:1px solid var(--outline);border-radius:12px;background:none;font:600 14px/20px var(--body);color:inherit}
+#q{grid-column:1/-1;font-size:16px;height:44px}nav button{min-height:44px;align-items:center}
+aside:not(.open) nav,aside:not(.open) #q{display:none}aside.open nav{max-height:60dvh}
+header{padding:8px 12px;gap:8px}header h2{width:100%;font-size:16px}.sp{display:none}.seg button{min-height:40px}#stage{padding:8px}}
+</style>
+</head>
+<body>
+<aside><div class="top"><h1>Pangat designer</h1><button id="menu" type="button" aria-expanded="false" aria-controls="nav">Screens</button><input id="q" type="search" placeholder="Find a screen" aria-label="Find a screen"></div><nav id="nav" aria-label="Screens"></nav></aside>
+<main>
+<header><h2 id="title"></h2><div class="seg" id="vp" aria-label="Viewport"></div><div class="seg" id="st" aria-label="States"></div><span class="sp"></span><div class="seg" id="view" aria-label="Show"></div></header>
+<div id="stage"><div id="box"><iframe id="f" title="Screen preview" allow="clipboard-write"></iframe><img id="pic" alt="" hidden></div><div id="tokens" hidden></div></div>
+</main>
+<script>
+const { groups, screens } = PANGAT_SCREENS, X = tailwind.config.theme.extend, $ = (i) => document.getElementById(i);
+for (const [k, v] of Object.entries(X.colors)) if (k.startsWith("light-")) document.documentElement.style.setProperty("--" + k.slice(6), v);
+for (const [k, f] of [["head", "headline"], ["body", "body"], ["mono", "mono"]]) document.documentElement.style.setProperty("--" + k, X.fontFamily[f].join(","));
+const added = (n) => Object.values(PANGAT_ADDED).some((o) => n in o) ? " · added, not in the Stitch system" : "";
+const by = Object.fromEntries(screens.map((s) => [s.id, s]));
+const narrow = () => innerWidth <= 760;
+function menu(on) { document.querySelector("aside").classList.toggle("open", on); $("menu").setAttribute("aria-expanded", on); }
+$("menu").onclick = () => menu($("menu").getAttribute("aria-expanded") !== "true");
+let cur = null, state = -1, pic = false;
+
+function seg(el, items) {
+  el.hidden = !items.length;
+  el.replaceChildren(...items.map(([label, on, go, off]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", on); b.disabled = !!off; b.onclick = go; return b; }));
+}
+function list() {
+  const q = $("q").value.trim().toLowerCase(), out = [];
+  const item = (label, note, on, go) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-current", on); b.append(label); const s = document.createElement("small"); s.textContent = note; b.append(s); b.onclick = go; return b; };
+  if (!q) out.push(item("Design tokens", "", cur === "tokens", () => open("tokens")));
+  for (const g of groups) {
+    const seen = new Map();
+    for (const s of screens) if (s.group === g && (s.title + g + s.id).toLowerCase().includes(q)) seen.set(s.title, [...(seen.get(s.title) || []), s]);
+    if (!seen.size) continue;
+    const h = document.createElement("h2"); h.textContent = g; out.push(h);
+    for (const [t, ss] of seen) out.push(item(t, ss.map((s) => s.width).join(" · "), ss.some((s) => s.id === cur), () => open((ss.find((s) => s.viewport === by[cur]?.viewport) || ss[0]).id)));
+  }
+  $("nav").replaceChildren(...out);
+}
+function bar() {
+  const s = by[cur];
+  $("title").textContent = s ? s.title : "Design tokens";
+  seg($("vp"), s ? ["desktop", "mobile"].map((v) => { const id = s.viewport === v ? s.id : s.pair; return [v === "desktop" ? "Desktop 1280" : "Mobile 390", s.viewport === v, () => open(id), !id]; }) : []);
+  seg($("st"), s && s.states.length ? [["Start", state === -1, () => open(cur)], ...s.states.map((x, i) => [x[0], state === i, () => open(cur, i)])] : []);
+  seg($("view"), s ? [["Live", !pic, () => { pic = false; draw(); }], ["Stitch picture", pic, () => { pic = true; draw(); }]] : []);
+}
+function draw() {
+  const s = by[cur]; bar(); $("box").hidden = !s; $("tokens").hidden = !!s;
+  if (!s) return;
+  const pad = narrow() ? 18 : 50, room = $("stage").clientWidth - pad, tall = $("stage").clientHeight - pad, z = Math.min(1, room / s.width), h = Math.max(560, tall / z);
+  $("box").className = s.viewport; $("box").style.width = s.width * z + 2 + "px"; $("box").style.height = pic ? "auto" : h * z + 2 + "px";
+  Object.assign($("f").style, { width: s.width + "px", height: h + "px", transform: `scale(${z})` });
+  $("f").hidden = pic; $("pic").hidden = !pic;
+  if (pic) { $("pic").alt = "No picture of this screen in the Stitch package"; $("pic").src = `../stitch/${s.id}/screen.png`; }
+}
+function open(id, i = -1) {
+  if (id !== "tokens" && !by[id]) id = screens[0].id;
+  cur = id; state = i; menu(false);
+  if (by[id]) $("f").contentWindow.location.replace(new URL(`screens/${id}.html${i >= 0 ? "?do=" + encodeURIComponent(by[id].states[i][1]) : ""}`, location.href));
+  history.replaceState(null, "", "#" + id + (i >= 0 ? "/" + i : "")); list(); draw();
+}
+// A link pressed inside a screen: follow it in the list and the viewport.
+addEventListener("message", (e) => {
+  const id = e.source === $("f").contentWindow && e.data && e.data.pangatPreview;
+  if (id && by[id] && id !== cur) { cur = id; state = -1; history.replaceState(null, "", "#" + id); list(); draw(); }
+});
+addEventListener("resize", draw); $("q").oninput = list;
+
+const sec = (t, h) => `<section><h3>${t}</h3>${h}</section>`, sw = (p) => `<div class="sw">${Object.entries(X.colors).filter(([k]) => p ? k.startsWith(p) : !/^(light|dark)-/.test(k)).map(([k, v]) => `<div><i style="background:${v}"></i>${k.replace(p || " ", "")}<br><code>${v}</code></div>`).join("")}</div>`;
+$("tokens").innerHTML = sec("Brand", sw("")) + sec("Light", sw("light-")) + sec("Dark", sw("dark-")) +
+  sec("Type", `<div class="ty">${Object.entries(X.fontSize).map(([k, [s, o]]) => `<div><code>${k} · ${s}/${o.lineHeight} · ${o.fontWeight}${added(k)}</code><div style="font:${o.fontWeight} ${s}/${o.lineHeight} ${X.fontFamily[k.split("-")[0]].join(",").replaceAll('"', "'")};letter-spacing:${o.letterSpacing}">Meera and Kabir, ₹12,450 · मीरा आणि कबीर</div></div>`).join("")}</div>`) +
+  sec("Spacing", `<div class="row">${Object.entries(X.spacing).map(([k, v]) => `<div><i style="display:block;width:${v};height:${v};background:var(--primary)"></i><code>${k}<br>${v}${added(k) && "<br>added"}</code></div>`).join("")}</div>`) +
+  sec("Radii", `<div class="row">${Object.entries(X.borderRadius).map(([k, v]) => `<div><i style="display:block;width:72px;height:72px;border:2px solid var(--primary);border-radius:${v}"></i><code>${k}<br>${v}</code></div>`).join("")}</div>`);
+const [h0, i0] = location.hash.slice(1).split("/"); open(h0 || (narrow() ? "landing_page_mobile" : screens[0].id), i0 ? +i0 : -1);
+</script>
+</body></html>
