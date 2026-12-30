@@ -1,6 +1,6 @@
 # Event kinds: build brief
 
-Status: design, 29 Dec 2026; stage 1 (groundwork) started 30 Dec. Screens (private to the owner): [Create an event](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-dc) for all eight kinds, and the whole app in the [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look), which the owner is refining. Page "A in detail" is the earlier version in today's look.
+Status: design, 29 Dec 2026; stage 1 (groundwork) done 30 Dec. Screens (private to the owner): [Stage 2](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-st2), every screen to build next; [Create an event](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-dc) for all eight kinds, and the whole app in the [New look](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-new-look), which the owner is refining. Page "A in detail" is the earlier version in today's look.
 
 Pangat stays one product with one look. The host picks a kind of event; that sets the starting functions, guest groups, questions and pages. Weddings keep working exactly as they do now.
 
@@ -76,9 +76,13 @@ Guest texts that say "the family" don't suit an office event; use "the host" the
 |---|---|
 | How many children? | त्यापैकी लहान मुले किती? |
 | This isn't for us | हे आमच्यासाठी नाही |
+| How many of you are coming? | किती जण येणार? |
+| Yes, 4 of us are coming | हो, आम्ही 4 जण येणार |
+| Sorry, we can't come | येऊ शकणार नाही |
+| to see the details (WhatsApp invitation) | कार्यक्रमाची माहिती पाहण्यासाठी |
 | Please call the host | कृपया यजमानांशी संपर्क साधा |
 
-The WhatsApp invitation and reminder texts already suit any event.
+The WhatsApp reminder already suits any event. The invitation says "see the invitation card"; an event with no card says "see the details".
 
 ## Database
 
@@ -105,6 +109,28 @@ All changes add to what is there; no wedding row is rewritten.
 
 People can start using it after stage 2.
 
+## Stage 2 in detail
+
+Screens: [Stage 2](https://claude.ai/artifact/Ej773pzCaT4bZVMs4cDkaC#page-st2). Birthday, Housewarming and Get-together only.
+
+**What shows.** Home, Guests (List and Invitations) and Settings. Expenses, To-do, Slips, Caterer numbers and invitation cards stay hidden for these kinds; new events start with those switches off.
+
+**Create.** Wedding, Birthday, Housewarming and Get-together can be chosen, with one line saying the others come later. No "Who pays", children or slips switches yet. Groups can be added and removed (6 at most, no two alike); choosing another kind resets them. The arrival switch follows the kind. An error lists every missing field and a past date together.
+
+**Home.** One function: one headcount. Two or more: a row each, and the title uses the function with food. The group filter changes the headcount, the waiting list and every number. A family with no guest count counts as the usual family size.
+
+**Guest list.** One function shows a single "Coming" column; two or more show a column each. No Group column or filter when there are no groups. "WhatsApp sent" replaces Invitation mode, and says "By hand" with no mobile. A get-together says "Add a guest" and "Family or person".
+
+**Excel.** The Group column shows only when there are groups, and function columns only with two or more. No "Send the invitation by". An unknown group in an import can be added from the check step (owner only).
+
+**Settings.** Event details with one contact, functions, the arrival question, show-up percentages, co-owners (one list of 3), clear a reply, delete event. The kind is shown but can't be changed. Renaming and removing groups waits for stage 4.
+
+**Guest reply.** One function: one screen with the headcount, non-veg, "Yes, 4 of us are coming" and "Sorry, we can't come". Two or more: today's two steps, and every function needs an answer. After replies close: their reply, and a button to call the host.
+
+**Database.** `create_event` must also take veg only and a map link for each function.
+
+**Check before merging.** A wedding looks and behaves as before; each new kind goes from Create to a guest's reply on a laptop and a phone; a co-owner of a party sees every family but not Settings.
+
 ## Not in this
 
 Party mode (direction C: one open link), looks per occasion (direction B), Jain as a third food choice, co-owners limited to a group.
@@ -113,7 +139,7 @@ Party mode (direction C: one open link), looks per occasion (direction B), Jain 
 
 1. Birthday asks for children, though the wedding form dropped the adults and children split. Drawn as yes.
 2. Co-owners of a party see everyone. Drawn as yes; limiting them to a group means new access rules.
-3. Start stage 1 after the 3 January review, so the wedding's figures are recorded before the database changes.
+3. Stage 2 in the New look or today's look. Suggested: the New look, for weddings too, after the 3 January review.
 
 ## Checklist: what must still be there
 
