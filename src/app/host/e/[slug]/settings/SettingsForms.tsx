@@ -390,7 +390,7 @@ export function NewFunctionForm({ slug, households, usedIcons, party = false }: 
         <FunctionFields key={state?.ok ? state.message : "new"} usedIcons={usedIcons} party={party} />
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" name="inviteAll" defaultChecked={households > 0} disabled={households === 0} className="h-6 w-6 accent-kumkum" />
-          <span>{households > 0 ? `Invite all ${households} ${many} already on the list` : `No ${many} on the list yet`}</span>
+          <span>{households === 0 ? `No ${many} on the list yet` : households === 1 ? `Invite the one ${party ? "family" : "household"} already on the list` : `Invite all ${households} ${many} already on the list`}</span>
         </label>
         <Message state={state} />
         <button type="submit" disabled={pending} className="btn btn-primary w-full sm:w-auto">
