@@ -95,7 +95,7 @@ describe("Excel template", () => {
     const ws = wb.getWorksheet(TEMPLATE_SHEET)!;
     ws.getRow(2).values = ["Kale", null, "bride", null, null, null, "Marathi", null, "Yes"];
     ws.getRow(3).values = ["Bhide", null, "bride", null, null, null, "English", null, "Yes"];
-    ws.getRow(4).values = ["Apte", null, "bride", null, null, null, "Hindi", null, "Yes"];
+    ws.getRow(4).values = ["Apte", null, "bride", null, null, null, "Tamil", null, "Yes"];
     const { text } = await readBack(Buffer.from(await wb.xlsx.writeBuffer()));
     const r = checkSheet({ text, functions, hostSide: null, existing: [] });
     expect(r.rows[0].draft?.slipLang).toBe("mr");
