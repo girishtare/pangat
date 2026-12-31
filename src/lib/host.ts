@@ -13,6 +13,8 @@ export interface HostEvent {
   id: string;
   slug: string;
   name: Bilingual;
+  /** The language guests can read besides English; null = English only. */
+  secondLang: "mr" | null;
   /** "wedding", or one of the other kinds (migration 0035); fixed once made. */
   kind: string;
   /** Pages switched on for this event (see pageShown in pages.ts). */
@@ -144,6 +146,7 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
         id: ev.id,
         slug: ev.slug,
         name: { en: ev.name_en, mr: ev.name_mr },
+        secondLang: ev.second_lang === null ? null : "mr",
         kind: ev.kind,
         useSlips: ev.use_slips,
         useNumbers: ev.use_numbers,
