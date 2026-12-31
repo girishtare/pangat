@@ -30,6 +30,7 @@ function seed(): DemoState {
     cutoffAt: "2026-12-13T23:59:00+05:30",
     yesShowRate: 0.9,
     pendingShowRate: 0.4,
+    secondLang: "mr",
   };
   const functions: FunctionInfo[] = [
     { id: "fn-haldi", name: { en: "Haldi", mr: "हळद" }, startsAt: "2026-12-27T10:00:00+05:30", venue: "Family home", mapUrl: null, catered: true, vegOnly: false },

@@ -12,6 +12,8 @@ export interface EventInfo {
   id: string;
   slug: string;
   name: Bilingual;
+  /** The language guests can read besides English; null = English only. */
+  secondLang: "mr" | null;
   cutoffAt: string; // ISO timestamp
   yesShowRate: number;
   pendingShowRate: number;

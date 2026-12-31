@@ -26,17 +26,20 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
   }
 
   const setup = KIND_SETUP[kind];
+  // With no second language, no Marathi is stored, whatever the form sent.
+  const secondLang = fd.get("secondLang") === "mr" ? "mr" : null;
+  const marathiText = (name: string) => (secondLang ? text(fd.get(name)) : "");
   const input: NewEventInput = {
     kind,
     answers: Object.fromEntries(setup.questions.map((q) => [q.key, text(fd.get(`q_${q.key}`))])),
     nameEn: text(fd.get("nameEn")),
-    nameMr: text(fd.get("nameMr")),
+    nameMr: marathiText("nameMr"),
     date: text(fd.get("date")),
     cutoff: text(fd.get("cutoff")),
     // One "row" per ticked function, in the order on the page.
     functions: fd.getAll("row").map((id) => ({
       en: text(fd.get(`fnEn_${id}`)),
-      mr: text(fd.get(`fnMr_${id}`)),
+      mr: marathiText(`fnMr_${id}`),
       date: text(fd.get(`fnDate_${id}`)),
       time: text(fd.get(`fnTime_${id}`)),
       food: text(fd.get(`fnFood_${id}`)),
@@ -50,7 +53,7 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
   for (let i = 0; i < 5 && (await slugTaken(slug)); i++) slug = makeSlug(input.nameEn, tail);
 
   const wedding = kind === "wedding";
-  const marathi = new Map(setup.groups);
+  const marathi = new Map(secondLang ? setup.groups : []);
   try {
     await createEvent({
       userId: who.userId,
@@ -69,6 +72,7 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
         sortOrder: i + 1,
       })),
       kind,
+      secondLang,
       groups: input.groups.map((en, i) => ({ nameEn: en, nameMr: marathi.get(en) ?? null, sortOrder: i + 1 })),
       // Slips, caterer numbers and expenses are for weddings until their stages; children is stage 3.
       switches: { askArrival: fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: wedding },
