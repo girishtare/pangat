@@ -5,6 +5,7 @@
  */
 
 import type { SecondCode } from "./languages";
+import { COUNTRIES, splitPhone } from "./phone";
 
 export type MessageKind = "invite" | "reminder";
 
@@ -159,11 +160,20 @@ export function isLinkCode(value: string): boolean {
   return /^[A-Za-z0-9]{10}$/.test(value);
 }
 
-/** Shows a stored +91 mobile the way people write it: 98765 43210. */
+/**
+ * A stored number the way people write it, always with its country code
+ * (owner, 31 Dec): +91 98765 43210, +971 52 711 6808. A code that isn't in
+ * the list, or a number stored without one, shows as stored.
+ */
 export function displayPhone(mobile: string | null): string | null {
   if (!mobile) return null;
-  const m = /^\+91(\d{5})(\d{5})$/.exec(mobile);
-  return m ? `${m[1]} ${m[2]}` : mobile;
+  const { iso, local } = splitPhone(mobile);
+  const digits = local.replace(/\D/g, "");
+  const code = COUNTRIES.find((c) => c.iso === iso)!.code;
+  if (!digits || mobile.replace(/\D/g, "") !== code + digits) return mobile;
+  const cut = code === "91" ? [5] : ({ 7: [3], 8: [4], 9: [2, 5], 10: [3, 6] } as Record<number, number[]>)[digits.length] ?? [3, 6, 9];
+  const parts = [0, ...cut].map((from, k) => digits.slice(from, cut[k])).filter(Boolean);
+  return `+${code} ${parts.join(" ")}`;
 }
 
 /** Splits a list into pages of n (8 slips per A4 sheet). */
