@@ -9,6 +9,7 @@ import { pageShown } from "@/lib/pages";
 import { SIDE_IN_TEXT, SIDE_NAME, SIDE_POSSESSIVE, factsFor, scopesFor, type Scope } from "@/lib/sides";
 import { listPendingLookups, loadNudges, recordDashboardView } from "@/lib/store/admin";
 import { loadExpenses } from "@/lib/store/expenses";
+import { loadBook } from "@/lib/store/sharedExpenses";
 import { publicBaseUrl } from "@/lib/site";
 import { listGuests, listHelpers, listTasks, loadDashboard } from "@/lib/store/supabase";
 import { sortTasks, todayIst } from "@/lib/todo";
@@ -19,6 +20,7 @@ import Dashboard from "../../Dashboard";
 import { ActionCard, FirstSteps, type Step } from "../../HomeCards";
 import { EventShell, GateMessage } from "../../HostChrome";
 import PartyHome from "../../PartyHome";
+import TripHome from "../../TripHome";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +88,22 @@ export default async function EventDashboard({
 
   // Events other than weddings have their own Home.
   if (host.event.kind !== "wedding") {
-    const [guests, nudges, site] = await Promise.all([listGuests(host.client, host.event.id), loadNudges(host.event.id), publicBaseUrl()]);
+    const trip = host.event.kind === "trip";
+    const [guests, nudges, site, book] = await Promise.all([
+      listGuests(host.client, host.event.id),
+      loadNudges(host.event.id),
+      publicBaseUrl(),
+      trip && host.canManage ? loadBook(host.client, host.event.id) : null,
+    ]);
+    const invitedOn = new Set([...nudges].filter(([, v]) => v.invite).map(([id]) => id));
+    if (trip) {
+      return (
+        <EventShell host={host} current="dashboard">
+          {lookups}
+          <TripHome host={host} data={data} guests={guests} invitedOn={invitedOn} base={site} over={over} expenses={book?.expenses ?? []} />
+        </EventShell>
+      );
+    }
     const group = host.event.groups.find((g) => g.id === wantedGroup)?.id ?? null;
     return (
       <EventShell host={host} current="dashboard">
@@ -95,7 +112,7 @@ export default async function EventDashboard({
           host={host}
           data={data}
           guests={guests}
-          invitedOn={new Set([...nudges].filter(([, v]) => v.invite).map(([id]) => id))}
+          invitedOn={invitedOn}
           base={site}
           group={group}
           over={over}

@@ -28,6 +28,8 @@ export interface FunctionInfo {
   catered: boolean;
   /** Food is served but vegetarian only: no veg question, everyone counts as veg. */
   vegOnly: boolean;
+  /** What happens that day, on a trip: each of its days is one function. */
+  plan?: string | null;
 }
 
 export interface ResponseRecord {
@@ -61,7 +63,7 @@ export interface HouseholdView {
   /** The number this household's side asks guests to call (Event settings), if set. */
   contactPhone?: string | null;
   /** Set for events other than weddings: their reply page says "host", and may skip the arrival question. */
-  party?: { askArrival: boolean };
+  party?: { askArrival: boolean; trip: boolean };
 }
 
 /** One household x function pair, as the forecast and dashboard see it. */

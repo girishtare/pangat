@@ -1,5 +1,5 @@
 import { isoToIstInput } from "@/lib/events";
-import { hostGate } from "@/lib/host";
+import { hostGate, type HostContext } from "@/lib/host";
 import { displayPhone } from "@/lib/outreach";
 import { dashboardViewStats, functionUsage, listHosts, MAX_CO_OWNERS_PER_SIDE } from "@/lib/store/admin";
 import { loadHouseholdKeys } from "@/lib/store/supabase";
@@ -8,6 +8,8 @@ import { Alert, PageHeader, PageTabs, Section } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
 import { AddFunctionButton, EditHostForm, EventForm, FunctionEditor, InviteCoOwner, NewFunctionForm, RemoveHostButton, ResendInviteButton } from "./SettingsForms";
 import PopupButton from "../../../../ui/PopupButton";
+import TripSection, { type TripFamilyReply } from "./TripSection";
+import { dateOf, tripRange } from "@/lib/trip";
 import DeleteEvent from "./DeleteEvent";
 import CardUpload from "./CardUpload";
 import CardNamePlacer from "./CardNamePlacer";
@@ -27,6 +29,18 @@ export const dynamic = "force-dynamic";
 const dateOnly = (iso: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 type Tab = "details" | "functions" | "people";
+
+/** Who said yes to which dates, so Change the dates can say what would happen. */
+async function tripFamilies(host: HostContext): Promise<TripFamilyReply[]> {
+  const { data, error } = await host.client.from("households").select("name_en, responses(function_id, status)").eq("event_id", host.event.id).order("name_en").range(0, 4999);
+  if (error) throw new Error(`replies lookup failed: ${error.message}`);
+  const date = new Map(host.functions.map((f) => [f.id, dateOf(f.startsAt)]));
+  return (data ?? []).map((h) => ({
+    name: h.name_en as string,
+    yes: h.responses.filter((r) => r.status === "yes").map((r) => date.get(r.function_id as string)!),
+    replied: h.responses.length > 0,
+  }));
+}
 
 export default async function EventSettings({
   params,
@@ -53,6 +67,7 @@ export default async function EventSettings({
 
   // Events other than weddings have everything on one page (additional-features 2.11).
   const party = host.event.kind !== "wedding";
+  const trip = host.event.kind === "trip";
   const show = (t: Tab) => party || tab === t;
 
   // A real household per side for the "Name on the envelope" preview (one with a place, by name).
@@ -69,14 +84,15 @@ export default async function EventSettings({
     const h = data?.[0];
     return h ? { nameEn: h.name_en as string, nameMr: (h.name_mr as string | null) ?? null, location: (h.location as string | null) ?? null } : null;
   };
-  const [usage, hosts, households, views, sampleBride, sampleGroom, replies] = await Promise.all([
-    Promise.all(host.functions.map((f) => functionUsage(host.event.id, f.id))),
+  const [usage, hosts, households, views, sampleBride, sampleGroom, replies, tripReplies] = await Promise.all([
+    Promise.all((trip ? [] : host.functions).map((f) => functionUsage(host.event.id, f.id))),
     listHosts(host.event.id),
     loadHouseholdKeys(host.event.id),
     dashboardViewStats(host.event.id),
     sampleFor("bride"),
     sampleFor("groom"),
     party ? replyRows(host) : null,
+    trip ? tripFamilies(host) : null,
   ]);
   // Every place the households stay at, with how many households, for "Places in Marathi".
   const anyMarathiCard = !!(host.event.cards.bride.mr || host.event.cards.groom.mr);
@@ -196,7 +212,7 @@ export default async function EventSettings({
             contactGroom={host.event.contactPhone.groom}
             catererDueOn={host.event.catererDueOn}
             catererFinalOn={host.event.catererFinalOn}
-            party={party ? { kindName: KIND_NAME[host.event.kind] ?? "Other", askArrival: host.event.askArrival } : undefined}
+            party={party ? { kindName: KIND_NAME[host.event.kind] ?? "Other", askArrival: host.event.askArrival, trip } : undefined}
           />
         </Section>
       )}
@@ -247,7 +263,19 @@ export default async function EventSettings({
 
       {!party && tab === "details" && deleteBox}
 
-      {show("functions") && (
+      {trip && host.functions.length > 0 && (
+        <TripSection
+          slug={slug}
+          range={tripRange(host.functions.map((f) => f.startsAt))!}
+          days={host.functions.map((f) => ({ id: f.id, date: dateOf(f.startsAt), name: f.name.en, plan: f.plan }))}
+          venue={host.functions[0].venue}
+          mapUrl={host.functions[0].mapUrl}
+          food={!host.functions[0].catered ? "none" : host.functions[0].vegOnly ? "veg" : "both"}
+          families={tripReplies ?? []}
+        />
+      )}
+
+      {show("functions") && !trip && (
         <Section
           className={party ? "mt-5" : undefined}
           id="functions"

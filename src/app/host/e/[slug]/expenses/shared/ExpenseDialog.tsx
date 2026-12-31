@@ -39,6 +39,9 @@ function startPricing(e?: SharedExpense): PricingText {
 
 const optional = <span className="font-normal text-ink-soft">(optional)</span>;
 
+/** On a trip: household id to "Fri 2, Sat 4" where a family's days differ (null where they don't). Null on other kinds. */
+export type FamilyDays = Record<string, string | null> | null;
+
 /** Add an expense, or edit one with its payments, split and bill. */
 export default function ExpenseDialog({
   slug,
@@ -46,10 +49,11 @@ export default function ExpenseDialog({
   asksVeg,
   today,
   functions,
+  familyDays,
   expense,
   onClose,
   onDone,
-}: Page & { functions: { id: string; name: string }[]; expense?: SharedExpense; onClose: () => void; onDone: (m: string) => void }) {
+}: Page & { functions: { id: string; name: string }[]; familyDays: FamilyDays; expense?: SharedExpense; onClose: () => void; onDone: (m: string) => void }) {
   const host = book.people.find((p) => p.host)!;
   const sharing = book.people.filter((p) => p.sharing);
   const key = useRef(0);
@@ -94,6 +98,13 @@ export default function ExpenseDialog({
   const shares = draftShares({ split, who, recount, exact }, total, book.people, expense);
   const gap = split === "exact" && total ? exactGap(total, shares.map((s) => s.share)) : null;
   const nameOf = (id: string) => (id === host.id ? "You" : (book.people.find((p) => p.id === id)?.name ?? ""));
+
+  const heads = shares.reduce((n, s) => n + s.weight, 0);
+  // Days never change a share (owner, 31 Dec): say so where someone might expect it.
+  const hint =
+    familyDays && split === "size" && total && heads
+      ? `About ${rs(Math.round(total / heads / 100) * 100)} a person. Days don’t change the share: untick anyone who shouldn’t pay.`
+      : SPLIT_HINT[split];
 
   const save = () => {
     const draft: ExpenseDraft = {
@@ -216,7 +227,7 @@ export default function ExpenseDialog({
                   if (!who.length) setWho(sharing.map((p) => p.id));
                 }}
               >
-                <p className="mt-2 text-sm text-ink-soft">{SPLIT_HINT[split]}</p>
+                <p className="mt-2 text-sm text-ink-soft">{hint}</p>
               </Choices>
               {split !== "none" && (
                 <div>
@@ -236,7 +247,10 @@ export default function ExpenseDialog({
                                 setWho(list.filter((x) => (x.id === p.id ? !part : who.includes(x.id))).map((x) => x.id));
                               }}
                             />
-                            <span className="wrap-names min-w-0 font-semibold">{p.host && p.name !== "You" ? `${p.name} (you)` : p.name}</span>
+                            <span className="min-w-0">
+                              <span className="wrap-names font-semibold">{p.host && p.name !== "You" ? `${p.name} (you)` : p.name}</span>
+                              {p.householdId && familyDays?.[p.householdId] && <span className="block text-[0.8125rem] text-ink-soft">{familyDays[p.householdId]}</span>}
+                            </span>
                             {part && (split === "size" || split === "veg") && (
                               <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">
                                 {part.weight} {split === "veg" ? "non-veg" : part.weight === 1 ? "person" : "people"}

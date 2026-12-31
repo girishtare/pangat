@@ -9,6 +9,7 @@ import { shortDay, shortStamp } from "@/lib/when";
 import { Alert, Section } from "../../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../../HostChrome";
 import { CopyLink, DeleteHousehold, DetailsForm, ReplyForm, SaveAndBack } from "./HouseholdForms";
+import TripReplyForm from "./TripReplyForm";
 import CardDownload from "../CardDownload";
 import { SIDE_NAME, sideBadge } from "@/lib/sides";
 
@@ -33,6 +34,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
   ]);
   if (!hh || (host.side && host.side !== hh.side)) notFound();
   const party = host.event.kind !== "wedding";
+  const trip = host.event.kind === "trip";
   const groupName = party ? host.event.groups.find((g) => g.id === hh.groupId)?.name.en : null;
   const places = [...new Set((placeRows.data ?? []).map((r) => String(r.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const locationMr = hh.location ? (host.event.placeNamesMr[hh.location] ?? null) : null;
@@ -124,6 +126,15 @@ export default async function Household({ params }: { params: Promise<{ slug: st
           )}
           {invited.length === 0 ? (
             <Alert tone="warn">They are not invited to any function. Tick one under {party ? "Details" : "Details and invitations"}.</Alert>
+          ) : trip ? (
+            <TripReplyForm
+              slug={slug}
+              id={hh.id}
+              usual={hh.softCap ?? 2}
+              days={invited.map((f) => ({ id: f.id, name: f.name.en, plan: f.plan }))}
+              asksVeg={invited[0].catered && !invited[0].vegOnly}
+              replies={hh.responses}
+            />
           ) : (
             <ReplyForm
               slug={slug}
@@ -158,7 +169,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
               notes={hh.notes}
               lang={hh.slipLang}
               inviteBy={hh.inviteBy}
-              functions={host.functions.map((f) => ({
+              functions={(trip ? host.functions.slice(0, 1) : host.functions).map((f) => ({
                 id: f.id,
                 name: f.name.en,
                 invited: hh.functionIds.includes(f.id),
@@ -167,7 +178,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
               places={places}
               placesMr={host.event.placeNamesMr}
               isOwner={host.canManage}
-              party={party ? { groups: host.event.groups.map((g) => ({ id: g.id, name: g.name.en })), selected: hh.groupId ?? null, person: host.event.kind === "get_together" } : undefined}
+              party={party ? { groups: host.event.groups.map((g) => ({ id: g.id, name: g.name.en })), selected: hh.groupId ?? null, person: host.event.kind === "get_together" || trip } : undefined}
             />
           </Section>
           <DeleteHousehold slug={slug} id={hh.id} name={hh.nameEn} replied={hh.responses.length > 0} party={party} />

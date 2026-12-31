@@ -15,7 +15,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   }
   const { host } = gate;
   const eventName = host.event.name;
-  const functions = host.functions.map((f) => f.name);
+  // A trip has no function columns: every family is invited to all of it.
+  const functions = host.event.kind === "trip" ? [] : host.functions.map((f) => f.name);
   const file =
     host.event.kind === "wedding"
       ? await buildGuestTemplate({ eventName, functions, hostSide: host.side, englishOnly: !host.event.secondLang })

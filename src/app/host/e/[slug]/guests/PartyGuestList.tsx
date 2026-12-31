@@ -44,7 +44,8 @@ export default function PartyGuestList({
   const slug = host.event.slug;
   const root = `/host/e/${slug}/guests`;
   const groups = host.event.groups;
-  const person = host.event.kind === "get_together";
+  const trip = host.event.kind === "trip";
+  const person = host.event.kind === "get_together" || trip;
   const q = (query.q ?? "").trim().slice(0, 60);
   const parsed = parseSort(query.sort, query.dir);
   const sort: GuestSort = parsed.sort ?? "name";
@@ -150,13 +151,15 @@ export default function PartyGuestList({
     </th>
   );
 
+  // Every family is invited to all of a trip, so there is nothing to choose.
+  const choices = (trip ? functions.slice(0, 1) : functions).map((f) => ({ id: f.id, name: f.name.en }));
   const addLabel = person ? "+ Add a guest" : "+ Add a family";
   const add = functions.length > 0 && (
     <PopupButton label={addLabel} title={person ? "Add a family or person" : "Add a family"} wide>
       <AddHouseholdForm
         slug={slug}
         hostSide={null}
-        functions={functions.map((f) => ({ id: f.id, name: f.name.en }))}
+        functions={choices}
         places={[...new Set(guests.map((g) => (g.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
         placesMr={host.event.placeNamesMr}
         isOwner={host.canManage}
@@ -168,14 +171,14 @@ export default function PartyGuestList({
   const fromContacts = functions.length > 0 && (
     <AddFromContacts
       slug={slug}
-      functions={functions.map((f) => ({ id: f.id, name: f.name.en }))}
+      functions={choices}
       isOwner={host.canManage}
       placing={person ? null : { kind: "groups", groups: groups.map((g) => ({ id: g.id, name: g.name.en })) }}
     />
   );
   const importing = functions.length > 0 && (
     <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary" id="import-families">
-      <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several }} />
+      <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several: several && !trip }} />
       <p className="hint mt-4">Families already on the list are skipped, so the same file can be uploaded again after adding rows.</p>
     </PopupButton>
   );

@@ -2,8 +2,9 @@
 // additional-features 1.3 and 2.2). Used by the form and by the server's check.
 
 import { isValidDate, shiftDate } from "./events";
+import { MAX_PLAN, tripLength } from "./trip";
 
-export const NEW_KINDS = ["wedding", "birthday", "housewarming", "get_together"] as const;
+export const NEW_KINDS = ["wedding", "birthday", "housewarming", "get_together", "trip"] as const;
 export type NewKind = (typeof NEW_KINDS)[number];
 
 export function isNewKind(v: unknown): v is NewKind {
@@ -15,6 +16,7 @@ export const KIND_NAME: Record<string, string> = {
   birthday: "Birthday",
   housewarming: "Housewarming",
   get_together: "Get-together",
+  trip: "Trip",
 };
 
 export type Food = "both" | "veg" | "none";
@@ -139,6 +141,16 @@ export const KIND_SETUP: Record<NewKind, KindSetup> = {
     groups: [],
     askArrival: false,
   },
+  // Its days are its functions, made from the first and last day (src/lib/trip.ts).
+  trip: {
+    heading: "Where are you off to?",
+    questions: [{ key: "where", label: "Where you're staying", placeholder: "Sea Breeze Villa, Alibaug" }],
+    dateLabel: "First day",
+    cutoffDays: 14,
+    functions: [],
+    groups: [],
+    askArrival: false,
+  },
 };
 
 /** The name guests see, from the answers; "" until there is enough to go on. */
@@ -153,7 +165,7 @@ export function suggestName(kind: NewKind, answers: Record<string, string>): str
     const family = a("family").replace(/^the\s+/i, "").replace(/\s+family$/i, "");
     return family ? `The ${family} family's new home` : "";
   }
-  return a("what");
+  return kind === "get_together" ? a("what") : "";
 }
 
 /**
@@ -174,8 +186,10 @@ export interface NewEventInput {
   nameEn: string;
   nameMr: string;
   date: string;
+  /** A trip's last day; its functions are its days. */
+  last?: string;
   cutoff: string;
-  functions: { en: string; mr: string; date: string; time: string; food: string }[];
+  functions: { en: string; mr: string; date: string; time: string; food: string; plan?: string }[];
   groups: string[];
 }
 
@@ -203,11 +217,18 @@ export function checkNewEvent(input: NewEventInput, today: string): { errors: st
   else if (input.cutoff > input.date) bad("cutoff", "Replies must close before the event.");
   else if (input.cutoff < today) bad("cutoff", "Replies can't close in the past.");
 
-  if (input.functions.length === 0) bad("functions", "Tick at least one thing that happens.");
+  if (input.kind === "trip") {
+    const length = tripLength(input.date, input.last ?? "");
+    if (!length) {
+      if (isValidDate(input.date)) bad("last", "Choose the last day.");
+    } else if (!length.ok) bad("last", length.text);
+    if (input.functions.some((f) => (f.plan ?? "").length > MAX_PLAN)) bad("plan", `Keep the plan for a day to ${MAX_PLAN} characters.`);
+    if (input.functions.some((f) => !["both", "veg", "none"].includes(f.food))) bad("food", "Choose what food there is.");
+  } else if (input.functions.length === 0) bad("functions", "Tick at least one thing that happens.");
   else if (input.functions.length > 15) bad("functions", "An event can have at most 15 functions.");
   // With no event date the days are empty too: that is already reported above.
   const dated = isValidDate(input.date);
-  for (const f of input.functions) {
+  for (const f of input.kind === "trip" ? [] : input.functions) {
     if (!f.en || f.en.length > 60 || f.mr.length > 60) bad("functions", "Give each function a name (up to 60 characters).");
     if ((dated && !isValidDate(f.date)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time)) bad("functions", "Give each function a day and a time.");
     if (!["both", "veg", "none"].includes(f.food)) bad("functions", "Choose what food each function has.");

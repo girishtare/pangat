@@ -31,7 +31,7 @@ export function EventForm(props: {
   catererDueOn: string | null;
   catererFinalOn: string | null;
   /** Events other than weddings: one contact number, the arrival question, no caterer dates or slips. */
-  party?: { kindName: string; askArrival: boolean };
+  party?: { kindName: string; askArrival: boolean; trip: boolean };
 }) {
   const party = props.party;
   const [state, action, pending] = useFormAction(saveEvent.bind(null, props.slug), { keep: true });
@@ -85,6 +85,7 @@ export function EventForm(props: {
             <PhoneInput name="contactBride" label="Who guests can call" defaultValue={props.contactBride} className="input" placeholder="Not set: no call-us line" />
             <span className="hint mt-1 block">Shown on the reply page once replies close.</span>
           </label>
+          {!party.trip && (
           <fieldset>
             <legend className="text-base font-bold">What to ask guests</legend>
             <p className="hint mb-2">How many are coming is always asked. Veg or non-veg is asked wherever both are served.</p>
@@ -93,6 +94,7 @@ export function EventForm(props: {
               <span>When they will arrive</span>
             </label>
           </fieldset>
+          )}
         </>
       ) : (
       <fieldset className="grid gap-4 md:grid-cols-2">

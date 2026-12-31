@@ -47,3 +47,22 @@ describe("checkNewEvent", () => {
     expect(checkNewEvent({ ...ok, groups: ["a", "b", "c", "d", "e", "f", "g"] }, "2027-01-01").errors).toEqual(["You can have up to 6 groups."]);
   });
 });
+
+describe("checkNewEvent for a trip", () => {
+  const trip: NewEventInput = {
+    kind: "trip",
+    answers: { what: "Lonavala with the Joshis" },
+    nameEn: "Lonavala with the Joshis",
+    nameMr: "",
+    date: "2027-02-19",
+    last: "2027-02-21",
+    cutoff: "2027-02-05",
+    functions: ["2027-02-19", "2027-02-20", "2027-02-21"].map((date) => ({ en: "Day", mr: "", date, time: "12:00", food: "both" as const, plan: "Trek" })),
+    groups: [],
+  };
+  it("takes 2 to 14 days", () => {
+    expect(checkNewEvent(trip, "2027-01-01").errors).toEqual([]);
+    expect(checkNewEvent({ ...trip, last: trip.date }, "2027-01-01").errors).not.toEqual([]);
+    expect(checkNewEvent({ ...trip, last: "2027-03-05" }, "2027-01-01").errors).not.toEqual([]);
+  });
+});

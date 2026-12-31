@@ -2,6 +2,7 @@ import "server-only";
 import type { HostContext } from "./host";
 import { formatDay } from "./i18n";
 import { defaultText, displayPhone, fillMessage, guestLink, shortLink, textForLanguage, whatsappLink, type MessageKind } from "./outreach";
+import { tripRange } from "./trip";
 import type { Bilingual, Side } from "./types";
 
 interface Recipient {
@@ -26,6 +27,7 @@ export function householdMessage(host: HostContext, base: string, g: Recipient, 
   const lang = g.slipLang ?? "both";
   const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, host.event.secondLang);
   const cards = cardLinks(host, base, g);
+  const starts = host.functions.map((f) => f.startsAt);
   return fillMessage(textForLanguage(template, lang), {
     name: g.nameEn,
     nameMr: g.nameMr,
@@ -33,6 +35,8 @@ export function householdMessage(host: HostContext, base: string, g: Recipient, 
     eventMr: name.mr,
     date: formatDay(host.event.cutoffAt, "en"),
     dateMr: formatDay(host.event.cutoffAt, host.event.secondLang ?? "mr"),
+    days: tripRange(starts, "en", "long"),
+    daysMr: tripRange(starts, host.event.secondLang ?? "en", "long"),
     // Families on events without sides have no side: one contact for the event.
     phone: displayPhone(host.event.contactPhone[g.side ?? "bride"]),
     // /i/<code> opens the reply page in the household's language, like ?l= on the long link.

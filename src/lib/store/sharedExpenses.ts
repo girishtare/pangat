@@ -85,14 +85,14 @@ export async function loadBook(client: SupabaseClient, eventId: string): Promise
 
 /** Families that have replied, by name. */
 export async function loadFamilies(client: SupabaseClient, eventId: string): Promise<Family[]> {
-  const { data, error } = await client.from("households").select("id, name_en, mobile, responses(status, heads, nonveg)").eq("event_id", eventId).order("name_en").range(0, 9999);
+  const { data, error } = await client.from("households").select("id, name_en, mobile, responses(function_id, status, heads, nonveg)").eq("event_id", eventId).order("name_en").range(0, 9999);
   if (error) throw new Error(`families lookup failed: ${error.message}`);
   return (data ?? [])
     .filter((h) => h.responses.length > 0)
     .map((h) => {
       const yes = h.responses.filter((r) => r.status === "yes");
       const most = (list: number[], least: number) => Math.min(30, Math.max(least, ...list));
-      return { id: h.id, name: h.name_en, mobile: h.mobile, coming: yes.length > 0, size: most(yes.map((r) => r.heads), 1), nonveg: most(yes.map((r) => r.nonveg), 0) };
+      return { id: h.id, name: h.name_en, mobile: h.mobile, coming: yes.length > 0, size: most(yes.map((r) => r.heads), 1), nonveg: most(yes.map((r) => r.nonveg), 0), heads: Object.fromEntries(yes.map((r) => [r.function_id, r.heads])) };
     });
 }
 

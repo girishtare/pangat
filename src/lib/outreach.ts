@@ -55,6 +55,12 @@ export function defaultText(kind: MessageKind, eventKind: string, second: Second
   const base = second === "hi" ? HINDI_TEXT[kind] : DEFAULT_TEXT[kind];
   const text = second ? base : textForLanguage(base, "en");
   if (eventKind === "wedding" || kind !== "invite") return text;
+  if (eventKind === "trip") {
+    return text
+      .replace("{event_mr} के लिए आपको सादर निमंत्रण। निमंत्रण पत्रिका देखने और {date_mr} तक यह बताने के लिए कि कौन-कौन आएगा", "{event_mr} ({days_mr}) के लिए आपको सादर निमंत्रण। {date_mr} तक यह बताने के लिए कि आप में से कितने और किन दिनों आएँगे")
+      .replace("{event_mr} साठी आपणांस सस्नेह निमंत्रण. निमंत्रण पत्रिका पाहण्यासाठी आणि {date_mr} पर्यंत कोण कोण येणार ते कळवण्यासाठी", "{event_mr} ({days_mr}) साठी आपणांस सस्नेह निमंत्रण. आपण किती जण आणि कोणत्या दिवशी येणार ते {date_mr} पर्यंत कळवण्यासाठी")
+      .replace("You are warmly invited to {event_en}. Open this link to see the invitation card and tell us who's coming by {date_en}:", "You are warmly invited to {event_en}, {days_en}. Open this link to tell us how many of you are coming and on which days, by {date_en}:");
+  }
   return text
     .replace("निमंत्रण पत्रिका देखने", "कार्यक्रम की जानकारी देखने")
     .replace("निमंत्रण पत्रिका पाहण्यासाठी", "कार्यक्रमाची माहिती पाहण्यासाठी")
@@ -68,6 +74,9 @@ export interface MessageVars {
   eventMr: string | null;
   date: string;
   dateMr: string;
+  /** A trip's first to last day, for its invitation. */
+  days?: string | null;
+  daysMr?: string | null;
   phone: string | null;
   link: string;
   /** The invitation card links; null or missing when that card isn't uploaded (or not for this household). */
@@ -87,6 +96,8 @@ export function fillMessage(template: string, v: MessageVars): string {
     "{event_mr}": v.eventMr || v.event,
     "{date_en}": v.date,
     "{date_mr}": v.dateMr,
+    "{days_en}": v.days ?? "",
+    "{days_mr}": v.daysMr ?? v.days ?? "",
     // Older names, kept so texts saved before still fill in.
     "{name}": v.name,
     "{event}": v.event,

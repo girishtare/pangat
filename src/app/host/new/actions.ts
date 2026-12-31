@@ -6,6 +6,7 @@ import { istInputToIso, makeSlug } from "@/lib/events";
 import { signedInUser } from "@/lib/host";
 import { languagesFor } from "@/lib/languages";
 import { checkNewEvent, defaultName, isNewKind, KIND_SETUP, type NewEventInput } from "@/lib/newEvent";
+import { tripDates, tripDay } from "@/lib/trip";
 import { createEvent, MAX_OWNED_EVENTS, ownedEventCount, slugTaken } from "@/lib/store/admin";
 
 export type NewEventState = { errors: string[]; fields: string[] } | null;
@@ -31,15 +32,24 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
   const chosen = text(fd.get("secondLang"));
   const secondLang = languagesFor(kind).find((l) => l === chosen) ?? null;
   const marathiText = (name: string) => (secondLang ? text(fd.get(name)) : "");
+  const trip = kind === "trip";
+  const first = text(fd.get("date"));
+  const last = trip ? text(fd.get("last")) : undefined;
   const input: NewEventInput = {
     kind,
     answers: Object.fromEntries(setup.questions.map((q) => [q.key, text(fd.get(`q_${q.key}`))])),
     nameEn: text(fd.get("nameEn")),
     nameMr: marathiText("nameMr"),
-    date: text(fd.get("date")),
+    date: first,
+    last,
     cutoff: text(fd.get("cutoff")),
     // One "row" per ticked function, in the order on the page.
-    functions: fd.getAll("row").map((id) => ({
+    functions: trip
+      ? tripDates(first, last!).map((date) => {
+          const day = tripDay(date, secondLang);
+          return { en: day.nameEn, mr: day.nameMr ?? "", date, time: "12:00", food: text(fd.get("food")), plan: text(fd.get(`plan_${date}`)) };
+        })
+      : fd.getAll("row").map((id) => ({
       en: text(fd.get(`fnEn_${id}`)),
       mr: marathiText(`fnMr_${id}`),
       date: text(fd.get(`fnDate_${id}`)),
@@ -71,13 +81,14 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
         mapUrl: input.answers.map || null,
         catered: f.food !== "none",
         vegOnly: f.food === "veg",
+        plan: f.plan || null,
         sortOrder: i + 1,
       })),
       kind,
       secondLang,
       groups: input.groups.map((en, i) => ({ nameEn: en, nameMr: marathi.get(en) ?? null, sortOrder: i + 1 })),
       // Slips and caterer numbers are for weddings until their stages; children is stage 3.
-      switches: { askArrival: fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: true },
+      switches: { askArrival: !trip && fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: true },
     });
   } catch (err) {
     console.error("createEventAction failed", err);
