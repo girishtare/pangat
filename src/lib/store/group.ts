@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { FRIEND_KINDS, googleName, hasFriends, letInEmail } from "../friends";
 import { groupNotice, guessFamily, type GuessFamily } from "../group";
+import type { DetailChange } from "../guestDetails";
 import { sendCardMail } from "../mail";
 import { publicBaseUrl } from "../site";
 import { todayIst } from "../todo";
@@ -189,10 +190,19 @@ export async function turnDown(eventId: string, requestId: string): Promise<bool
   return (data ?? []).length > 0;
 }
 
-export async function saveFamilyEmails(eventId: string, changes: { id: string; emails: string[] }[]): Promise<void> {
-  const results = await Promise.all(changes.map((c) => admin().from("households").update({ emails: c.emails }).eq("event_id", eventId).eq("id", c.id)));
+/** Saves just what changed. A family is invited on WhatsApp when it has a mobile, as on its own page. */
+export async function saveFamilyDetails(eventId: string, changes: DetailChange[]): Promise<void> {
+  const results = await Promise.all(
+    changes.map(({ id, ...c }) =>
+      admin()
+        .from("households")
+        .update(c.mobile === undefined ? c : { ...c, invite_by_wa: !!c.mobile, invite_by_card: !c.mobile })
+        .eq("event_id", eventId)
+        .eq("id", id),
+    ),
+  );
   const bad = results.find((r) => r.error);
-  if (bad) throw new Error(`saving emails failed: ${bad.error!.message}`);
+  if (bad) throw new Error(`saving guests' details failed: ${bad.error!.message}`);
 }
 
 /** The families as guessFamily takes them. */

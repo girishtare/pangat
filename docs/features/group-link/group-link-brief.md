@@ -20,7 +20,7 @@ Design: https://claude.ai/artifact/YGi9s3yZJrroMyYBVCP3BC (approved by the owner
 | --- | --- |
 | Guest page | `src/app/g/[code]/page.tsx`, `src/app/friends/GroupBoxes.tsx`, `groupActions.ts` |
 | Owner's page | `src/app/host/e/[slug]/whatsapp/GroupLink.tsx`, `groupData.ts`, `groupActions.ts` |
-| Guests' emails | `src/app/host/e/[slug]/whatsapp/emails/` |
+| Guests' details (mobile, location, emails; owner, 31 Dec) | `src/app/host/e/[slug]/whatsapp/emails/`, checks in `src/lib/guestDetails.ts` |
 | Rules | `src/lib/group.ts`, `src/lib/emails.ts` (tests in `tests/group.test.ts`) |
 | Database access | `src/lib/store/group.ts`; migration 0043 |
 | Emails held back | `src/app/api/notices/route.ts` |
