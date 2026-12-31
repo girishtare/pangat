@@ -16,8 +16,8 @@ import { countCode, joinFamily, joinTarget, letIn, listMembers, putOut } from "@
 import { codeClient, hostClient } from "@/lib/supabase/session";
 import { isPlausibleToken } from "@/lib/token";
 
-// Signing in as a friend, and joining a family. No passwords: Google, or six
-// digits by email.
+// Signing in as a friend, and joining a family. No passwords: Google, or a
+// code by email.
 
 export type Answer = { ok: true } | { ok: false; error: string };
 /** The link someone signs in from; null: none. */
@@ -62,7 +62,7 @@ export async function sendCode(from: SignInFrom, address: string): Promise<Answe
       if (!target?.event.access.signIn) return no("Sign-in is off for this event.");
       if (!(await countCode(target.householdId))) return no("This link has sent several codes in the last hour. Try again later, or continue with Google.");
     }
-    const supabase = await codeClient();
+    const supabase = await codeClient("send");
     if (!supabase) return no(NOT_NOW);
     const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: from !== null || (await isSavedEmail(email.data)), data: { friend: true } } });
     if (!error || (from === null && (error.code === "otp_disabled" || error.code === "user_not_found"))) return { ok: true };
@@ -81,7 +81,7 @@ export async function checkCode(address: string, digits: string): Promise<Answer
   const token = readCode(digits);
   if (!email.success) return no("Check the email address.");
   if (!token) return no("Type the whole code from the email.");
-  const supabase = await codeClient();
+  const supabase = await codeClient("check");
   if (!supabase) return no(NOT_NOW);
   const { error } = await supabase.auth.verifyOtp({ email: email.data, token, type: "email" });
   if (!error) return { ok: true };
