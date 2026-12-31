@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { METHODS, type Method } from "@/lib/expenses";
+import { formatRupees as rs, METHODS, type Method } from "@/lib/expenses";
 import { isValidDate } from "@/lib/events";
 import { normaliseMobile } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
@@ -28,6 +28,7 @@ import {
   type SharerDraft,
   type Transfer,
 } from "@/lib/sharedExpenses";
+import { arrivedText, expenseChange, nameIn, removedText } from "@/lib/friends";
 import { loadContacts } from "@/lib/store/contacts";
 import * as store from "@/lib/store/sharedExpenses";
 import { todayIst } from "@/lib/todo";
@@ -83,13 +84,16 @@ export async function saveSharedExpenseAction(slug: string, sent: ExpenseDraft):
     if (draft.id && (!saved || saved.version !== draft.version)) return STALE;
     const r = readExpense(draft, book, saved, host.functions.map((f) => f.id));
     if (!r.ok) return r.error;
-    const id = await store.saveSharedExpense(host.event.id, host.userId, draft.id, draft.version, r.row);
+    const id = await store.saveSharedExpense(host.event.id, host.userId, draft.id, draft.version, r.row, store.THE_HOST, expenseChange(saved, r.row));
     return id === "stale" ? STALE : { ok: true, id };
   });
 }
 
 export async function deleteSharedExpenseAction(slug: string, id: string): Promise<Result> {
-  return asOwner(slug, async ({ host }) => ((await store.deleteSharedExpense(host.event.id, id)) ? undefined : "That expense was already deleted."));
+  return asOwner(slug, async ({ host, book }) => {
+    const e = book.expenses.find((x) => x.id === id);
+    if (!e || !(await store.deleteSharedExpense(host.event.id, id, null, store.THE_HOST, removedText(e, book)))) return "That expense was already deleted.";
+  });
 }
 
 /* ---------- Who's sharing ---------- */
@@ -134,6 +138,11 @@ export async function saveSharersAction(slug: string, sent: SharerDraft[], start
       return { id: e.id, version: e.version, shares: sharing.map((p, i) => ({ person: p.id, weight: p.size, share: parts[i] })) };
     });
     if (!(await store.savePeople(host.event.id, rows, start, share))) return STALE;
+    if (start) await store.logChange(host.event.id, store.THE_HOST, `split the costs between ${sharing.length} families`);
+    else {
+      const before = new Map(book.people.filter((p) => p.sharing).map((p) => [p.id, p.size]));
+      if (before.size !== sharing.length || sharing.some((p) => before.get(p.id) !== p.size)) await store.logChange(host.event.id, store.THE_HOST, "changed who shares the costs");
+    }
   });
 }
 
@@ -147,6 +156,7 @@ export async function dropOutAction(slug: string, person: string, pick: OutPick,
     if (!p || p.host || p.out) return STALE;
     if (pick !== "back" && pick !== "keep" && pick !== "some") return "Choose one first.";
     if (!(await store.dropPerson(host.event.id, person, dropOut(book, person, pick, still, balances(book).get(person)!.put)))) return STALE;
+    await store.logChange(host.event.id, store.THE_HOST, `took ${p.name} out: they can’t come any more`);
   });
 }
 
@@ -214,11 +224,17 @@ export async function addAdvanceAction(slug: string, a: { person: string; amount
     if (!METHODS.includes(a.method as Method) || a.method === "card") return "Choose how it came in.";
     if (!book.people.some((p) => p.id === a.person && p.sharing && !p.host)) return STALE;
     await store.addAdvance(host.event.id, { person: a.person, amount, paidOn: a.paidOn, method: a.method as Method });
+    // It's in now, so a friend's "I've paid" for it is answered.
+    await store.removeClaims(host.event.id, { from: a.person, kind: "advance" });
+    await store.logChange(host.event.id, store.THE_HOST, `got ${rs(amount)} in advance from ${book.people.find((p) => p.id === a.person)!.name}`);
   });
 }
 
 export async function undoAdvanceAction(slug: string, person: string): Promise<Result> {
-  return asOwner(slug, ({ host }) => store.removeAdvances(host.event.id, person));
+  return asOwner(slug, async ({ host, book }) => {
+    await store.removeAdvances(host.event.id, person);
+    await store.logChange(host.event.id, store.THE_HOST, `took back that ${book.people.find((p) => p.id === person)?.name ?? "someone"}’s advance is in`);
+  });
 }
 
 export async function settleNowAction(slug: string, settling: boolean): Promise<Result> {
@@ -235,9 +251,39 @@ export async function markPaidAction(slug: string, t: Transfer): Promise<Result>
     const toGiveBack = t.from === hostId && book.people.some((p) => p.id === t.to && p.out) && t.amount > 0 && stillDue(book, b, t.to) === t.amount;
     if (!toPay && !toGiveBack) return STALE;
     await store.addSharedSettlement(host.event.id, t);
+    await store.removeClaims(host.event.id, { from: t.from, to: t.to, kind: "settle" });
+    await store.logChange(host.event.id, store.THE_HOST, `marked ${rs(t.amount)} from ${nameIn(book, t.from)} to ${nameIn(book, t.to)} as paid`);
   });
 }
 
 export async function undoPaidAction(slug: string, id: string): Promise<Result> {
-  return asOwner(slug, ({ host }) => store.removeSharedSettlement(host.event.id, id));
+  return asOwner(slug, async ({ host, book }) => {
+    const t = book.settlements.find((s) => s.id === id);
+    if (!t) return STALE;
+    await store.removeSharedSettlement(host.event.id, id);
+    await store.logChange(host.event.id, store.THE_HOST, `took back that ${nameIn(book, t.from)} paid ${nameIn(book, t.to)} ${rs(t.amount)}`);
+  });
+}
+
+/* ---------- What friends say ---------- */
+
+/** A friend's "I've paid": it arrived, or not yet. The host can answer for anyone. */
+export async function answerClaimAction(slug: string, id: string, arrived: boolean): Promise<Result> {
+  return asOwner(slug, async ({ host, book }) => {
+    const c = book.claims.find((x) => x.id === id);
+    if (!c) return STALE;
+    if (!arrived) return store.removeClaims(host.event.id, { id });
+    if (!(await store.confirmClaim(host.event.id, id, null, todayIst(), store.THE_HOST, arrivedText(book, c)))) return STALE;
+  });
+}
+
+/** Where friends pay the host back. */
+export async function saveHostUpiAction(slug: string, upi: string): Promise<Result> {
+  return asOwner(slug, ({ host, hostId }) => store.saveUpi(host.event.id, hostId, text(upi, 100) || null));
+}
+
+/** The host has seen what friends added. Doesn't refresh the page, so New stays until the next visit. */
+export async function seenAction(slug: string): Promise<void> {
+  const gate = await hostGate(slug);
+  if (gate.ok && gate.host.canManage && gate.host.event.kind !== "wedding") await store.updateSettings(gate.host.event.id, { seen_at: new Date().toISOString() });
 }

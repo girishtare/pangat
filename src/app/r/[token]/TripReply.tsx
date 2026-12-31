@@ -27,6 +27,7 @@ export default function TripReply({
   onNotUs,
   clearError,
   closedNote,
+  friendsCard,
 }: {
   view: HouseholdView;
   lang: Lang;
@@ -42,6 +43,7 @@ export default function TripReply({
   onNotUs: (() => void) | null;
   clearError: () => void;
   closedNote: React.ReactNode;
+  friendsCard: React.ReactNode;
 }) {
   const days = view.functions;
   const ids = days.map((d) => d.id);
@@ -231,6 +233,7 @@ export default function TripReply({
             </div>
           )}
           {closed && closedNote}
+          {(!closed || replied.size > 0) && friendsCard}
           <div className="pb-6" />
         </>
       )}

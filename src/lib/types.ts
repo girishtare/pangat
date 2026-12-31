@@ -64,6 +64,8 @@ export interface HouseholdView {
   contactPhone?: string | null;
   /** Set for events other than weddings: their reply page says "host", and may skip the arrival question. */
   party?: { askArrival: boolean; trip: boolean };
+  /** Get-togethers and trips: they can sign in to see who else is in and the costs (null: they can’t). */
+  friends?: { list: boolean; costs: boolean } | null;
 }
 
 /** One household x function pair, as the forecast and dashboard see it. */

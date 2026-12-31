@@ -49,7 +49,8 @@ Authentication → Emails → Templates. Replace the link in each with these, so
 the link is checked on Pangat's server (works even when the email opens in a
 different app from the one used to sign up):
 
-**Confirm signup**
+**Confirm signup**: since friends sign in with a code (31 Dec) this is `supabase/templates/confirm.html`, and
+**Magic link or OTP** is `supabase/templates/magic-link.html` (see `supabase/templates/README.md`). The first version was:
 ```html
 <h2>Confirm your Pangat account</h2>
 <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/host">Confirm my email</a></p>
@@ -88,3 +89,20 @@ different app from the one used to sign up):
 - Supabase's free plan pauses after a week without activity: consider Pro.
 - Phone-number sign-up needs an SMS provider and Indian DLT registration
   (sender ID and templates); not built yet.
+
+## Friends' codes: limits (31 Dec)
+
+Friends of a get-together or trip sign in with Google or six digits by email.
+Google sends no email. In Authentication → Rate Limits:
+
+- **Emails sent per hour**: 100 (it starts at 30 with your own SMTP). Gmail's own
+  limit is about 500 a day.
+- **Sign-ups and sign-ins** and **Token verifications**: these count requests per
+  IP address every 5 minutes (30 each to start). Codes are asked for by Pangat's
+  server, so without help every friend shares one allowance. Either raise both to
+  150, or turn on **IP address forwarding**: Pangat then passes on each visitor's
+  own address (`codeClient` in `src/lib/supabase/session.ts`). Forwarding needs
+  `SUPABASE_SERVICE_ROLE_KEY` in Vercel to be a new-style secret key (it starts
+  with `sb_secret_`); with an older key, raise the numbers.
+
+Pangat's own limit: 6 codes an hour from any one family's link.

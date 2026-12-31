@@ -14,6 +14,7 @@ import type {
 } from "../types";
 import type { Helper, Task } from "../todo";
 import type { NormalisedAnswer } from "../validate";
+import { hasFriends } from "../friends";
 import { onlyChangedReplies } from "./changed";
 import { toSecondCode } from "../languages";
 
@@ -97,6 +98,7 @@ export const supabaseStore = {
       functions,
       responses: (row.responses ?? []).map(toResponse),
       ...(row.events?.kind && row.events.kind !== "wedding" ? { party: { askArrival: row.events.ask_arrival !== false, trip: row.events.kind === "trip" } } : {}),
+      friends: hasFriends(row.events?.kind ?? "") && row.events.guest_sign_in && (row.events.guest_list || row.events.guest_costs) ? { list: row.events.guest_list, costs: row.events.guest_costs } : null,
       contactPhone: (row.side === "groom" ? row.events?.contact_phone_groom : row.events?.contact_phone_bride) ?? null,
       cards: (["mr", "en"] as const).filter(
         (l) => (row.slip_lang === "both" || row.slip_lang === l) && !!row.events?.[`card_${row.side}_${l}_path`],

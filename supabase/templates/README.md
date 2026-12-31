@@ -26,3 +26,20 @@ To use it:
 Pangat fills these when it sends an invitation (`sendInvite` in `src/lib/store/admin.ts`):
 `.Data.full_name`, `.Data.invited_by`, `.Data.event_name`, `.Data.role_label`.
 Each has a fallback in the template, so an invitation sent another way still reads well.
+
+## Magic link or OTP, and Confirm sign up (friends' six digits)
+
+Friends sign in with six digits by email (31 Dec, migration 0042). Supabase picks
+the template: **Confirm sign up** the first time someone uses their email, **Magic
+link or OTP** after that. Until both hold these files, the email carries a link
+instead of the digits and friends can't finish signing in by email (Google works).
+
+The same script writes both files. In **Authentication** → **Emails**:
+
+| Template | Subject | Body |
+|---|---|---|
+| Magic link or OTP | `Your Pangat code: {{ .Token }}` | all of `magic-link.html` |
+| Confirm sign up | `Your Pangat sign-in` | all of `confirm.html` |
+
+`confirm.html` shows the digits to friends (`.Data.friend`) and the usual Confirm
+button to someone who created an account with a password.

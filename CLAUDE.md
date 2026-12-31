@@ -126,6 +126,12 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - Days change only through Event settings → Change the dates (`change_trip_dates`): replies for days that stay are kept, a new day is unanswered (a "no" stays a "no"), a family left with no day goes back to waiting. Never add or remove a trip's functions any other way.
     - Migration 0041 (additive: kind, `functions.plan`, `create_event` takes the plan, `change_trip_dates`; SQL proof in `supabase/tests/0041_trip.sql`, always rolls back). Marathi and Hindi wording is a draft for a native reader.
 
+14. Friends' sign-in (owner, 31 Dec; design approved the same day: https://claude.ai/artifact/Hrr96FMmN8pYBxd7diHFnK; rules and file list in `docs/features/friends-sign-in/friends-sign-in-brief.md`). **Get-togethers and trips only.** Replying still needs no login. Friends sign in with Google or six digits by email, first from their own family's link (`/join/<token>`), then see the event, who's coming and the costs (`/e/<slug>`), and add what their family paid.
+    - Friends' pages read with the service-role key behind `friendGate` (`src/lib/guest.ts`), so whatever a page passes to the browser must go through `forFriend`: never another family's mobile, email, link or notes.
+    - Every write to shared expenses, payments and settlements goes through the store functions that also add a line to `shared_changes`; keep it that way, as friends are told every change is listed.
+    - Supabase's **Magic link or OTP** and **Confirm sign up** templates must be the files in `supabase/templates`, or the emailed code never shows. Limits: `docs/auth-setup.md`.
+    - Migration 0042 (additive; SQL proof in `supabase/tests/0042_friends_sign_in.sql`, always rolls back). Marathi and Hindi on the reply page's card are drafts; the signed-in pages are English only.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

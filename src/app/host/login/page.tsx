@@ -37,12 +37,15 @@ export default async function HostLogin({ searchParams }: { searchParams: Promis
     <AuthShell
       tab="login"
       title="Welcome back"
-      subtitle="Sign in to see who is coming. For hosts and co-owners of an event."
+      subtitle="Sign in to your events, the ones you host and the ones you’re invited to."
     >
       {error && LINK_ERRORS[error] && <AuthNote>{LINK_ERRORS[error]}</AuthNote>}
       <GoogleButton />
       <OrDivider />
       <LoginForm />
+      <Link href="/sign-in" className="mt-4 flex min-h-11 items-center justify-center font-semibold text-kumkum underline underline-offset-2">
+        Email me a code instead
+      </Link>
     </AuthShell>
   );
 }

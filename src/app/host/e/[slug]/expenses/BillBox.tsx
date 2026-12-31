@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { ExternalLink, Paperclip, Trash2, Upload } from "lucide-react";
 import { billRemove, billUploadDone, billUploadStart } from "./actions";
 
-const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
+export const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const TYPES = ACCEPT.split(",");
 const MAX = 20 * 1024 * 1024;
 
@@ -16,15 +16,20 @@ export function billFileProblem(f: File): string | null {
   return null;
 }
 
-/** Sends a bill straight from the browser to private Storage through a one-time link, then records it on the expense. */
-export async function uploadBill(slug: string, expenseId: string, file: File): Promise<{ ok: boolean; text: string }> {
-  const s = await billUploadStart(slug, expenseId, file.size, file.type);
+type Start = { ok: true; url: string; path: string } | { ok: false; message: string };
+
+/** Sends a bill straight from the browser to private Storage through a one-time link (`begin`), then records it on the expense (`finish`). */
+export async function sendBill(file: File, begin: (size: number, type: string) => Promise<Start>, finish: (path: string) => Promise<{ ok: boolean; message: string } | null>): Promise<{ ok: boolean; text: string }> {
+  const s = await begin(file.size, file.type);
   if (!s.ok) return { ok: false, text: s.message };
   const put = await fetch(s.url, { method: "PUT", body: file, headers: { "content-type": file.type, "x-upsert": "false" } });
   if (!put.ok) return { ok: false, text: "The bill didn't upload. Check your connection and try again." };
-  const d = await billUploadDone(slug, expenseId, s.path);
+  const d = await finish(s.path);
   return d ? { ok: d.ok, text: d.message } : { ok: false, text: "Something went wrong. Please try again." };
 }
+
+export const uploadBill = (slug: string, expenseId: string, file: File) =>
+  sendBill(file, (size, type) => billUploadStart(slug, expenseId, size, type), (path) => billUploadDone(slug, expenseId, path));
 
 /**
  * The bill or receipt of one expense. Editing: upload, view, replace or remove

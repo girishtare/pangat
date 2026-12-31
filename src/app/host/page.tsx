@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { listMyEvents, signedInUser } from "@/lib/host";
+import { listMyEvents, signedInUser, type MyEvent } from "@/lib/host";
 import { sideName } from "@/lib/sides";
 import { forecast } from "@/lib/forecast";
 import { KIND_NAME } from "@/lib/newEvent";
@@ -9,6 +9,7 @@ import type { DashboardData } from "@/lib/types";
 import { getStore } from "@/lib/store";
 import { fullestDay, tripRange } from "@/lib/trip";
 import { dayMonthYear } from "@/lib/when";
+import { invitedEvents, type InvitedEvent } from "./invited";
 import { ArrowRight, CalendarDays, PartyPopper, Plus } from "lucide-react";
 import Dashboard from "./Dashboard";
 import AccountHeader from "./AccountHeader";
@@ -55,14 +56,20 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
     );
   }
 
-  const events = await listMyEvents(who.client);
+  const [events, invited] = await Promise.all([listMyEvents(who.client), invitedEvents(who.userId)]);
   const { all } = await searchParams;
-  // Most hosts have one event: take them straight to it.
-  if (events.length === 1 && !all) redirect(`/host/e/${events[0].slug}`);
+  // Most people have one event: take them straight to it.
+  if (events.length + invited.length === 1 && !all) redirect(events.length ? `/host/e/${events[0].slug}` : `/e/${invited[0].slug}`);
   // Read as this host, so a one-side co-owner's figure is their side's.
   const expected = new Map(
     await Promise.all(events.map(async (e) => [e.slug, expectedLine(e.kind, await loadDashboard(who.client, e.slug))] as const)),
   );
+
+  // One list, soonest first, whether they host it or are invited.
+  const cards = [
+    ...events.map((e) => ({ at: e.firstStartsAt, card: <HostedCard key={e.slug} e={e} expected={expected.get(e.slug) ?? null} /> })),
+    ...invited.map((e) => ({ at: e.startsAt, card: <InvitedCard key={`invited-${e.slug}`} e={e} /> })),
+  ].sort((a, b) => (a.at ?? "9").localeCompare(b.at ?? "9"));
 
   const create = (
     <Link href="/host/new" className="btn btn-primary min-h-12 w-full px-6 text-base sm:w-auto">
@@ -81,10 +88,10 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
             <h1 className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.125rem]">Your events</h1>
             <p className="mt-1 text-ink-soft">Choose an event to continue.</p>
           </div>
-          {events.length > 0 && create}
+          {cards.length > 0 && create}
         </div>
 
-        {events.length === 0 ? (
+        {cards.length === 0 ? (
           <div className="card mt-6 flex flex-col items-center gap-4 px-6 py-10 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-kumkum-soft text-kumkum">
               <PartyPopper className="h-7 w-7" aria-hidden="true" />
@@ -98,35 +105,61 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
         ) : (
           /* Two cards a row from tablets up, one on phones. */
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
-            {events.map((e) => (
-              <li key={e.slug} className="flex">
-                <article className="card relative flex w-full flex-col p-5 transition-colors hover:border-kumkum">
-                  <span className="badge badge-yes self-start whitespace-normal">
-                    {e.role === "owner" ? "Owner" : e.kind === "wedding" ? `Co-owner · ${sideName(e.side)}` : "Co-owner"}
-                  </span>
-                  <p className="mt-3 text-sm font-semibold text-ink-soft">{KIND_NAME[e.kind] ?? "Event"}</p>
-                  <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{e.name.en}</h2>
-                  <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-soft">
-                    <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {!e.firstStartsAt ? "No functions yet" : e.kind === "trip" ? tripRange([e.firstStartsAt, e.lastStartsAt!]) : dayMonthYear(e.firstStartsAt)}
-                  </p>
-                  {expected.get(e.slug) && <p className="mt-2 font-bold text-kumkum">{expected.get(e.slug)}</p>}
-                  <span className="min-h-4 flex-1" aria-hidden="true" />
-                  {/* The whole card opens the event; the button is the visible, large tap target. */}
-                  <Link
-                    href={`/host/e/${e.slug}`}
-                    aria-label={`Open ${e.name.en}`}
-                    className="btn btn-secondary btn-sm self-stretch after:absolute after:inset-0 after:rounded-[1.25rem] after:content-[''] sm:self-end"
-                  >
-                    Open event
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </article>
-              </li>
-            ))}
+            {cards.map((c) => c.card)}
           </ul>
         )}
       </main>
     </div>
+  );
+}
+
+function HostedCard({ e, expected }: { e: MyEvent; expected: string | null }) {
+  return (
+    <li className="flex">
+      <article className="card relative flex w-full flex-col p-5 transition-colors hover:border-kumkum">
+        <span className="badge badge-yes self-start whitespace-normal">
+          {e.role === "owner" ? "Hosting" : e.kind === "wedding" ? `Co-owner · ${sideName(e.side)}` : "Co-owner"}
+        </span>
+        <p className="mt-3 text-sm font-semibold text-ink-soft">{KIND_NAME[e.kind] ?? "Event"}</p>
+        <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{e.name.en}</h2>
+        <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-soft">
+          <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {!e.firstStartsAt ? "No functions yet" : e.kind === "trip" ? tripRange([e.firstStartsAt, e.lastStartsAt!]) : dayMonthYear(e.firstStartsAt)}
+        </p>
+        {expected && <p className="mt-2 font-bold text-kumkum">{expected}</p>}
+        <span className="min-h-4 flex-1" aria-hidden="true" />
+        {/* The whole card opens the event; the button is the visible, large tap target. */}
+        <Link
+          href={`/host/e/${e.slug}`}
+          aria-label={`Open ${e.name.en}`}
+          className="btn btn-secondary btn-sm self-stretch after:absolute after:inset-0 after:rounded-[1.25rem] after:content-[''] sm:self-end"
+        >
+          Open event
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </article>
+    </li>
+  );
+}
+
+function InvitedCard({ e }: { e: InvitedEvent }) {
+  return (
+    <li className="flex">
+      <article className="card relative flex w-full flex-col p-5 transition-colors hover:border-kumkum">
+        <span className="badge badge-partly self-start">Invited</span>
+        <p className="mt-3 text-sm font-semibold text-ink-soft">{KIND_NAME[e.kind] ?? "Event"}</p>
+        <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{e.name}</h2>
+        <p className="wrap-names mt-1.5 flex items-center gap-2 text-sm text-ink-soft">
+          <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {[e.when, e.family].filter(Boolean).join(" · ")}
+        </p>
+        {e.line && <p className={`mt-2 font-bold ${e.line.owes ? "text-haldi-deep" : "text-kumkum"}`}>{e.line.text}</p>}
+        <span className="min-h-4 flex-1" aria-hidden="true" />
+        <Link href={`/e/${e.slug}`} aria-label={`Open ${e.name}`} className="btn btn-secondary btn-sm self-stretch after:absolute after:inset-0 after:rounded-[1.25rem] after:content-[''] sm:self-end">
+          Open event
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </article>
+    </li>
   );
 }

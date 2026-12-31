@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "./config";
@@ -24,6 +24,28 @@ export async function hostClient(): Promise<SupabaseClient | null> {
           // the session on every /host request, so this is safe to ignore.
         }
       },
+    },
+  });
+}
+
+/**
+ * For emailed codes only. Supabase counts code requests by IP address, and
+ * ours all come from this server, so everyone would share one allowance. With
+ * a secret key it accepts the visitor's own address in sb-forwarded-for
+ * ("IP address forwarding", docs/auth-setup.md). Same cookies, so checking a
+ * code signs the person in. Never read data with this client.
+ */
+export async function codeClient(): Promise<SupabaseClient | null> {
+  const cfg = supabaseConfig();
+  if (!cfg?.publishableKey) return null;
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim();
+  if (!ip || !cfg.serviceRoleKey.startsWith("sb_secret_")) return hostClient();
+  const store = await cookies();
+  return createServerClient(cfg.url, cfg.serviceRoleKey, {
+    global: { headers: { "sb-forwarded-for": ip } },
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => list.forEach(({ name, value, options }) => store.set(name, value, options)),
     },
   });
 }
