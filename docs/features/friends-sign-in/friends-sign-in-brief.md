@@ -5,7 +5,7 @@ Approved by the owner, 31 December 2026. Design: https://claude.ai/artifact/Hrr9
 ## Rules
 
 1. **Replying never needs a sign-in.** The family's link (`/r/<token>`) works as before; a card on it leads to signing in.
-2. **Sign in with Google or six digits by email.** No password. Phone sign-in comes later (it needs an SMS provider).
+2. **Sign in with Google or a code by email (Supabase decides how long: 6 to 10 digits).** No password. Phone sign-in comes later (it needs an SMS provider).
 3. **The first sign-in comes from the family's own link** (`/join/<token>`), which ties the login to that family. After that `/sign-in` or `/host` is enough. The first person of a family joins at once; anyone later waits for a yes from someone already in, or from the owner. Two people per family; one family per event. Someone removed or turned down needs a yes to come back.
 4. **Three pages**: Event (`/e/<slug>`), Who's coming (`/guests`) and Costs (`/costs`).
 5. **Other families' phone numbers and emails never reach a guest's browser.** `forFriend` (`src/lib/friends.ts`) trims the costs; a UPI ID goes only to someone who owes that person.

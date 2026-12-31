@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { readCode } from "@/lib/friends";
 import { GoogleMark } from "../ui/kit";
 import { checkCode, googleTo, sendCode, type SignInFrom } from "./actions";
 import { box, field, fieldLabel, H1, outline, primary, Problem, quiet, small } from "./kit";
@@ -38,14 +39,14 @@ export default function SignInBox({ from, next, back, error: first }: { from: Si
         <h1 className={H1}>Type the code</h1>
         <p>
           {!from && "If you have a Pangat login, "}
-          {from ? "We" : "we"} sent 6 digits to <strong className="[overflow-wrap:anywhere]">{sent}</strong>.
+          {from ? "We" : "we"} sent a code to <strong className="[overflow-wrap:anywhere]">{sent}</strong>.
         </p>
         <form
           className={`${box} flex flex-col gap-3.5`}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (code.replace(/\D/g, "").length !== 6) return setError("Type the 6 digits.");
+            if (!readCode(code)) return setError("Type the whole code from the email.");
             run(() => checkCode(sent, code), () => (router.replace(next), router.refresh()));
           }}
         >
@@ -55,7 +56,7 @@ export default function SignInBox({ from, next, back, error: first }: { from: Si
               className={`${field} !text-[1.625rem] text-center font-semibold tracking-[0.3em] tabular-nums`}
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={8}
+              maxLength={20}
               autoFocus
               value={code}
               onChange={(e) => (setCode(e.target.value.replace(/[^\d\s]/g, "")), setError(null))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addsUp, canChange, expenseChange, forFriend, friendDraft, googleName, removedText, whenLine } from "@/lib/friends";
+import { addsUp, canChange, expenseChange, forFriend, friendDraft, googleName, readCode, removedText, whenLine } from "@/lib/friends";
 import { balances, EMPTY_BOOK, readExpense, shareOut, type Person, type SharedBook, type SharedExpense } from "@/lib/sharedExpenses";
 
 const r = (n: number) => n * 100;
@@ -111,5 +111,15 @@ describe("googleName", () => {
   });
   it("is null without a usable name", () => {
     for (const meta of [undefined, null, {}, { full_name: "  " }, { full_name: 7 }]) expect(googleName(meta)).toBeNull();
+  });
+});
+
+describe("readCode", () => {
+  it("takes whatever length Supabase sends", () => {
+    for (const c of ["123456", "86979266", "1234567890"]) expect(readCode(c)).toBe(c);
+    expect(readCode(" 8697 9266 ")).toBe("86979266");
+  });
+  it("refuses what can't be a code", () => {
+    for (const c of ["", "12345", "12345678901", null]) expect(readCode(c)).toBeNull();
   });
 });

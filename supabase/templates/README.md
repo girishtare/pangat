@@ -27,9 +27,9 @@ Pangat fills these when it sends an invitation (`sendInvite` in `src/lib/store/a
 `.Data.full_name`, `.Data.invited_by`, `.Data.event_name`, `.Data.role_label`.
 Each has a fallback in the template, so an invitation sent another way still reads well.
 
-## Magic link or OTP, and Confirm sign up (friends' six digits)
+## Magic link or OTP, and Confirm sign up (friends' code)
 
-Friends sign in with six digits by email (31 Dec, migration 0042). Supabase picks
+Friends sign in with a code by email (31 Dec, migration 0042). Supabase picks
 the template: **Confirm sign up** the first time someone uses their email, **Magic
 link or OTP** after that. Until both hold these files, the email carries a link
 instead of the digits and friends can't finish signing in by email (Google works).

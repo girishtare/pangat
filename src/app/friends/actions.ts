@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNext } from "@/lib/auth";
-import { letInEmail, MAX_NAME } from "@/lib/friends";
+import { letInEmail, MAX_NAME, readCode } from "@/lib/friends";
 import { friendGate } from "@/lib/guest";
 import { signedInUser } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
@@ -44,7 +44,7 @@ export async function googleTo(next: string): Promise<void> {
 }
 
 /**
- * Emails six digits. With a family's or a group's link the login is made if
+ * Emails a code. With a family's or a group's link the login is made if
  * they have none; without one (`from` null) only existing logins and emails a host has saved
  * for a guest get a code, and the answer is the same either way, so this can't tell anyone who uses Pangat.
  */
@@ -75,12 +75,12 @@ export async function sendCode(from: SignInFrom, address: string): Promise<Answe
   }
 }
 
-/** Checks the six digits; the right ones sign this browser in. */
+/** Checks the code; the right one signs this browser in. */
 export async function checkCode(address: string, digits: string): Promise<Answer> {
   const email = emailOf(address);
-  const token = String(digits).replace(/\D/g, "");
+  const token = readCode(digits);
   if (!email.success) return no("Check the email address.");
-  if (token.length !== 6) return no("Type the 6 digits.");
+  if (!token) return no("Type the whole code from the email.");
   const supabase = await codeClient();
   if (!supabase) return no(NOT_NOW);
   const { error } = await supabase.auth.verifyOtp({ email: email.data, token, type: "email" });
