@@ -14,11 +14,11 @@ const num = (v: unknown) => (v == null ? null : Number(v));
 export async function loadBook(client: SupabaseClient, eventId: string): Promise<SharedBook> {
   const from = (table: string, columns: string) => client.from(table).select(columns).eq("event_id", eventId);
   const [settings, people, expenses, advances, settlements, claims, changes] = await Promise.all([
-    from("shared_settings", "splitting, last_split, settling, ask_mode, ask_paise, ask_by, ask_why, ask_upi, seen_at").maybeSingle(),
-    from("shared_people", "id, is_host, household_id, contact_id, name, mobile, family_size, nonveg, sharing, dropped_out, kept_paise, asked, ask_paise, ask_sent_at, upi"),
+    from("shared_settings", "splitting, settling, ask_mode, ask_paise, ask_by, ask_why, ask_upi, seen_at").maybeSingle(),
+    from("shared_people", "id, is_host, household_id, contact_id, name, mobile, family_size, size_own, nonveg, sharing, dropped_out, kept_paise, asked, ask_paise, ask_sent_at, upi"),
     from(
       "shared_expenses",
-      "id, version, title, vendor, function_id, category, amount_paise, split, due_date, notes, bill_path, price_paise, discount_kind, discount_value, gst_bp, gst_included, created_at, added_by, shared_shares(person_id, sort_order, weight, share_paise), shared_payments(person_id, sort_order, amount_paise, paid_on, method)",
+      "id, version, title, vendor, function_id, category, amount_paise, split, due_date, notes, bill_path, price_paise, discount_kind, discount_value, gst_bp, gst_included, created_at, added_by, shared_shares(person_id, sort_order, weight, share_paise, is_set), shared_payments(person_id, sort_order, amount_paise, paid_on, method)",
     ).order("created_at"),
     from("shared_advances", "person_id, amount_paise, paid_on, method").order("created_at"),
     from("shared_settlements", "id, from_person, to_person, amount_paise").order("created_at"),
@@ -31,7 +31,6 @@ export async function loadBook(client: SupabaseClient, eventId: string): Promise
   const inOrder = (rows: any[] | null) => [...(rows ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   return {
     splitting: s?.splitting ?? EMPTY_BOOK.splitting,
-    lastSplit: s?.last_split ?? EMPTY_BOOK.lastSplit,
     settling: s?.settling ?? null,
     ask: s?.ask_mode ? { mode: s.ask_mode as AskMode, rate: num(s.ask_paise), by: s.ask_by, why: s.ask_why, upi: s.ask_upi } : null,
     people: ((people.data ?? []) as any[]).map(
@@ -43,6 +42,7 @@ export async function loadBook(client: SupabaseClient, eventId: string): Promise
         name: p.name,
         mobile: p.mobile,
         size: p.family_size,
+        sizeOwn: p.size_own,
         nonveg: p.nonveg,
         sharing: p.sharing,
         out: p.dropped_out,
@@ -77,7 +77,7 @@ export async function loadBook(client: SupabaseClient, eventId: string): Promise
         notes: e.notes,
         createdAt: e.created_at,
         addedBy: e.added_by,
-        shares: inOrder(e.shared_shares).map((x) => ({ person: x.person_id, weight: x.weight, share: Number(x.share_paise) })),
+        shares: inOrder(e.shared_shares).map((x) => ({ person: x.person_id, weight: x.weight, share: Number(x.share_paise), set: x.is_set })),
         payments: inOrder(e.shared_payments).map((x) => ({ by: x.person_id, amount: Number(x.amount_paise), paidOn: x.paid_on, method: x.method as Method })),
       }),
     ),
@@ -179,7 +179,7 @@ export async function deleteSharedExpense(eventId: string, id: string, version: 
   return gone.length > 0;
 }
 
-export type PersonRow = Pick<Person, "id" | "householdId" | "contactId" | "name" | "mobile" | "size" | "nonveg" | "sharing">;
+export type PersonRow = Pick<Person, "id" | "householdId" | "contactId" | "name" | "mobile" | "size" | "sizeOwn" | "nonveg" | "sharing">;
 
 export async function savePeople(
   eventId: string,

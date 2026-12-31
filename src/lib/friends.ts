@@ -6,6 +6,7 @@ import type { EmailCard } from "./emailDesign";
 import { formatRupees as rs } from "./expenses";
 import {
   balances,
+  keptChanges,
   paidOf,
   shareOut,
   whoPaysWhom,
@@ -109,14 +110,20 @@ export function addsUp(book: SharedBook, id: string): { shares: SumLine[]; moved
     const paid = paidOf(e);
     if (!paid) continue;
     const amount = shareOut(paid, e.shares.map((s) => s.share))[i];
-    const total = e.shares.reduce((n, s) => n + s.weight, 0);
+    const total = e.shares.reduce((n, s) => n + (s.set ? 0 : s.weight), 0);
     const sum = rs(paid) + (paid < e.amount ? " paid so far" : "");
+    // With set shares, the others share what those leave.
+    const free = e.shares.filter((s) => !s.set);
+    const some = free.length < e.shares.length;
+    const from = some ? `What’s left of ${sum}` : sum;
     const how =
-      e.split === "exact"
+      e.shares[i].set
+        ? `A share set by ${name(book.people.find((p) => p.host)?.id ?? "")}`
+        : e.split === "exact"
         ? "An amount set for each family"
         : e.split === "equal"
-          ? `${sum} ÷ ${many(e.shares.length, "family", "families")}`
-          : `${sum} ÷ ${e.split === "veg" ? `${total} non-veg` : many(total, "person", "people")} × ${e.shares[i].weight}`;
+          ? `${from} ÷ ${many(free.length, "family", "families")}`
+          : `${from} ÷ ${e.split === "veg" ? `${total} non-veg` : many(total, "person", "people")} × ${e.shares[i].weight}`;
     shares.push({ title: e.title, how, amount });
   }
   // Money kept from someone who dropped out comes off everyone still sharing.
@@ -148,8 +155,10 @@ export function expenseChange(before: SharedExpense | undefined, after: ExpenseR
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   if (before.amount !== after.amount) return `changed ${named}${before.title === after.title ? "" : ","} from ${rs(before.amount)} to ${rs(after.amount)}`;
   if (before.title !== after.title) return `changed ${named}`;
-  const who = (s: SharedExpense["shares"]) => s.map((x) => [x.person, x.share]);
+  const who = (s: SharedExpense["shares"]) => s.map((x) => x.person).sort();
+  const shares = (s: SharedExpense["shares"]) => s.map((x) => [x.person, x.share]).sort();
   if (before.split !== after.split || !same(who(before.shares), who(after.shares))) return `changed who shares ${after.title}`;
+  if (!same(shares(before.shares), shares(after.shares))) return `changed the shares of ${after.title}`;
   if (!same(before.payments.map((p) => [p.by, p.amount]), after.payments.map((p) => [p.by, p.amount]))) return `changed what’s been paid for ${after.title}`;
   return null;
 }
@@ -204,7 +213,8 @@ export function friendDraft(f: FriendExpense, me: string, today: string, saved?:
     dueDate: "",
     split: f.split,
     who: f.who,
-    recount: false,
+    // What the host set stays set.
+    ...keptChanges(f.split, saved),
     exact: {},
     vendor: saved?.vendor ?? "",
     functionId: saved?.functionId ?? "",

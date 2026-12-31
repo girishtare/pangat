@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { formatRupees as rs } from "@/lib/expenses";
 import { addsUp, canChange, MAX_FRIEND_TITLE, type SumLine } from "@/lib/friends";
-import { advanceFrom, askOf, balances, chatLink, paidOf, shareOut, weigh, whoPaysWhom, wholeRupees, type SharedBook, type SharedExpense, type Transfer } from "@/lib/sharedExpenses";
+import { advanceFrom, askOf, balances, chatLink, draftShares, keptChanges, paidOf, perHead, shareProblem, shareSummary, whoPaysWhom, wholeRupees, type SharedBook, type SharedExpense, type Transfer } from "@/lib/sharedExpenses";
 import { dayMonth, shortDay, shortTime } from "@/lib/when";
 import { box, danger, field, fieldLabel, H1, H2, outline, primary, Problem, quiet, small } from "../../../friends/kit";
 import { ACCEPT, billFileProblem, sendBill } from "../../../host/e/[slug]/expenses/BillBox";
@@ -395,9 +395,9 @@ function Expenses({ book, me, go }: Ui) {
 }
 
 const HOW: Record<SharedExpense["split"], string> = {
-  size: "Split by family size.",
-  equal: "Split equally per family.",
-  veg: "Split by how many eat non-veg.",
+  size: "Split equally per person",
+  equal: "Split equally per family",
+  veg: "Split by how many eat non-veg",
   exact: "Split into set amounts.",
   none: "Not split: whoever paid keeps this cost.",
 };
@@ -407,6 +407,8 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
   const left = e.amount - paidOf(e);
   const adder = e.addedBy ? who(e.addedBy) : host.name;
   const full = e.payments.length === 1 && !left;
+  const per = perHead(e.split, e.amount, e.shares);
+  const set = e.shares.filter((s) => s.set).length;
   return (
     <>
       {back}
@@ -420,6 +422,9 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
           : e.payments.map((p) => `${who(p.by)} paid ${rs(p.amount)} on ${dayMonth(p.paidOn)}. `).join("")}
         {left > 0 && `${rs(left)} is still to be paid. `}
         {HOW[e.split]}
+        {per && `, ${per.each} each.`}
+        {e.split !== "exact" && e.split !== "none" && !per && "."}
+        {set > 0 && ` ${host.name} changed ${set === 1 ? "one share" : `${set} shares`}.`}
       </p>
       {e.shares.length > 0 && (
         <section className={`${box} !py-1.5`}>
@@ -429,6 +434,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
                 <span className="wrap-names min-w-0">
                   <strong className="font-semibold">{name(s.person)}</strong> {e.split === "size" && <span className={`whitespace-nowrap ${small}`}>{many(s.weight, "person", "people")}</span>}
                   {e.split === "veg" && <span className={`whitespace-nowrap ${small}`}>{s.weight} non-veg</span>}
+                  {s.set && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {host.name}</span>}
                 </span>
                 <strong className="whitespace-nowrap font-semibold tabular-nums">{rs(s.share)}</strong>
               </li>
@@ -454,7 +460,9 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
       ) : (
         <>
           <p>
-            Only {canAdd && e.addedBy && e.addedBy !== me ? `${adder} or ${host.name}` : host.name} can change this{e.addedBy === me && canAdd ? `, because ${host.name} has changed how it was paid or split` : ""}.
+            {e.addedBy === me && canAdd
+              ? `Only ${host.name} can change this, because ${host.name} has changed how it was paid or split.`
+              : `${canAdd ? "You can change only what you added. " : ""}${host.name}, the organiser, can change everything.`}
           </p>
           <a href={chatLink(host.phone, `Hi ${host.name}, about ${e.title} (${rs(e.amount)}) for ${eventName}: `)} target="_blank" rel="noopener noreferrer" className={outline}>
             Ask {host.name} on WhatsApp
@@ -465,7 +473,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
   );
 }
 
-function Form({ slug, book, me, busy, error, run, finish, name, back, expense }: Ui & { back: ReactNode; expense?: SharedExpense }) {
+function Form({ slug, book, me, host, busy, error, run, finish, name, back, expense }: Ui & { back: ReactNode; expense?: SharedExpense }) {
   // Everyone sharing now, and anyone already in this one.
   const people = book.people.filter((p) => p.sharing || expense?.shares.some((s) => s.person === p.id));
   const [title, setTitle] = useState(expense?.title ?? "");
@@ -479,7 +487,12 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
 
   const who = people.filter((p) => !out.includes(p.id)).map((p) => p.id);
   const paise = wholeRupees(amount);
-  const parts = shareOut(paise ?? 0, weigh(split as "size" | "equal", who, book.people, expense?.split === split ? expense.shares : []));
+  // What the host changed on it stays: only the host can change that.
+  const kept = keptChanges(split, expense);
+  const shares = draftShares({ split, who, ...kept, exact: {} }, paise ?? 0, book.people);
+  const wrong = paise && who.length ? shareProblem(split as "size" | "equal", paise, shares) : null;
+  const isSet = (id: string) => !!expense?.shares.some((s) => s.person === id && s.set);
+  const anySet = !!expense?.shares.some((s) => s.set);
   const saved = `${title.trim()} ${expense ? "saved" : "added"}. Everyone can see it.`;
 
   const attach = async (id: string) => {
@@ -495,6 +508,7 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
     if (!title.trim()) return setProblem("Say what it was for.");
     if (!paise) return setProblem("Type the amount in rupees.");
     if (!who.length) return setProblem("Tick at least one family.");
+    if (wrong) return setProblem(`${wrong} Ask ${host.name}, who set some of the shares.`);
     run(() => saveFriendExpense(slug, { id: expense?.id ?? null, version: expense?.version ?? 0, title, amount, split, who }), (id) => attach(id!));
   };
 
@@ -510,7 +524,7 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
           save();
         }}
       >
-        <fieldset disabled={!!savedAs} className="flex min-w-0 flex-col gap-4">
+        <fieldset disabled={!!savedAs} className="flex min-w-0 flex-col gap-4" onChange={() => setProblem(null)}>
           <label>
             <span className={fieldLabel}>What was it?</span>
             <input className={field} value={title} maxLength={MAX_FRIEND_TITLE} placeholder="e.g. Taxi to the jetty" onChange={(e) => setTitle(e.target.value)} />
@@ -524,12 +538,12 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  ["size", "By family size"],
-                  ["equal", "Equally"],
+                  ["size", "Equally per person"],
+                  ["equal", "Equally per family"],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="choice choice-check min-h-[3.125rem] text-base">
-                  <input type="radio" name="split" checked={split === key} onChange={() => setSplit(key)} />
+                  <input type="radio" name="split" checked={split === key} disabled={anySet && split !== key} onChange={() => setSplit(key)} />
                   {label}
                 </label>
               ))}
@@ -537,17 +551,24 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
             <div className="mt-3 divide-y divide-line overflow-clip rounded-[14px] border border-line bg-card">
               {people.map((p) => {
                 const at = who.indexOf(p.id);
+                const size = kept.heads[p.id] && split === "size" ? kept.heads[p.id] : p.size;
                 return (
                   <label key={p.id} className="flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2">
-                    <input type="checkbox" className="h-6 w-6 shrink-0 accent-kumkum" checked={at >= 0} onChange={() => setOut(at >= 0 ? [...out, p.id] : out.filter((x) => x !== p.id))} />
+                    <input type="checkbox" className="h-6 w-6 shrink-0 accent-kumkum" checked={at >= 0} disabled={isSet(p.id)} onChange={() => setOut(at >= 0 ? [...out, p.id] : out.filter((x) => x !== p.id))} />
                     <span className="wrap-names min-w-0 flex-1">
-                      <strong className="font-semibold">{name(p.id)}</strong> <span className={`whitespace-nowrap ${small}`}>{many(p.size, "person", "people")}</span>
+                      <strong className="font-semibold">{name(p.id)}</strong> <span className={`whitespace-nowrap ${small}`}>{many(size, "person", "people")}</span>
+                      {isSet(p.id) && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {host.name}</span>}
                     </span>
-                    <strong className="whitespace-nowrap font-semibold tabular-nums">{at >= 0 && paise ? rs(parts[at]) : ""}</strong>
+                    <strong className="whitespace-nowrap font-semibold tabular-nums">{at >= 0 && paise ? rs(shares[at].share) : ""}</strong>
                   </label>
                 );
               })}
             </div>
+            {!!paise && who.length > 0 && !wrong && (
+              <p role="status" className="mt-3 font-semibold text-kumkum">
+                {shareSummary(split as "size" | "equal", paise, shares)}
+              </p>
+            )}
           </fieldset>
         </fieldset>
         <label className={`${quiet} relative rounded focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-haldi-deep`}>
@@ -575,7 +596,7 @@ function Form({ slug, book, me, busy, error, run, finish, name, back, expense }:
             Leave the photo out
           </button>
         ) : (
-          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it.</p>
+          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it. Is a number of people wrong, or should someone pay more or less? Ask {host.name}, who can change it.</p>
         )}
       </form>
     </>

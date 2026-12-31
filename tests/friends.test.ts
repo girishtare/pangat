@@ -89,6 +89,17 @@ describe("a friend's own expense", () => {
     expect(expenseChange(petrol, read.row)).toBe("changed Petrol from ₹4,200 to ₹4,500");
     expect(expenseChange(undefined, read.row)).toBe("added Petrol, ₹4,500");
   });
+  it("can't undo what the host set", () => {
+    const shares = petrol.shares.map((s) => (s.person === "rohit" ? { ...s, share: r(2000), set: true } : { ...s, share: r(220 * s.weight) }));
+    const changed = { ...petrol, shares };
+    const book = { ...TRIP, expenses: [changed] };
+    expect(canChange(changed, "farah")).toBe(true);
+    const read = readExpense(friendDraft({ id: petrol.id, version: 1, title: "Petrol", amount: "5,000", split: "size", who: PEOPLE.map((p) => p.id) }, "farah", "2027-03-01", changed), book, changed, []);
+    if (!read.ok) throw new Error(read.error);
+    expect(read.row.shares.map((s) => s.share / 100)).toEqual([1200, 900, 600, 300, 2000]);
+    expect(addsUp(book, "rohit").shares).toEqual([{ title: "Petrol", how: "A share set by Amit", amount: r(2000) }]);
+    expect(addsUp(book, "farah").shares[0]).toEqual({ title: "Petrol", how: "What’s left of ₹4,200 ÷ 10 people × 3", amount: r(660) });
+  });
   it("is named when the host removes it", () => {
     expect(removedText(petrol, TRIP)).toBe("removed Petrol, ₹4,200, added by Farah");
     expect(removedText(petrol, TRIP, "farah")).toBe("removed Petrol, ₹4,200");

@@ -74,11 +74,14 @@ async function asOwner(slug: string, work: (c: Ctx) => Promise<string | Result |
 export async function saveSharedExpenseAction(slug: string, sent: ExpenseDraft): Promise<Result> {
   return asOwner(slug, async ({ host, book, hostId }) => {
     const real = (id: string) => (id === NEW_HOST ? hostId : id);
+    const theirs = <T,>(by: Record<string, T>) => Object.fromEntries(Object.entries(by).map(([id, v]) => [real(id), v]));
     const draft: ExpenseDraft = {
       ...sent,
       payments: sent.payments.slice(0, 100).map((p) => ({ ...p, by: real(p.by) })),
       who: sent.who.map(real),
-      exact: Object.fromEntries(Object.entries(sent.exact).map(([id, v]) => [real(id), v])),
+      heads: theirs(sent.heads),
+      set: theirs(sent.set),
+      exact: theirs(sent.exact),
     };
     const saved = draft.id ? book.expenses.find((e) => e.id === draft.id) : undefined;
     if (draft.id && (!saved || saved.version !== draft.version)) return STALE;
@@ -113,7 +116,10 @@ export async function saveSharersAction(slug: string, sent: SharerDraft[], start
       if (known) {
         const sharing = known.id === hostId || counts.sharing;
         if (known.sharing && !sharing && hasMoney(book, known.id)) return `${known.name} has money in this event. Use Can’t come instead.`;
-        people.set(known.id, { ...known, ...counts, sharing });
+        // A size follows the family's reply until the host picks another one.
+        const reply = families.find((f) => f.id === known.householdId);
+        const sizeOwn = reply ? counts.size !== reply.size : known.sizeOwn || counts.size !== known.size;
+        people.set(known.id, { ...known, ...counts, sizeOwn, sharing });
       } else if (id) return STALE;
       else if (!counts.sharing) continue;
       else {
@@ -124,7 +130,7 @@ export async function saveSharersAction(slug: string, sent: SharerDraft[], start
         if (mobile && typeof mobile === "object" && !mobile.ok) return `The mobile for ${text(r.name, 120)} doesn’t look right.`;
         const name = family?.name ?? contact?.nameEn ?? text(r.name, 120);
         if (!name) return "Type a name.";
-        const row = { id: randomUUID(), householdId: family?.id ?? null, contactId: contact?.id ?? null, name, mobile: typeof mobile === "object" ? (mobile?.value ?? null) : mobile, ...counts };
+        const row = { id: randomUUID(), householdId: family?.id ?? null, contactId: contact?.id ?? null, name, mobile: typeof mobile === "object" ? (mobile?.value ?? null) : mobile, ...counts, sizeOwn: !!family && counts.size !== family.size };
         people.set(row.id, row);
       }
     }

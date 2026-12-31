@@ -208,7 +208,7 @@ export default function SharedBoard({
       )}
 
       {dialog?.is === "who" && <WhoDialog {...page} families={families} onClose={close} onDone={done} onOut={(person) => open({ is: "out", person })} />}
-      {dialog?.is === "expense" && <ExpenseDialog {...page} functions={functions} familyDays={familyDays} expense={dialog.expense && (book.expenses.find((e) => e.id === dialog.expense!.id) ?? dialog.expense)} onClose={close} onDone={done} />}
+      {dialog?.is === "expense" && <ExpenseDialog {...page} functions={functions} families={families} familyDays={familyDays} expense={dialog.expense && (book.expenses.find((e) => e.id === dialog.expense!.id) ?? dialog.expense)} onClose={close} onDone={done} />}
       {dialog?.is === "ask" && <AskDialog {...page} onClose={close} onDone={done} />}
       {dialog?.is === "got" && <GotDialog {...page} person={dialog.person} onClose={close} onDone={done} />}
       {dialog?.is === "out" && <OutDialog {...page} person={dialog.person} onClose={close} onDone={done} />}
