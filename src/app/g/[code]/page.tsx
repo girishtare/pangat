@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { MAX_NAME } from "@/lib/friends";
+import { googleName } from "@/lib/friends";
 import { signedInUser } from "@/lib/host";
 import { mailConfigured } from "@/lib/mail";
 import { isLinkCode } from "@/lib/outreach";
@@ -84,8 +84,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
 
   // Their Google name, when there is one.
   const claims = (await (await hostClient())?.auth.getClaims())?.data?.claims;
-  const full = (claims?.user_metadata as { full_name?: unknown } | undefined)?.full_name;
-  const known = typeof full === "string" ? full.replace(/\s+/g, " ").trim().slice(0, MAX_NAME) || null : null;
+  const known = googleName(claims?.user_metadata);
 
   if (await joinByEmail(event.id, who.userId, known, who.email)) {
     const friend = await friendContext(event.slug, who.userId);

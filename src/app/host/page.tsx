@@ -7,6 +7,7 @@ import { KIND_NAME } from "@/lib/newEvent";
 import { loadDashboard } from "@/lib/store/supabase";
 import type { DashboardData } from "@/lib/types";
 import { getStore } from "@/lib/store";
+import { joinSavedEvents } from "@/lib/store/group";
 import { fullestDay, tripRange } from "@/lib/trip";
 import { dayMonthYear } from "@/lib/when";
 import { invitedEvents, type InvitedEvent } from "./invited";
@@ -56,7 +57,11 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
     );
   }
 
-  const [events, invited] = await Promise.all([listMyEvents(who.client), invitedEvents(who.userId)]);
+  const [events, invited] = await Promise.all([
+    listMyEvents(who.client),
+    // First let them in wherever a host has saved their email.
+    joinSavedEvents(who.userId, who.email).then(() => invitedEvents(who.userId)),
+  ]);
   const { all } = await searchParams;
   // Most people have one event: take them straight to it.
   if (events.length + invited.length === 1 && !all) redirect(events.length ? `/host/e/${events[0].slug}` : `/e/${invited[0].slug}`);
@@ -86,7 +91,7 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.125rem]">Your events</h1>
-            <p className="mt-1 text-ink-soft">Choose an event to continue.</p>
+            {cards.length > 0 && <p className="mt-1 text-ink-soft">Choose an event to continue.</p>}
           </div>
           {cards.length > 0 && create}
         </div>
@@ -96,10 +101,11 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-kumkum-soft text-kumkum">
               <PartyPopper className="h-7 w-7" aria-hidden="true" />
             </span>
-            <p className="font-display text-[1.25rem] text-ink">What are you hosting?</p>
-            <p className="max-w-md text-ink-soft">
-              A wedding, a birthday or just dinner. It takes about a minute to set up. If someone else is running the event, ask them to add you.
+            <p className="font-display text-[1.25rem] text-ink">No events yet</p>
+            <p className="max-w-md text-ink-soft [overflow-wrap:anywhere]">
+              Invited to something? Open the link you were sent, or ask the host to save <strong className="font-semibold text-ink">{who.email}</strong> as your email. The event then shows here.
             </p>
+            <p className="max-w-md text-ink-soft">Hosting? It takes about a minute to set up.</p>
             {create}
           </div>
         ) : (

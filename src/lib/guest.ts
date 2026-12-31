@@ -5,6 +5,7 @@ import { signedInUser } from "./host";
 import { isCollecting, withReplies, type SharedBook } from "./sharedExpenses";
 import { admin } from "./store/admin";
 import { friendContext, lastDay, type FriendContext } from "./store/friends";
+import { joinSavedEvents } from "./store/group";
 import { loadBook, loadFamilies } from "./store/sharedExpenses";
 import { todayIst } from "./todo";
 
@@ -12,7 +13,8 @@ import { todayIst } from "./todo";
 export const friendGate = cache(async (slug: string): Promise<{ ok: true; userId: string; friend: FriendContext } | { ok: false; reason: "signed_out" | "not_in" }> => {
   const who = await signedInUser();
   if (!who.ok) return { ok: false, reason: "signed_out" };
-  const friend = await friendContext(slug, who.userId);
+  // Not in yet: the host may have saved their email since.
+  const friend = (await friendContext(slug, who.userId)) ?? ((await joinSavedEvents(who.userId, who.email)) ? await friendContext(slug, who.userId, new AbortController().signal) : null);
   return friend ? { ok: true, userId: who.userId, friend } : { ok: false, reason: "not_in" };
 });
 

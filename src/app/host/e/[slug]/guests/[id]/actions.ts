@@ -3,14 +3,12 @@
 import { SECOND_LANGUAGES } from "@/lib/languages";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { readEmails } from "@/lib/emails";
 import { hasFriends } from "@/lib/friends";
 import { MAX_LOCATION, MAX_NOTES, sameHousehold, normaliseMobile, parseSide } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { setPlaceNameMr, deleteHousehold, loadHousehold, saveOnBehalf, updateHousehold, type HouseholdDetail } from "@/lib/store/admin";
-import { publicBaseUrl } from "@/lib/site";
-import { admitWaiting } from "@/lib/store/group";
+import { admitWaitingLater } from "@/lib/store/group";
 import { loadHouseholdKeys } from "@/lib/store/supabase";
 import type { ArrivalSlot, FunctionInfo } from "@/lib/types";
 import { MAX_HEADS, normalise } from "@/lib/validate";
@@ -129,10 +127,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
 
   await updateHousehold(host.event.id, hh.id, { side, groupId, nameEn, nameMr, mobile: mob.value, softCap: cap, location, notes, slipLang, inviteBy, emails }, functionIds);
   // Someone may be waiting with the email just saved.
-  if (emails?.length) {
-    const base = await publicBaseUrl();
-    after(() => admitWaiting(host.event.id, base).catch((e) => console.error("letting in someone waiting failed", e)));
-  }
+  if (emails?.length) await admitWaitingLater(host.event.id);
 
   // The place in Marathi (owner, 19 Nov): kept per event, keyed by the place as typed; owner only.
   let placeNote = "";

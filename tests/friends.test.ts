@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addsUp, canChange, expenseChange, forFriend, friendDraft, removedText, whenLine } from "@/lib/friends";
+import { addsUp, canChange, expenseChange, forFriend, friendDraft, googleName, removedText, whenLine } from "@/lib/friends";
 import { balances, EMPTY_BOOK, readExpense, shareOut, type Person, type SharedBook, type SharedExpense } from "@/lib/sharedExpenses";
 
 const r = (n: number) => n * 100;
@@ -102,4 +102,14 @@ it("says which days a family comes", () => {
   expect(whenLine(days(2, 4, 4), true)).toBe("Friday 2, Saturday 4 and Sunday 4");
   expect(whenLine(days(0, 0, 0), true)).toBeNull();
   expect(whenLine([{ name: "Dinner", heads: 2 }], false)).toBeNull();
+});
+
+describe("googleName", () => {
+  it("tidies the name on a Google login", () => {
+    expect(googleName({ full_name: "  Asha \n Rao " })).toBe("Asha Rao");
+    expect(googleName({ full_name: "x".repeat(80) })).toHaveLength(60);
+  });
+  it("is null without a usable name", () => {
+    for (const meta of [undefined, null, {}, { full_name: "  " }, { full_name: 7 }]) expect(googleName(meta)).toBeNull();
+  });
 });

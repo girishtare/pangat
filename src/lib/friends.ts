@@ -17,7 +17,8 @@ import {
 } from "./sharedExpenses";
 
 /** The kinds of event friends can sign in to. */
-export const hasFriends = (kind: string): boolean => kind === "get_together" || kind === "trip";
+export const FRIEND_KINDS = ["get_together", "trip"];
+export const hasFriends = (kind: string): boolean => FRIEND_KINDS.includes(kind);
 
 /** The host's switches (Event settings, What guests can see). */
 export interface FriendAccess {
@@ -31,6 +32,12 @@ export interface FriendAccess {
 export const MAX_IN_FAMILY = 2;
 export const MAX_FRIEND_TITLE = 80;
 export const MAX_NAME = 60;
+
+/** The name on a Google login, from what the login carries; null when there is none. */
+export function googleName(meta: unknown): string | null {
+  const full = (meta as { full_name?: unknown } | null | undefined)?.full_name;
+  return typeof full === "string" ? full.replace(/\s+/g, " ").trim().slice(0, MAX_NAME).trim() || null : null;
+}
 
 /** Someone's name in Changes. A host without one is "You" on their own page, which would be wrong for everyone else. */
 export function nameIn(book: SharedBook, id: string): string {
