@@ -22,10 +22,12 @@ import {
   BILL_MAX_BYTES,
   BILL_TYPES,
   billExists,
+  billTable,
   billUploadTarget,
   deleteExpense,
   deleteSettlement,
   findExpense,
+  hasExpense,
   saveExpense,
   setBill,
   type NewPayment,
@@ -240,7 +242,7 @@ export async function billUploadStart(
   const ext = BILL_TYPES[type];
   if (!ext) return { ok: false, message: "Please choose a PDF, or a JPG, PNG or WebP image." };
   if (!(size > 0 && size <= BILL_MAX_BYTES)) return { ok: false, message: "The bill must be under 20 MB." };
-  if (!(await findExpense(who.host.event.id, expenseId))) return { ok: false, message: "That expense is no longer there. Reload the page." };
+  if (!(await hasExpense(billTable(who.host.event.kind), who.host.event.id, expenseId))) return { ok: false, message: "That expense is no longer there. Reload the page." };
   const t = await billUploadTarget(who.host.event.id, expenseId, ext);
   return { ok: true, url: t.url, path: t.path };
 }
@@ -254,7 +256,7 @@ export async function billUploadDone(slug: string, expenseId: string, path: stri
     return { ok: false, message: "That upload doesn't belong to this expense." };
   }
   if (!(await billExists(path))) return { ok: false, message: "The upload didn't arrive. Please try again." };
-  if (!(await setBill(who.host.event.id, expenseId, path))) return { ok: false, message: "That expense is no longer there. Reload the page." };
+  if (!(await setBill(billTable(who.host.event.kind), who.host.event.id, expenseId, path))) return { ok: false, message: "That expense is no longer there. Reload the page." };
   revalidatePath(`/host/e/${slug}/expenses`);
   return { ok: true, message: "Bill attached." };
 }
@@ -262,7 +264,7 @@ export async function billUploadDone(slug: string, expenseId: string, path: stri
 export async function billRemove(slug: string, expenseId: string): Promise<FormState> {
   const who = await owner(slug);
   if ("error" in who) return { ok: false, message: who.error };
-  if (!(await setBill(who.host.event.id, expenseId, null))) return { ok: false, message: "That expense is no longer there. Reload the page." };
+  if (!(await setBill(billTable(who.host.event.kind), who.host.event.id, expenseId, null))) return { ok: false, message: "That expense is no longer there. Reload the page." };
   revalidatePath(`/host/e/${slug}/expenses`);
   return { ok: true, message: "Bill removed." };
 }

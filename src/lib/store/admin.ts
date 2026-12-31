@@ -1060,10 +1060,12 @@ export async function deleteEvent(eventId: string): Promise<void> {
   // Guests' cards made ahead (named/), while the event is still there to list them.
   await deleteNamedCards(eventId).catch((e) => console.error("named cards not deleted", e));
   // Bills too (expenses, migration 0029): note them before the rows cascade away.
-  const { data: bills } = await admin().from("expenses").select("bill_path").eq("event_id", eventId).not("bill_path", "is", null);
+  const bills = await Promise.all(
+    ["expenses", "shared_expenses"].map((t) => admin().from(t).select("bill_path").eq("event_id", eventId).not("bill_path", "is", null)),
+  );
   const { error } = await admin().from("events").delete().eq("id", eventId);
   if (error) throw new Error(`deleting the event failed: ${error.message}`);
-  const billFiles = (bills ?? []).map((b) => b.bill_path as string);
+  const billFiles = bills.flatMap((r) => (r.data ?? []).map((b) => b.bill_path as string));
   if (billFiles.length) {
     const { error: billError } = await admin().storage.from("bills").remove(billFiles);
     if (billError) console.error("bill files not deleted", billError.message);

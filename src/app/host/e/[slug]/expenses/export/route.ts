@@ -1,6 +1,9 @@
 import { hostGate } from "@/lib/host";
 import { buildExpenseExport } from "@/lib/exportExpenses";
+import { buildSharedExport } from "@/lib/exportShared";
+import { withReplies } from "@/lib/sharedExpenses";
 import { loadExpenses } from "@/lib/store/expenses";
+import { loadBook, loadOwnerName } from "@/lib/store/sharedExpenses";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +16,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   }
   const { host } = gate;
   if (!host.canManage) return new Response("Only the event's owner can download the expenses.", { status: 403 });
-  const { expenses, settlements } = await loadExpenses(host.client, host.event.id);
-  const file = await buildExpenseExport({ functions: host.functions.map((f) => ({ id: f.id, name: f.name.en })), expenses, settlements });
+  const functions = host.functions.map((f) => ({ id: f.id, name: f.name.en }));
+  let file: Buffer;
+  if (host.event.kind === "wedding") {
+    const { expenses, settlements } = await loadExpenses(host.client, host.event.id);
+    file = await buildExpenseExport({ functions, expenses, settlements });
+  } else {
+    const [book, name] = await Promise.all([loadBook(host.client, host.event.id), loadOwnerName(host.event.id, host.userId)]);
+    file = await buildSharedExport({ functions, book: withReplies(book, [], name) });
+  }
   const day = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   return new Response(new Uint8Array(file), {
     headers: {

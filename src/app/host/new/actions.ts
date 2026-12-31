@@ -76,8 +76,8 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
       kind,
       secondLang,
       groups: input.groups.map((en, i) => ({ nameEn: en, nameMr: marathi.get(en) ?? null, sortOrder: i + 1 })),
-      // Slips, caterer numbers and expenses are for weddings until their stages; children is stage 3.
-      switches: { askArrival: fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: wedding },
+      // Slips and caterer numbers are for weddings until their stages; children is stage 3.
+      switches: { askArrival: fd.get("askArrival") === "on", useSlips: wedding, useNumbers: wedding, useExpenses: true },
     });
   } catch (err) {
     console.error("createEventAction failed", err);

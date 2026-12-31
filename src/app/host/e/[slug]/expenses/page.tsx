@@ -13,6 +13,7 @@ import { EventShell, GateMessage } from "../../../HostChrome";
 import { Bar } from "./Bar";
 import { ExpenseForm } from "./ExpenseForm";
 import { ExpenseList, type Filters, type SortKey } from "./ExpenseList";
+import SharedPage from "./SharedPage";
 import { RemoveSettlement, SettlementForm } from "./SettleForms";
 import { SIDE_NAME, SIDE_SHORT, sideBadge } from "@/lib/sides";
 
@@ -49,6 +50,14 @@ export default async function Expenses({
       <EventShell host={host} current="expenses">
         <PageHeader title="Expenses" />
         <Alert tone="info">Only the event&apos;s owner sees the expenses.</Alert>
+      </EventShell>
+    );
+  }
+
+  if (host.event.kind !== "wedding") {
+    return (
+      <EventShell host={host} current="expenses">
+        <SharedPage host={host} />
       </EventShell>
     );
   }

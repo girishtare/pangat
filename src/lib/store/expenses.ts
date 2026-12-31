@@ -221,12 +221,21 @@ export async function billExists(path: string): Promise<boolean> {
   return (data ?? []).some((f) => f.name === path.slice(slash + 1));
 }
 
+/** Where an event's expenses are: a wedding's have two sides, every other kind's have people (migration 0040). */
+export const billTable = (kind: string) => (kind === "wedding" ? "expenses" : "shared_expenses");
+
+export async function hasExpense(table: string, eventId: string, expenseId: string): Promise<boolean> {
+  const { data, error } = await admin().from(table).select("id").eq("event_id", eventId).eq("id", expenseId).maybeSingle();
+  if (error) throw new Error(`expense lookup failed: ${error.message}`);
+  return !!data;
+}
+
 /** Records a bill on an expense (null = remove it), and deletes the file it replaces. */
-export async function setBill(eventId: string, expenseId: string, path: string | null): Promise<boolean> {
-  const { data: row, error: readError } = await admin().from("expenses").select("bill_path").eq("event_id", eventId).eq("id", expenseId).maybeSingle();
+export async function setBill(table: string, eventId: string, expenseId: string, path: string | null): Promise<boolean> {
+  const { data: row, error: readError } = await admin().from(table).select("bill_path").eq("event_id", eventId).eq("id", expenseId).maybeSingle();
   if (readError) throw new Error(`bill lookup failed: ${readError.message}`);
   if (!row) return false;
-  const { error } = await admin().from("expenses").update({ bill_path: path, updated_at: new Date().toISOString() }).eq("id", expenseId);
+  const { error } = await admin().from(table).update({ bill_path: path, updated_at: new Date().toISOString() }).eq("id", expenseId);
   if (error) throw new Error(`saving the bill failed: ${error.message}`);
   if (row.bill_path && row.bill_path !== path) await removeBillFiles([row.bill_path]);
   return true;

@@ -18,14 +18,14 @@ import { SIDE_NAME } from "./sides";
 
 /** Rupees with Indian grouping (₹10,93,000), as Excel number formats can't group by lakh on their own. */
 export const RUPEE_FORMAT = '[>=10000000]"₹"#\\,##\\,##\\,##0;[>=100000]"₹"#\\,##\\,##0;"₹"#,##0';
-const DATE_FORMAT = "d mmm yyyy";
+export const DATE_FORMAT = "d mmm yyyy";
 
 /** Paise → a rupee number for a cell (the cell's format shows it as ₹). */
-const rupees = (paise: number) => paise / 100;
+export const rupees = (paise: number) => paise / 100;
 /** YYYY-MM-DD → an Excel date (midnight UTC, so it shows that day everywhere). */
-const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
+export const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
 
-function styleHeader(ws: ExcelJS.Worksheet) {
+export function styleHeader(ws: ExcelJS.Worksheet) {
   const header = ws.getRow(1);
   header.font = { bold: true };
   header.height = 22;
