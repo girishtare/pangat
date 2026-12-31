@@ -12,6 +12,7 @@ import { LiveSearch } from "../../../../ui/LiveSearch";
 import { ListPager } from "../../../../ui/ListPager";
 import PopupButton, { OpenPopup } from "../../../../ui/PopupButton";
 import { RefreshOnSave } from "../../../../ui/tabSync";
+import AddFromContacts from "./AddFromContacts";
 import AddHouseholdForm from "./AddHouseholdForm";
 import ImportForm from "./ImportForm";
 import InviteSent from "./InviteSent";
@@ -164,6 +165,14 @@ export default function PartyGuestList({
     </PopupButton>
   );
 
+  const fromContacts = functions.length > 0 && (
+    <AddFromContacts
+      slug={slug}
+      functions={functions.map((f) => ({ id: f.id, name: f.name.en }))}
+      isOwner={host.canManage}
+      placing={person ? null : { kind: "groups", groups: groups.map((g) => ({ id: g.id, name: g.name.en })) }}
+    />
+  );
   const importing = functions.length > 0 && (
     <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary" id="import-families">
       <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several }} />
@@ -204,6 +213,7 @@ export default function PartyGuestList({
                   Export to Excel
                 </a>
               )}
+              {fromContacts}
               {add}
             </>
           ) : undefined
