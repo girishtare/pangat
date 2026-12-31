@@ -78,7 +78,8 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   const party = host.event.kind !== "wedding";
   const side = party ? null : (host.side ?? parseSide(text(fd.get("side"))));
   if (!party && !side) return { ok: false, message: "Choose bride or groom." };
-  const groupId = party ? (host.event.groups.find((g) => g.id === text(fd.get("group")))?.id ?? null) : undefined;
+  // The form of a get-together or trip has no group field: leave the group as it is (undefined), don't clear it.
+  const groupId = party && fd.has("group") ? (host.event.groups.find((g) => g.id === text(fd.get("group")))?.id ?? null) : undefined;
 
   const mob = normaliseMobile(text(fd.get("mobile")));
   if (!mob.ok) return { ok: false, message: "That mobile number doesn't look right." };
