@@ -50,7 +50,7 @@ export async function createEvent(input: {
   cutoffAt: string;
   functions: FunctionInput[];
   kind: string;
-  secondLang: "mr" | null;
+  secondLang: "mr" | "hi" | null;
   groups: { nameEn: string; nameMr: string | null; sortOrder: number }[];
   switches: { askArrival: boolean; useSlips: boolean; useNumbers: boolean; useExpenses: boolean };
 }): Promise<void> {

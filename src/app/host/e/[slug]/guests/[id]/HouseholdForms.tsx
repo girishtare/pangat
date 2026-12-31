@@ -5,6 +5,7 @@ import GroupPicker, { type GroupChoice } from "../GroupPicker";
 import PhoneInput from "../../../../../ui/PhoneInput";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useSecondLang } from "../../../../../ui/SecondLang";
 import { useMarathiSuggest } from "../../../../../ui/useMarathiSuggest";
 import { announceSaved, closeIfOpenedAsTab } from "../../../../../ui/tabSync";
 import { ArrowLeft, Check, Copy, Languages, Save, Trash } from "lucide-react";
@@ -202,6 +203,7 @@ export function DetailsForm(props: {
   const router = useRouter();
   const then = useRef<"stay" | "back">("stay");
   const form = useRef<HTMLFormElement>(null);
+  const second = useSecondLang();
   const s = useMarathiSuggest();
   const listId = useId();
   const field = (n: string) => form.current?.elements.namedItem(n) as HTMLInputElement | null;
@@ -253,8 +255,8 @@ export function DetailsForm(props: {
             <input name="nameEn" required maxLength={120} defaultValue={props.nameEn} aria-label="Name in English" className="input" />
           </label>
           <label data-mr className="block">
-            <span className={sub}>In Marathi</span>
-            <input name="nameMr" lang="mr" maxLength={120} defaultValue={props.nameMr ?? ""} aria-label="Name in Marathi" className="input" onInput={forget} />
+            <span className={sub}>In {second.name}</span>
+            <input name="nameMr" lang={second.code} maxLength={120} defaultValue={props.nameMr ?? ""} aria-label={`Name in ${second.name}`} className="input" onInput={forget} />
           </label>
         </div>
       </fieldset>
@@ -285,27 +287,27 @@ export function DetailsForm(props: {
             </datalist>
           </label>
           <label data-mr className="block">
-            <span className={sub}>In Marathi</span>
+            <span className={sub}>In {second.name}</span>
             <input
               name="locationMr"
-              lang="mr"
+              lang={second.code}
               maxLength={80}
               defaultValue={props.location ? (props.placesMr[props.location] ?? "") : ""}
-              aria-label="Location in Marathi"
+              aria-label={`Location in ${second.name}`}
               className="input"
               placeholder="उदा. बोरिवली, मुंबई"
               onInput={forget}
             />
-            {!props.isOwner && <span className="hint mt-1 block">Only the owner can save a new Marathi place.</span>}
+            {!props.isOwner && <span className="hint mt-1 block">Only the owner can save a new {second.name} place.</span>}
           </label>
         </div>
       </fieldset>
 
       <div data-mr className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-        <span className="hint hidden sm:block">Fills both Marathi boxes from the English. Check before you save.</span>
+        <span className="hint hidden sm:block">Fills both {second.name} boxes from the English. Check before you save.</span>
         <button type="button" onClick={suggestBoth} disabled={s.pending} className="btn btn-secondary min-h-11 w-full shrink-0 sm:w-auto">
           <Languages className="h-5 w-5" aria-hidden="true" />
-          {s.pending ? "Suggesting…" : "Suggest Marathi"}
+          {s.pending ? "Suggesting…" : `Suggest ${second.name}`}
         </button>
       </div>
       {s.note && (
@@ -360,7 +362,7 @@ export function DetailsForm(props: {
           <div className="grid grid-cols-3 gap-2">
             {(
               [
-                ["mr", "मराठी", "mr"],
+                ["mr", second.own, second.code],
                 ["en", "English", undefined],
                 ["both", "Both", undefined],
               ] as const

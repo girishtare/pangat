@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { cleanSuggestion, geminiReplyText, suggestPrompt, SUGGEST_SYSTEM, type SuggestKind } from "./marathi";
+import type { SecondCode } from "./languages";
+import { cleanSuggestion, geminiReplyText, suggestPrompt, suggestSystem, type SuggestKind } from "./marathi";
 
 /**
  * Asks an AI model for the Marathi of an English name or title ("Suggest Marathi").
@@ -27,11 +28,12 @@ export function suggestConfigured(): boolean {
   return provider() !== null;
 }
 
-export async function suggestMarathi(kind: SuggestKind, english: string): Promise<SuggestResult> {
+export async function suggestMarathi(kind: SuggestKind, english: string, lang: SecondCode = "mr"): Promise<SuggestResult> {
   const p = provider();
   if (!p) return { ok: false, reason: "not_set_up" };
   try {
-    const raw = p === "gemini" ? await askGemini(suggestPrompt(kind, english)) : await askClaude(suggestPrompt(kind, english));
+    const ask = p === "gemini" ? askGemini : askClaude;
+    const raw = await ask(suggestPrompt(kind, english), suggestSystem(lang));
     if (raw === null) return { ok: false, reason: "unusable" };
     const text = cleanSuggestion(raw, kind);
     return text ? { ok: true, text } : { ok: false, reason: "unusable" };
@@ -47,12 +49,12 @@ export async function suggestMarathi(kind: SuggestKind, english: string): Promis
 const GEMINI_MODEL = "gemini-3.8-flash";
 
 /** Gemini generateContent (REST, v1beta). The key goes in a header, never in the URL. */
-async function askGemini(prompt: string): Promise<string | null> {
+async function askGemini(prompt: string, system: string): Promise<string | null> {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SUGGEST_SYSTEM }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       // maxOutputTokens counts thinking too, so leave room for it.
       generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } },
@@ -68,7 +70,7 @@ async function askGemini(prompt: string): Promise<string | null> {
 
 const CLAUDE_MODEL = "claude-opus-5-5";
 
-async function askClaude(prompt: string): Promise<string | null> {
+async function askClaude(prompt: string, system: string): Promise<string | null> {
   const client = new Anthropic({ timeout: 30_000, maxRetries: 1 });
   const response = await client.beta.messages.create({
     model: CLAUDE_MODEL,
@@ -76,7 +78,7 @@ async function askClaude(prompt: string): Promise<string | null> {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low" },
-    system: SUGGEST_SYSTEM,
+    system,
     messages: [{ role: "user", content: prompt }],
   });
   if (response.stop_reason === "refusal") return null;

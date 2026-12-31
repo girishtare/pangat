@@ -1,4 +1,5 @@
 import { hostGate } from "@/lib/host";
+import { SECOND_LANGUAGES } from "@/lib/languages";
 import { buildGuestExport, type ExportHousehold } from "@/lib/exportGuests";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     functions: host.functions.map((f) => ({ id: f.id, name: f.name, catered: f.catered, vegOnly: f.vegOnly })),
     households,
     englishOnly: !host.event.secondLang,
+    secondName: SECOND_LANGUAGES[host.event.secondLang ?? "mr"].name,
     groups: host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en })),
   });
   // Date in India, e.g. 2026-11-14.

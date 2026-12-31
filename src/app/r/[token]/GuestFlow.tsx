@@ -12,6 +12,7 @@ import Stepper from "../../ui/Stepper";
 import { reportNotUs, submitReply } from "./actions";
 import Logo from "../../ui/Logo";
 import CardButton from "./CardButton";
+import { SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
 
 type Step = "confirm" | "form" | "done" | "notus";
 
@@ -61,7 +62,7 @@ export default function GuestFlow({
   cardFont: { family: string; className: string };
 }) {
   const hasReplied = view.responses.length > 0;
-  const [lang, setLangState] = useState<Lang>(initialLang ?? (view.household.name.mr ? "mr" : "en"));
+  const [lang, setLangState] = useState<Lang>(initialLang ?? (view.household.name.mr ? (view.event.secondLang ?? "mr") : "en"));
   const setLang = (next: Lang) => {
     setLangState(next);
     // Remember the choice for this household on this phone (path = this link), so its page opens in it next time
@@ -115,15 +116,15 @@ export default function GuestFlow({
   };
 
   const anyComing = view.functions.some((f) => answers[f.id].coming);
-  const less = lang === "mr" ? "एक कमी" : "one less";
-  const more = lang === "mr" ? "एक जास्त" : "one more";
+  const less = t(lang, "oneLess");
+  const more = t(lang, "oneMore");
   const eventName = pick(view.event.name, lang);
   const householdName = pick(view.household.name, lang);
   const days = eventDays(
     view.functions.map((f) => f.startsAt),
     lang,
   );
-  const langButton = view.event.secondLang ? <LangButton lang={lang} onSwitch={setLang} /> : null;
+  const langButton = view.event.secondLang ? <LangButton lang={lang} second={view.event.secondLang} onSwitch={setLang} /> : null;
   /** Both of a one-function party's answers send at once. */
   const answerNow = (coming: boolean) => {
     const f = view.functions[0];
@@ -139,7 +140,7 @@ export default function GuestFlow({
         <>
           <TopBar
             left={
-              <Logo lang={lang} className="h-9" />
+              <Logo lang={lang === "en" ? "en" : "mr"} className="h-9" />
             }
             right={langButton}
           />
@@ -390,8 +391,8 @@ function TopBar({ left, right }: { left?: React.ReactNode; right: React.ReactNod
 }
 
 /** Shows the other language; the choice is remembered on this phone. */
-function LangButton({ lang, onSwitch }: { lang: Lang; onSwitch: (l: Lang) => void }) {
-  const other: Lang = lang === "mr" ? "en" : "mr";
+function LangButton({ lang, second, onSwitch }: { lang: Lang; second: SecondCode; onSwitch: (l: Lang) => void }) {
+  const other: Lang = lang === "en" ? second : "en";
   return (
     <button
       type="button"
@@ -399,7 +400,7 @@ function LangButton({ lang, onSwitch }: { lang: Lang; onSwitch: (l: Lang) => voi
       onClick={() => onSwitch(other)}
       className="min-h-11 shrink-0 rounded-full border-2 border-sand bg-card-e px-4 text-base font-bold text-ink-e hover:border-maroon"
     >
-      {t(lang, "switchLang")}
+      {other === "en" ? "English" : SECOND_LANGUAGES[second].own}
     </button>
   );
 }
@@ -489,7 +490,7 @@ function NotUs({ token, lang, party, langButton, onBack }: { token: string; lang
               <select
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
-                aria-label={lang === "mr" ? "देशाचा कोड" : "Country code"}
+                aria-label={t(lang, "countryCode")}
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               >
                 {COUNTRIES.map((c) => (
@@ -593,8 +594,8 @@ function OneFunction({
   /** Null once they have replied: it was for them. */
   onNotUs: (() => void) | null;
 }) {
-  const less = lang === "mr" ? "एक कमी" : "one less";
-  const more = lang === "mr" ? "एक जास्त" : "one more";
+  const less = t(lang, "oneLess");
+  const more = t(lang, "oneMore");
   const nonVeg = a.heads - a.veg;
   const mixed = f.catered && !f.vegOnly;
   return (
@@ -734,7 +735,7 @@ function CardLinks({
   className = "",
 }: {
   token: string;
-  cards: Lang[];
+  cards: ("en" | "mr")[];
   lang: Lang;
   font: { family: string; className: string };
   compact?: boolean;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSecondLang } from "../../../../ui/SecondLang";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { CircleCheck, Pencil, Plus, SkipForward, X } from "lucide-react";
@@ -48,6 +49,7 @@ export default function PartyInvites({
   texts: Record<MessageKind, PartyText>;
   canEdit: boolean;
 }) {
+  const { name: secondName } = useSecondLang();
   const [kind, setKind] = useState<MessageKind>(first);
   const [group, setGroup] = useState("");
   // Opened from here since the page was loaded: they stay on screen, marked, until then.
@@ -195,7 +197,7 @@ export default function PartyInvites({
             >
               <p className="my-3 text-sm text-ink-soft">
                 Keep {"{link}"}: it becomes each family&apos;s own reply link. {"{name_en}"}, <span data-mr>{"{name_mr}"}, </span>{"{event_en}"}, <span data-mr>{"{event_mr}"}, </span>
-                {"{date_en}"}<span data-mr>, {"{date_mr}"}</span> and {"{phone}"} are filled in too. <span data-mr>The Marathi is a first draft: have a native reader check it.</span>
+                {"{date_en}"}<span data-mr>, {"{date_mr}"}</span> and {"{phone}"} are filled in too. <span data-mr>The {secondName} is a first draft: have a native reader check it.</span>
               </p>
               <TextEditor slug={slug} kind={kind} text={texts[kind].text} canEdit isDefault={texts[kind].isDefault} />
             </PopupButton>

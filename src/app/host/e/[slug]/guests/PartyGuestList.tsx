@@ -315,7 +315,7 @@ export default function PartyGuestList({
                               {g.nameEn}
                             </Link>
                             {g.nameMr && (
-                              <div lang="mr" className="wrap-names text-sm text-ink-soft">
+                              <div lang={host.event.secondLang ?? "mr"} className="wrap-names text-sm text-ink-soft">
                                 {g.nameMr}
                               </div>
                             )}
@@ -379,7 +379,7 @@ export default function PartyGuestList({
                           <div className="min-w-0">
                             <p className="wrap-names font-semibold text-kumkum">{g.nameEn}</p>
                             {g.nameMr && (
-                              <p lang="mr" className="wrap-names text-sm text-ink-soft">
+                              <p lang={host.event.secondLang ?? "mr"} className="wrap-names text-sm text-ink-soft">
                                 {g.nameMr}
                               </p>
                             )}

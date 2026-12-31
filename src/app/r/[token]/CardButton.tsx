@@ -10,6 +10,7 @@ import { guestCard } from "./actions";
 const TEXT = {
   en: { making: "Preparing…", open: "Open", save: "Save", share: "Share", close: "Close", page: "Invitation card, page" },
   mr: { making: "तयार होत आहे…", open: "उघडा", save: "जतन करा", share: "पाठवा", close: "बंद करा", page: "निमंत्रण पत्रिका, पान" },
+  hi: { making: "तैयार हो रहा है…", open: "खोलें", save: "सहेजें", share: "भेजें", close: "बंद करें", page: "निमंत्रण पत्रिका, पृष्ठ" },
 } satisfies Record<Lang, Record<string, string>>;
 
 type Made = { href: string; fileName: string; file: File | null; plain: boolean };
@@ -59,7 +60,7 @@ export default function CardButton({
   fontClass,
 }: {
   token: string;
-  cardLang: Lang;
+  cardLang: "en" | "mr";
   uiLang: Lang;
   label: string;
   compact: boolean;

@@ -1,4 +1,4 @@
-export type Lang = "en" | "mr";
+export type Lang = "en" | "mr" | "hi";
 export type Side = "bride" | "groom";
 export type ResponseSource = "qr" | "link" | "code" | "on_behalf";
 export type ArrivalSlot = "early" | "on_time" | "late";
@@ -13,7 +13,7 @@ export interface EventInfo {
   slug: string;
   name: Bilingual;
   /** The language guests can read besides English; null = English only. */
-  secondLang: "mr" | null;
+  secondLang: "mr" | "hi" | null;
   cutoffAt: string; // ISO timestamp
   yesShowRate: number;
   pendingShowRate: number;
@@ -57,7 +57,7 @@ export interface HouseholdView {
   functions: FunctionInfo[]; // only the functions this household is invited to
   responses: ResponseRecord[];
   /** Invitation cards to offer: the household's slip language(s) the event has a PDF for (Marathi first). */
-  cards?: Lang[];
+  cards?: ("en" | "mr")[];
   /** The number this household's side asks guests to call (Event settings), if set. */
   contactPhone?: string | null;
   /** Set for events other than weddings: their reply page says "host", and may skip the arrival question. */
@@ -84,5 +84,5 @@ export interface DashboardData {
 }
 
 export function pick(text: Bilingual, lang: Lang): string {
-  return lang === "mr" && text.mr ? text.mr : text.en;
+  return lang !== "en" && text.mr ? text.mr : text.en;
 }

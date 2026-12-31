@@ -15,6 +15,7 @@ import type {
 import type { Helper, Task } from "../todo";
 import type { NormalisedAnswer } from "../validate";
 import { onlyChangedReplies } from "./changed";
+import { toSecondCode } from "../languages";
 
 // Guest reads and all writes use the service-role client (bypasses RLS).
 // The host dashboard is loaded with the host's own session client instead,
@@ -36,7 +37,7 @@ function toEvent(row: any): EventInfo {
     id: row.id,
     slug: row.slug,
     name: { en: row.name_en, mr: row.name_mr },
-    secondLang: row.second_lang === null ? null : "mr",
+    secondLang: toSecondCode(row.second_lang),
     cutoffAt: row.cutoff_at,
     yesShowRate: Number(row.yes_show_rate),
     pendingShowRate: Number(row.pending_show_rate),

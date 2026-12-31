@@ -4,6 +4,8 @@
  * Pure helpers; no database.
  */
 
+import type { SecondCode } from "./languages";
+
 export type MessageKind = "invite" | "reminder";
 
 /**
@@ -36,11 +38,25 @@ export const DEFAULT_TEXT: Record<MessageKind, string> = {
     "{link}",
 };
 
+// Hindi, a first draft too; the English paragraphs are the same.
+const HINDI_TEXT: Record<MessageKind, string> = {
+  invite: DEFAULT_TEXT.invite.replace(
+    /^[\s\S]*?\n\n/,
+    "नमस्कार {name_mr}!\n{event_mr} के लिए आपको सादर निमंत्रण। निमंत्रण पत्रिका देखने और {date_mr} तक यह बताने के लिए कि कौन-कौन आएगा, यह लिंक खोलें:\n\n",
+  ),
+  reminder: DEFAULT_TEXT.reminder.replace(
+    /^[\s\S]*?\n\n/,
+    "नमस्कार {name_mr}!\n{event_mr} के लिए आपका जवाब अभी नहीं मिला है। कृपया {date_mr} तक इस लिंक पर बताएँ।\n\n",
+  ),
+};
+
 /** The built-in text for an event's kind: only a wedding has an invitation card to see (the Marathi is a draft). */
-export function defaultText(kind: MessageKind, eventKind: string, englishOnly = false): string {
-  const text = englishOnly ? textForLanguage(DEFAULT_TEXT[kind], "en") : DEFAULT_TEXT[kind];
+export function defaultText(kind: MessageKind, eventKind: string, second: SecondCode | null = "mr"): string {
+  const base = second === "hi" ? HINDI_TEXT[kind] : DEFAULT_TEXT[kind];
+  const text = second ? base : textForLanguage(base, "en");
   if (eventKind === "wedding" || kind !== "invite") return text;
   return text
+    .replace("निमंत्रण पत्रिका देखने", "कार्यक्रम की जानकारी देखने")
     .replace("निमंत्रण पत्रिका पाहण्यासाठी", "कार्यक्रमाची माहिती पाहण्यासाठी")
     .replace("to see the invitation card", "to see the details");
 }

@@ -4,7 +4,8 @@ import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { istInputToIso, makeSlug } from "@/lib/events";
 import { signedInUser } from "@/lib/host";
-import { checkNewEvent, isNewKind, KIND_SETUP, type NewEventInput } from "@/lib/newEvent";
+import { languagesFor } from "@/lib/languages";
+import { checkNewEvent, defaultName, isNewKind, KIND_SETUP, type NewEventInput } from "@/lib/newEvent";
 import { createEvent, MAX_OWNED_EVENTS, ownedEventCount, slugTaken } from "@/lib/store/admin";
 
 export type NewEventState = { errors: string[]; fields: string[] } | null;
@@ -27,7 +28,8 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
 
   const setup = KIND_SETUP[kind];
   // With no second language, no Marathi is stored, whatever the form sent.
-  const secondLang = fd.get("secondLang") === "mr" ? "mr" : null;
+  const chosen = text(fd.get("secondLang"));
+  const secondLang = languagesFor(kind).find((l) => l === chosen) ?? null;
   const marathiText = (name: string) => (secondLang ? text(fd.get(name)) : "");
   const input: NewEventInput = {
     kind,
@@ -53,7 +55,7 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
   for (let i = 0; i < 5 && (await slugTaken(slug)); i++) slug = makeSlug(input.nameEn, tail);
 
   const wedding = kind === "wedding";
-  const marathi = new Map(secondLang ? setup.groups : []);
+  const marathi = new Map(setup.groups.map(([en, mr]) => [en, defaultName(en, secondLang, mr) || null]));
   try {
     await createEvent({
       userId: who.userId,

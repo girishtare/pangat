@@ -205,7 +205,7 @@ function FunctionFields(props: {
           }}
         />
       </label>
-      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder={props.party ? "जेवण" : "संगीत"} />
+      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder={props.party ? "भोजन / जेवण" : "संगीत"} />
       <label className="block">
         <span className="label">Date and time</span>
         <input name="startsAt" type="datetime-local" required defaultValue={props.startsAt ?? ""} className="input" />

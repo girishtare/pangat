@@ -61,6 +61,8 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   groups?: { id: string; name: string }[] | null;
   /** No second language: leave out the Marathi name and slip language. */
   englishOnly?: boolean;
+  /** The second language's name, for the column heading and the language cells. */
+  secondName?: string;
 }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
@@ -69,6 +71,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
 
   const fns = opts.functions;
   const groups = opts.groups;
+  const second = opts.secondName ?? "Marathi";
   const sorted = [...opts.households].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
   const replyColumns = fns.map((f, i) => ({ header: `Reply: ${f.name.en}`, key: `rep${i}`, width: Math.min(30, Math.max(16, f.name.en.length + 8)) }));
   const replies = (h: ExportHousehold) =>
@@ -77,7 +80,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   if (groups) {
     ws.columns = [
       { header: "Name", key: "name", width: 32 },
-      { header: "Marathi name", key: "nameMr", width: 32 },
+      { header: `${second} name`, key: "nameMr", width: 32 },
       ...(groups.length ? [{ header: "Group", key: "group", width: 18 }] : []),
       { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
       { header: "Location", key: "location", width: 22 },
@@ -115,7 +118,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   function addWeddingRows() {
     ws.columns = [
       { header: "Name", key: "name", width: 32 },
-      { header: "Marathi name", key: "nameMr", width: 32 },
+      { header: `${second} name`, key: "nameMr", width: 32 },
       { header: "Side", key: "side", width: 14 },
       { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
       { header: "Location", key: "location", width: 22 },
@@ -138,7 +141,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
         code: h.shortCode,
         cap: h.softCap,
         invite: inviteCell(h.invite),
-        slip: SLIP[h.slipLang],
+        slip: SLIP[h.slipLang].replace("Marathi", second),
         notes: h.notes ?? "",
       };
       fns.forEach((f, i) => {

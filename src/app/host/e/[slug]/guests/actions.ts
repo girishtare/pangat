@@ -151,9 +151,9 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
     if (gate.ok && gate.host.canManage) {
       const before = await setPlaceNameMr(gate.host.event.id, place, placeMr);
       revalidatePath("/host", "layout");
-      if (before && before !== placeMr) return { ...result, placeNote: `Marathi for ${place} updated for every household there.` };
+      if (before && before !== placeMr) return { ...result, placeNote: `The second-language spelling of ${place} was updated for every household there.` };
     } else if (gate.ok && gate.host.event.placeNamesMr[place] !== placeMr) {
-      return { ...result, placeNote: "The Marathi place wasn't saved: only the owner can save a new Marathi place." };
+      return { ...result, placeNote: "The place in the second language wasn't saved: only the owner can save a new one." };
     }
   }
   return result;

@@ -1,5 +1,6 @@
 "use server";
 
+import { SECOND_LANGUAGES } from "@/lib/languages";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MAX_LOCATION, MAX_NOTES, sameHousehold, normaliseMobile, parseSide } from "@/lib/guestlist";
@@ -72,7 +73,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   const nameEn = text(fd.get("nameEn"));
   const nameMr = text(fd.get("nameMr")) || null;
   if (!nameEn || nameEn.length > 120) return { ok: false, message: "Enter the household's name (up to 120 characters)." };
-  if (nameMr && nameMr.length > 120) return { ok: false, message: "The Marathi name is too long." };
+  if (nameMr && nameMr.length > 120) return { ok: false, message: "The name in the second language is too long." };
 
   const party = host.event.kind !== "wedding";
   const side = party ? null : (host.side ?? parseSide(text(fd.get("side"))));
@@ -89,7 +90,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
 
   const langRaw = text(fd.get("lang"));
   const slipLang = langRaw === "en" || langRaw === "mr" || langRaw === "both" ? langRaw : null;
-  if (!slipLang) return { ok: false, message: "Choose Marathi, English or Both." };
+  if (!slipLang) return { ok: false, message: "Choose a language." };
   // Events without slips invite on WhatsApp, or by hand when there is no mobile.
   const by = party ? [mob.value ? "whatsapp" : "card"] : fd.getAll("inviteBy").map(String);
   const inviteBy = { card: by.includes("card"), wa: by.includes("whatsapp") };
@@ -121,8 +122,8 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   if (location && placeMr && host.event.placeNamesMr[location] !== placeMr) {
     if (host.canManage) {
       const before = await setPlaceNameMr(host.event.id, location, placeMr);
-      if (before) placeNote = ` Marathi for ${location} updated for every household there.`;
-    } else placeNote = " The Marathi place wasn't saved: only the owner can save a new Marathi place.";
+      if (before) placeNote = ` ${SECOND_LANGUAGES[host.event.secondLang ?? "mr"].name} for ${location} updated for every household there.`;
+    } else placeNote = " The place in the second language wasn't saved: only the owner can save a new one.";
   }
   return done((sameMobile?.side ? `Saved. Note: this mobile is also on the ${SIDE_IN_TEXT[sameMobile.side]}.` : "Saved.") + placeNote);
 }

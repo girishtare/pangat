@@ -69,7 +69,7 @@ function readFunction(fd: FormData): FunctionInput | string {
   const venue = text(fd.get("venue")) || null;
   const mapUrl = text(fd.get("mapUrl")) || null;
   if (!nameEn || nameEn.length > 60) return "Enter the function's name (up to 60 characters).";
-  if (nameMr && nameMr.length > 60) return "The Marathi name is too long (up to 60 characters).";
+  if (nameMr && nameMr.length > 60) return "The name in the second language is too long (up to 60 characters).";
   if (!startsAt) return "Choose the date and time.";
   if (venue && venue.length > 200) return "The venue is too long.";
   if (mapUrl && !/^https:\/\/\S{4,500}$/.test(mapUrl)) return "The map link must start with https://";

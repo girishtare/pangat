@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { Cake, Heart, House, Plus, Users, X, type LucideIcon } from "lucide-react";
 import { isValidDate, shiftDate } from "@/lib/events";
-import { KIND_NAME, KIND_SETUP, NEW_KINDS, startCutoff, suggestName, type Food, type NewKind, type SecondLang } from "@/lib/newEvent";
+import { languagesFor, SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
+import { defaultName, KIND_NAME, KIND_SETUP, NEW_KINDS, startCutoff, suggestName, type Food, type NewKind, type SecondLang } from "@/lib/newEvent";
 import { MarathiInput } from "../../ui/MarathiInput";
+import { SecondLangProvider } from "../../ui/SecondLang";
 import { useFormAction } from "../../ui/useFormAction";
 import { createEventAction, type NewEventState } from "./actions";
 
@@ -16,7 +18,10 @@ export default function NewEventForm({ today }: { today: string }) {
   // The date stays when the kind changes; everything else starts again.
   const [date, setDate] = useState("");
   // English always; None first and chosen to start with (owner, 31 Dec).
-  const [second, setSecond] = useState<SecondLang>("none");
+  const [chosen, setSecond] = useState<SecondLang>("none");
+  // A language this kind of event can't have yet falls back to None.
+  const languages = languagesFor(kind);
+  const second = languages.find((l) => l === chosen) ?? null;
 
   return (
     <form onSubmit={action} className="space-y-4">
@@ -46,16 +51,24 @@ export default function NewEventForm({ today }: { today: string }) {
       <section className="card p-[18px] sm:p-[22px]">
         <label className="block max-w-md">
           <span className="label">Second language</span>
-          <select name="secondLang" value={second} onChange={(e) => setSecond(e.target.value as SecondLang)} className="input">
+          <select name="secondLang" value={second ?? "none"} onChange={(e) => setSecond(e.target.value as SecondLang)} className="input">
             <option value="none">None (English only)</option>
-            <option value="mr">Marathi</option>
+            {languages.map((l) => (
+              <option key={l} value={l}>
+                {SECOND_LANGUAGES[l].name}
+              </option>
+            ))}
           </select>
-          <span className="hint mt-1 block">What guests can read besides English.</span>
+          <span className="hint mt-1 block">
+            What guests can read besides English.{kind === "wedding" ? " Hindi isn't ready for weddings yet." : ""}
+          </span>
         </label>
       </section>
 
       {/* After a failed try the errors belong to the kind that was sent, so they go with a change of kind. */}
-      <Details key={kind} kind={kind} marathiOn={second === "mr"} date={date} setDate={setDate} today={today} state={state} />
+      <SecondLangProvider code={second}>
+        <Details key={kind} kind={kind} second={second} date={date} setDate={setDate} today={today} state={state} />
+      </SecondLangProvider>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="hint">The kind of event can&apos;t be changed later.</p>
@@ -80,8 +93,9 @@ interface Row {
   added: boolean;
 }
 
-function Details({ kind, marathiOn, date, setDate, today, state }: { kind: NewKind; marathiOn: boolean; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
+function Details({ kind, second, date, setDate, today, state }: { kind: NewKind; second: SecondCode | null; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
   const setup = KIND_SETUP[kind];
+  const marathiOn = second !== null;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [ownName, setOwnName] = useState<string | null>(null);
   const [ownCutoff, setOwnCutoff] = useState<string | null>(null);
@@ -162,9 +176,9 @@ function Details({ kind, marathiOn, date, setDate, today, state }: { kind: NewKi
               <span>
                 {r.added ? r.en || "New function" : r.en}
                 {!r.added && marathiOn && (
-                  <span lang="mr" className="font-normal text-ink-soft">
+                  <span lang={second ?? "mr"} className="font-normal text-ink-soft">
                     {" · "}
-                    {r.mr}
+                    {defaultName(r.en, second, r.mr)}
                   </span>
                 )}
               </span>
@@ -182,7 +196,7 @@ function Details({ kind, marathiOn, date, setDate, today, state }: { kind: NewKi
                 ) : (
                   <>
                     <input type="hidden" name={`fnEn_${r.id}`} value={r.en} />
-                    <input type="hidden" name={`fnMr_${r.id}`} value={r.mr} />
+                    <input type="hidden" name={`fnMr_${r.id}`} value={defaultName(r.en, second, r.mr)} />
                   </>
                 )}
                 <label className="block">

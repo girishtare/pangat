@@ -20,7 +20,32 @@ export const KIND_NAME: Record<string, string> = {
 export type Food = "both" | "veg" | "none";
 
 /** What guests can read besides English. */
-export type SecondLang = "none" | "mr";
+export type SecondLang = "none" | "mr" | "hi";
+
+/** The starting functions and groups in Hindi (a first draft, like the Marathi). */
+const HINDI: Record<string, string> = {
+  Haldi: "हल्दी",
+  Wedding: "विवाह",
+  Reception: "स्वागत समारोह",
+  Mehendi: "मेहंदी",
+  Sangeet: "संगीत",
+  Party: "पार्टी",
+  "Cake cutting": "केक काटना",
+  Puja: "पूजा",
+  Lunch: "दोपहर का भोजन",
+  Dinner: "रात का खाना",
+  Drinks: "पेय",
+  Family: "परिवार",
+  Friends: "मित्र",
+  School: "स्कूल",
+  Neighbours: "पड़ोसी",
+};
+
+/** A starting name in the event's second language; "" for none or a name of the host's own. */
+export function defaultName(en: string, second: SecondLang | null, marathi: string): string {
+  if (second === "hi") return HINDI[en] ?? "";
+  return second === "mr" ? marathi : "";
+}
 
 export interface StartFunction {
   en: string;

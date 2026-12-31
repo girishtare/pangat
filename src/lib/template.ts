@@ -175,7 +175,8 @@ export async function buildGuestTemplate(opts: {
  * or more (with one, everyone is invited to it). A new group may be typed: the
  * check step offers to add it.
  */
-export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; englishOnly?: boolean }): Promise<Buffer> {
+export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; englishOnly?: boolean; secondName?: string }): Promise<Buffer> {
+  const second = opts.secondName ?? "Marathi";
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
   wb.created = new Date();
@@ -183,7 +184,7 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
   const help = wb.addWorksheet("How to fill");
   const lists = wb.addWorksheet("Lists", { state: "veryHidden" });
 
-  const languages = ["Marathi", "English", "Both"];
+  const languages = [second, "English", "Both"];
   const countries = COUNTRIES.map((c) => `+${c.code} ${c.name}`);
   const yesNo = ["Yes", "No"];
   [opts.groups, yesNo, languages, countries].forEach((values, col) => values.forEach((v, i) => (lists.getCell(i + 1, col + 1).value = v)));
@@ -191,20 +192,20 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
   const fnNames = opts.functions.length > 1 ? opts.functions.map((f) => f.en) : [];
   const columns: { header: string; width: number; note: string; list?: { col: string; n: number; strict: boolean }; text?: boolean }[] = [
     { header: "Name", width: 34, note: "Required. One row per family, in English." },
-    { header: "Marathi name", width: 34, note: "Optional. The name as it should appear in Marathi." },
+    { header: `${second} name`, width: 34, note: `Optional. The name as it should appear in ${second}.` },
     ...(opts.groups.length
       ? [{ header: "Group", width: 18, note: "Optional. Pick from the list, or type a new one.", list: { col: "A", n: opts.groups.length, strict: false } }]
       : []),
     { header: "Country code", width: 22, note: "Optional. The mobile's country; blank = +91 India.", list: { col: "D", n: countries.length, strict: true } },
     { header: "Mobile", width: 18, note: "One mobile per family: the one that gets the WhatsApp link. 10 digits is fine.", text: true },
     { header: "Location", width: 24, note: "Optional. Where they stay, just the place." },
-    { header: "Language", width: 12, note: "Optional. Marathi, English or Both (blank = Both): their WhatsApp message and reply page use it.", list: { col: "C", n: languages.length, strict: true } },
+    { header: "Language", width: 12, note: `Optional. ${second}, English or Both (blank = Both): their WhatsApp message and reply page use it.`, list: { col: "C", n: languages.length, strict: true } },
     ...fnNames.map((n) => ({ header: n, width: Math.min(28, Math.max(12, n.length + 4)), note: `Yes = invited to ${n}. Blank = not invited.`, list: { col: "B", n: yesNo.length, strict: true } })),
     { header: "Guest Count", width: 12, note: `Optional. How many people you're inviting (1 to ${MAX_CAP}).` },
     { header: NOTES, width: 44, note: "Optional. Anything to remember about this family." },
   ];
   if (opts.englishOnly) {
-    for (let i = columns.length - 1; i >= 0; i--) if (["Marathi name", "Language"].includes(columns[i].header)) columns.splice(i, 1);
+    for (let i = columns.length - 1; i >= 0; i--) if ([`${second} name`, "Language"].includes(columns[i].header)) columns.splice(i, 1);
   }
   ws.columns = columns.map((c, i) => ({ header: c.header, key: `c${i}`, width: c.width, ...(c.text ? { style: { numFmt: "@" } } : {}) }));
   const header = ws.getRow(1);
