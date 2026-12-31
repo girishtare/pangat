@@ -33,7 +33,8 @@ export default async function GuestPage({
   // else the household's language, Both opening in Marathi (owner, 14 Nov). They can always switch.
   const fromHousehold = view.household.lang === "en" ? "en" : view.household.lang ? "mr" : undefined;
   const pick = saved === "en" || saved === "mr" ? saved : l === "en" || l === "mr" ? l : fromHousehold;
-  const initialLang = pick === "en" || pick === "mr" ? pick : undefined;
+  // An English-only event stays in English, whatever the link or an old choice says.
+  const initialLang = !view.event.secondLang ? "en" : pick === "en" || pick === "mr" ? pick : undefined;
   return (
     <div className={shell}>
       <GuestFlow

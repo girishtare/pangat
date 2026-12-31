@@ -36,6 +36,7 @@ function toEvent(row: any): EventInfo {
     id: row.id,
     slug: row.slug,
     name: { en: row.name_en, mr: row.name_mr },
+    secondLang: row.second_lang === null ? null : "mr",
     cutoffAt: row.cutoff_at,
     yesShowRate: Number(row.yes_show_rate),
     pendingShowRate: Number(row.pending_show_rate),

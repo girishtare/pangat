@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Cake, Heart, House, Plus, Users, X, type LucideIcon } from "lucide-react";
 import { isValidDate, shiftDate } from "@/lib/events";
-import { KIND_NAME, KIND_SETUP, NEW_KINDS, startCutoff, suggestName, type Food, type NewKind } from "@/lib/newEvent";
+import { KIND_NAME, KIND_SETUP, NEW_KINDS, startCutoff, suggestName, type Food, type NewKind, type SecondLang } from "@/lib/newEvent";
 import { MarathiInput } from "../../ui/MarathiInput";
 import { useFormAction } from "../../ui/useFormAction";
 import { createEventAction, type NewEventState } from "./actions";
@@ -15,6 +15,8 @@ export default function NewEventForm({ today }: { today: string }) {
   const [kind, setKind] = useState<NewKind>("wedding");
   // The date stays when the kind changes; everything else starts again.
   const [date, setDate] = useState("");
+  // English always; None first and chosen to start with (owner, 31 Dec).
+  const [second, setSecond] = useState<SecondLang>("none");
 
   return (
     <form onSubmit={action} className="space-y-4">
@@ -41,8 +43,19 @@ export default function NewEventForm({ today }: { today: string }) {
         <p className="hint mt-2">Naming ceremony, puja, office event and others come later.</p>
       </fieldset>
 
+      <section className="card p-[18px] sm:p-[22px]">
+        <label className="block max-w-md">
+          <span className="label">Second language</span>
+          <select name="secondLang" value={second} onChange={(e) => setSecond(e.target.value as SecondLang)} className="input">
+            <option value="none">None (English only)</option>
+            <option value="mr">Marathi</option>
+          </select>
+          <span className="hint mt-1 block">What guests can read besides English.</span>
+        </label>
+      </section>
+
       {/* After a failed try the errors belong to the kind that was sent, so they go with a change of kind. */}
-      <Details key={kind} kind={kind} date={date} setDate={setDate} today={today} state={state} />
+      <Details key={kind} kind={kind} marathiOn={second === "mr"} date={date} setDate={setDate} today={today} state={state} />
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="hint">The kind of event can&apos;t be changed later.</p>
@@ -67,7 +80,7 @@ interface Row {
   added: boolean;
 }
 
-function Details({ kind, date, setDate, today, state }: { kind: NewKind; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
+function Details({ kind, marathiOn, date, setDate, today, state }: { kind: NewKind; marathiOn: boolean; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
   const setup = KIND_SETUP[kind];
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [ownName, setOwnName] = useState<string | null>(null);
@@ -121,7 +134,7 @@ function Details({ kind, date, setDate, today, state }: { kind: NewKind; date: s
             <span className="label">Name guests see</span>
             <input name="nameEn" maxLength={120} value={nameEn} onChange={(e) => setOwnName(e.target.value)} className={outline("nameEn")} />
           </label>
-          <MarathiInput label="Name in Marathi" kind="event" from="nameEn" />
+          {marathiOn ? <MarathiInput label="Name in Marathi" kind="event" from="nameEn" /> : <div className="hidden md:block" />}
           <label className="block">
             <span className="label">{setup.dateLabel}</span>
             <input name="date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={outline("date")} />
@@ -148,7 +161,7 @@ function Details({ kind, date, setDate, today, state }: { kind: NewKind; date: s
               <input type="checkbox" name="row" value={r.id} checked={r.on} onChange={(e) => change(r.id, { on: e.target.checked })} className="h-6 w-6 shrink-0 accent-kumkum" />
               <span>
                 {r.added ? r.en || "New function" : r.en}
-                {!r.added && (
+                {!r.added && marathiOn && (
                   <span lang="mr" className="font-normal text-ink-soft">
                     {" · "}
                     {r.mr}
@@ -160,11 +173,11 @@ function Details({ kind, date, setDate, today, state }: { kind: NewKind; date: s
               <div className="mt-2 grid gap-3 sm:grid-cols-3">
                 {r.added ? (
                   <>
-                    <label className="block">
-                      <span className="label">Name in English</span>
+                    <label className={marathiOn ? "block" : "block sm:col-span-3"}>
+                      <span className="label">{marathiOn ? "Name in English" : "Name"}</span>
                       <input name={`fnEn_${r.id}`} maxLength={60} value={r.en} onChange={(e) => change(r.id, { en: e.target.value })} className="input" />
                     </label>
-                    <MarathiInput label="Name in Marathi" kind="function" from={`fnEn_${r.id}`} name={`fnMr_${r.id}`} className="block sm:col-span-2" />
+                    {marathiOn && <MarathiInput label="Name in Marathi" kind="function" from={`fnEn_${r.id}`} name={`fnMr_${r.id}`} className="block sm:col-span-2" />}
                   </>
                 ) : (
                   <>

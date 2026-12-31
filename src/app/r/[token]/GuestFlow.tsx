@@ -123,7 +123,7 @@ export default function GuestFlow({
     view.functions.map((f) => f.startsAt),
     lang,
   );
-  const langButton = <LangButton lang={lang} onSwitch={setLang} />;
+  const langButton = view.event.secondLang ? <LangButton lang={lang} onSwitch={setLang} /> : null;
   /** Both of a one-function party's answers send at once. */
   const answerNow = (coming: boolean) => {
     const f = view.functions[0];

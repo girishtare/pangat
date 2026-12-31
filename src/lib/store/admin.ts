@@ -50,6 +50,7 @@ export async function createEvent(input: {
   cutoffAt: string;
   functions: FunctionInput[];
   kind: string;
+  secondLang: "mr" | null;
   groups: { nameEn: string; nameMr: string | null; sortOrder: number }[];
   switches: { askArrival: boolean; useSlips: boolean; useNumbers: boolean; useExpenses: boolean };
 }): Promise<void> {
@@ -70,6 +71,7 @@ export async function createEvent(input: {
       sort_order: f.sortOrder ?? 0,
     })),
     p_kind: input.kind,
+    p_second_lang: input.secondLang,
     p_groups: input.groups.map((g) => ({ name_en: g.nameEn, name_mr: g.nameMr, sort_order: g.sortOrder })),
     p_switches: {
       ask_arrival: input.switches.askArrival,

@@ -19,6 +19,9 @@ export const KIND_NAME: Record<string, string> = {
 
 export type Food = "both" | "veg" | "none";
 
+/** What guests can read besides English. */
+export type SecondLang = "none" | "mr";
+
 export interface StartFunction {
   en: string;
   mr: string;
