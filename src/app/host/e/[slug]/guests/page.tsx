@@ -214,9 +214,9 @@ export default async function GuestList({
           canAdd ? (
             <>
               <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary">
-                <ImportForm slug={slug} />
+                <ImportForm slug={slug} englishOnly={!host.event.secondLang} />
                 <p className="hint mt-4">
-                  Columns, in the order of Add one household: <b>Name</b>, Marathi name,{host.side ? "" : " Side,"} Country code, Mobile, Location, Language, Send the invitation by, a Yes column for each function, Guest Count, Comments / Notes. Households already on
+                  Columns, in the order of Add one household: <b>Name</b>,{host.event.secondLang ? " Marathi name," : ""}{host.side ? "" : " Side,"} Country code, Mobile, Location,{host.event.secondLang ? " Language," : ""} Send the invitation by, a Yes column for each function, Guest Count, Comments / Notes. Households already on
                   the list are skipped, so the same file can be uploaded again after adding rows. If you corrected a household&apos;s name or
                   mobile here, correct it in your file too: otherwise it may be added a second time, with a new QR code that isn&apos;t on their slip.
                 </p>
@@ -261,7 +261,7 @@ export default async function GuestList({
         ) : (
           <CountCard value={n(noMobile)} label="have no mobile" sub="They can only reply by QR or phone" />
         )}
-        {guests.length > 0 && noMarathi === 0 ? (
+        {!host.event.secondLang ? null : guests.length > 0 && noMarathi === 0 ? (
           <CountCard ok label={guests.length === 1 ? "It has a Marathi name" : `All ${n(guests.length)} have a Marathi name`} sub="Their slips show it" />
         ) : (
           <CountCard value={n(noMarathi)} label="have no Marathi name" sub="Their slip shows the English name" />
@@ -378,7 +378,7 @@ export default async function GuestList({
                             {g.nameMr}
                           </div>
                         ) : (
-                          <div className="text-sm text-haldi-deep">No Marathi name</div>
+                          <div data-mr className="text-sm text-haldi-deep">No Marathi name</div>
                         )}
                         <div className="mt-1">
                           <SideBadge side={g.side} />
@@ -473,7 +473,7 @@ export default async function GuestList({
                             {g.nameMr}
                           </p>
                         ) : (
-                          <p className="text-sm text-haldi-deep">No Marathi name</p>
+                          <p data-mr className="text-sm text-haldi-deep">No Marathi name</p>
                         )}
                       </div>
                       <span className="flex shrink-0 items-center gap-1">

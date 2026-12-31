@@ -1,6 +1,6 @@
 import { encode } from "uqr";
 import { describe, expect, it } from "vitest";
-import { chunk, DEFAULT_TEXT, displayPhone, fillMessage, guestLink, isLinkCode, shortLink, textForLanguage, whatsappLink } from "@/lib/outreach";
+import { chunk, DEFAULT_TEXT, displayPhone, defaultText, fillMessage, guestLink, isLinkCode, shortLink, textForLanguage, whatsappLink } from "@/lib/outreach";
 import { qrPath } from "@/lib/qr";
 
 const vars = {
@@ -118,5 +118,15 @@ describe("textForLanguage", () => {
   });
   it("sends a one-language custom text as written", () => {
     expect(textForLanguage("Hello {name_en}, reply here: {link}", "mr")).toBe("Hello {name_en}, reply here: {link}");
+  });
+});
+
+describe("defaultText for an English-only event", () => {
+  it("has no Marathi and keeps the link", () => {
+    for (const kind of ["invite", "reminder"] as const) {
+      const text = defaultText(kind, "birthday", true);
+      expect(text).not.toMatch(/[\u0900-\u097F]/);
+      expect(text).toContain("{link}");
+    }
   });
 });

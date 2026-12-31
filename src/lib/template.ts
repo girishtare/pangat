@@ -20,6 +20,8 @@ export async function buildGuestTemplate(opts: {
   eventName: Bilingual;
   functions: Bilingual[];
   hostSide: Side | null;
+  /** No second language: the Marathi name and Language columns are hidden and not explained. */
+  englishOnly?: boolean;
 }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
@@ -61,6 +63,11 @@ export async function buildGuestTemplate(opts: {
     { header: "Guest Count", key: "cap", width: 12 },
     { header: NOTES, key: "notes", width: 44 },
   ];
+  if (opts.englishOnly) {
+    // Hidden rather than removed, so the column letters below stay as they are.
+    ws.getColumn("nameMr").hidden = true;
+    ws.getColumn("lang").hidden = true;
+  }
   const header = ws.getRow(1);
   header.font = { bold: true };
   header.alignment = { vertical: "middle" };
@@ -143,7 +150,8 @@ export async function buildGuestTemplate(opts: {
     [""],
     ["Example (do not copy into the Guests sheet as-is):", true],
   ];
-  lines.forEach(([text, bold], i) => {
+  const shown = opts.englishOnly ? lines.filter(([text]) => !/^• (Marathi name|Language):/.test(text)) : lines;
+  shown.forEach(([text, bold], i) => {
     const c = help.getCell(i + 1, 1);
     c.value = text;
     if (bold) c.font = { bold: true };
@@ -154,7 +162,8 @@ export async function buildGuestTemplate(opts: {
     ["Shri. A. Joshi & family", "श्री. अ. जोशी सहपरिवार", opts.hostSide ?? "bride", "+91 India", "98765 43210", "Borivali, Mumbai", "Both", "Card & WhatsApp", ...fnNames.map(() => "Yes"), 6, ""],
     ["Dr. G. Sathe", "डॉ. ग. साठे", opts.hostSide ?? "groom", "+971 United Arab Emirates", "50 123 4567", "Dubai", "Marathi", "WhatsApp", ...fnNames.map((_, i) => (i === fnNames.length - 1 ? "Yes" : "")), "", "Coming from Dubai"],
   ];
-  example.forEach((row) => help.addRow([row.map(String).join("   |   ")]));
+  // In an example row, cell 1 is the Marathi name and cell 6 the language.
+  example.forEach((row) => help.addRow([row.filter((_, i) => !opts.englishOnly || (i !== 1 && i !== 6)).map(String).join("   |   ")]));
 
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf);
@@ -166,7 +175,7 @@ export async function buildGuestTemplate(opts: {
  * or more (with one, everyone is invited to it). A new group may be typed: the
  * check step offers to add it.
  */
-export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[] }): Promise<Buffer> {
+export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; englishOnly?: boolean }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
   wb.created = new Date();
@@ -194,6 +203,9 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
     { header: "Guest Count", width: 12, note: `Optional. How many people you're inviting (1 to ${MAX_CAP}).` },
     { header: NOTES, width: 44, note: "Optional. Anything to remember about this family." },
   ];
+  if (opts.englishOnly) {
+    for (let i = columns.length - 1; i >= 0; i--) if (["Marathi name", "Language"].includes(columns[i].header)) columns.splice(i, 1);
+  }
   ws.columns = columns.map((c, i) => ({ header: c.header, key: `c${i}`, width: c.width, ...(c.text ? { style: { numFmt: "@" } } : {}) }));
   const header = ws.getRow(1);
   header.font = { bold: true };

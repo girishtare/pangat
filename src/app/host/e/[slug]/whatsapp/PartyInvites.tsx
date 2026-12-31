@@ -194,8 +194,8 @@ export default function PartyInvites({
               className="btn btn-secondary btn-sm"
             >
               <p className="my-3 text-sm text-ink-soft">
-                Keep {"{link}"}: it becomes each family&apos;s own reply link. {"{name_en}"}, {"{name_mr}"}, {"{event_en}"}, {"{event_mr}"},{" "}
-                {"{date_en}"}, {"{date_mr}"} and {"{phone}"} are filled in too. The Marathi is a first draft: have a native reader check it.
+                Keep {"{link}"}: it becomes each family&apos;s own reply link. {"{name_en}"}, <span data-mr>{"{name_mr}"}, </span>{"{event_en}"}, <span data-mr>{"{event_mr}"}, </span>
+                {"{date_en}"}<span data-mr>, {"{date_mr}"}</span> and {"{phone}"} are filled in too. <span data-mr>The Marathi is a first draft: have a native reader check it.</span>
               </p>
               <TextEditor slug={slug} kind={kind} text={texts[kind].text} canEdit isDefault={texts[kind].isDefault} />
             </PopupButton>

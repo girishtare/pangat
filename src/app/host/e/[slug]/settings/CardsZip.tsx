@@ -98,7 +98,7 @@ export default function CardsZip({ slug }: { slug: string }) {
             <option value="groom">{SIDE_NAME.groom}</option>
           </select>
         </label>
-        <label className="text-sm">
+        <label data-mr className="text-sm">
           <span className="mb-1 block font-semibold">Language</span>
           <select className="input" value={lang} onChange={(e) => setLang(e.target.value as Lang)} disabled={!!progress}>
             <option value="all">Marathi and English</option>

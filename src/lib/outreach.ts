@@ -37,8 +37,8 @@ export const DEFAULT_TEXT: Record<MessageKind, string> = {
 };
 
 /** The built-in text for an event's kind: only a wedding has an invitation card to see (the Marathi is a draft). */
-export function defaultText(kind: MessageKind, eventKind: string): string {
-  const text = DEFAULT_TEXT[kind];
+export function defaultText(kind: MessageKind, eventKind: string, englishOnly = false): string {
+  const text = englishOnly ? textForLanguage(DEFAULT_TEXT[kind], "en") : DEFAULT_TEXT[kind];
   if (eventKind === "wedding" || kind !== "invite") return text;
   return text
     .replace("निमंत्रण पत्रिका पाहण्यासाठी", "कार्यक्रमाची माहिती पाहण्यासाठी")
