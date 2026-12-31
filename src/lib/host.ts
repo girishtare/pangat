@@ -102,7 +102,7 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
     client
       .from("events")
       .select(
-        "id, slug, name_en, name_mr, kind, use_slips, use_numbers, use_expenses, ask_children, ask_arrival, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon)",
+        "id, slug, name_en, name_mr, kind, use_slips, use_numbers, use_expenses, ask_children, ask_arrival, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, second_lang, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon)",
       )
       .eq("slug", slug)
       .maybeSingle(),
