@@ -1,6 +1,7 @@
 "use client";
 
 import InviteByField from "../InviteByField";
+import EmailField from "../EmailField";
 import GroupPicker, { type GroupChoice } from "../GroupPicker";
 import PhoneInput from "../../../../../ui/PhoneInput";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -188,6 +189,8 @@ export function DetailsForm(props: {
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
+  /** On the events people sign in to. */
+  emails?: string[];
   softCap: number | null;
   location: string | null;
   notes: string | null;
@@ -354,6 +357,7 @@ export function DetailsForm(props: {
           </span>
           <PhoneInput name="mobile" label="Mobile" defaultValue={props.mobile} />
         </label>
+        {props.emails && <EmailField value={props.emails} />}
 
         <fieldset data-mr className="min-w-0">
           <legend className="label">

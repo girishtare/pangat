@@ -14,7 +14,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if ((await signedInUser()).ok) redirect(next);
   return (
     <Frame>
-      <SignInBox token={null} next={next} error={error ? "Google sign-in didn’t work. Try again, or get a code by email." : undefined} />
+      <SignInBox from={null} next={next} error={error ? "Google sign-in didn’t work. Try again, or get a code by email." : undefined} />
       <p className={small}>First time? Open the link you were invited with and sign in from there.</p>
     </Frame>
   );

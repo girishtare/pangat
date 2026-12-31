@@ -153,7 +153,7 @@ function InvitedCard({ e }: { e: InvitedEvent }) {
           <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
           {[e.when, e.family].filter(Boolean).join(" · ")}
         </p>
-        {e.line && <p className={`mt-2 font-bold ${e.line.owes ? "text-haldi-deep" : "text-kumkum"}`}>{e.line.text}</p>}
+        <p className={`mt-2 font-bold ${e.line.owes ? "text-haldi-deep" : "text-kumkum"}`}>{e.line.text}</p>
         <span className="min-h-4 flex-1" aria-hidden="true" />
         <Link href={`/e/${e.slug}`} aria-label={`Open ${e.name}`} className="btn btn-secondary btn-sm self-stretch after:absolute after:inset-0 after:rounded-[1.25rem] after:content-[''] sm:self-end">
           Open event

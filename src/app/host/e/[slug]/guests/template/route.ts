@@ -1,4 +1,5 @@
 import { hostGate } from "@/lib/host";
+import { hasFriends } from "@/lib/friends";
 import { SECOND_LANGUAGES } from "@/lib/languages";
 import { buildGuestTemplate, buildPartyTemplate } from "@/lib/template";
 
@@ -20,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const file =
     host.event.kind === "wedding"
       ? await buildGuestTemplate({ eventName, functions, hostSide: host.side, englishOnly: !host.event.secondLang })
-      : await buildPartyTemplate({ eventName, functions, groups: host.event.groups.map((g) => g.name.en), englishOnly: !host.event.secondLang, secondName: SECOND_LANGUAGES[host.event.secondLang ?? "mr"].name });
+      : await buildPartyTemplate({ eventName, functions, groups: host.event.groups.map((g) => g.name.en), emails: hasFriends(host.event.kind), englishOnly: !host.event.secondLang, secondName: SECOND_LANGUAGES[host.event.secondLang ?? "mr"].name });
   const side = host.side ? `-${host.side}` : "";
   return new Response(new Uint8Array(file), {
     headers: {

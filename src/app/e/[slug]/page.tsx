@@ -5,7 +5,7 @@ import { publicBaseUrl } from "@/lib/site";
 import { headsPerFunction, listMembers, type FriendContext } from "@/lib/store/friends";
 import { tripRange } from "@/lib/trip";
 import { shortTime, shortWhen } from "@/lib/when";
-import { box, H1, H2, outline, quiet, small } from "../../friends/kit";
+import { box, H1, H2, outline, primary, quiet, small } from "../../friends/kit";
 import { FriendShell, NoWayIn } from "../../friends/Shell";
 import FamilyAsks from "./FamilyAsks";
 
@@ -16,7 +16,6 @@ const longDay = (iso: string, month: "long" | "short" = "long") =>
 
 /** "3 of you, all three days. 3 non-veg." */
 function replyLine({ functions, reply, event }: FriendContext): string {
-  if (!reply.length) return "You haven’t replied yet.";
   const parts = functions.map((f) => ({ name: event.kind === "trip" ? longDay(f.startsAt, "short") : f.name, heads: reply.find((r) => r.functionId === f.id)?.heads ?? 0 }));
   const most = Math.max(0, ...parts.map((p) => p.heads));
   if (!most) return "You said you can’t come.";
@@ -75,13 +74,22 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
         </section>
       )}
 
-      <section className={`${box} flex flex-col gap-3`}>
-        <h2 className={H2}>Your reply</h2>
-        <p>{replyLine(friend)}</p>
-        <a href={`/r/${household.token}`} className={outline}>
-          {friend.reply.length ? "Change our reply" : "Reply now"}
-        </a>
-      </section>
+      {friend.reply.length ? (
+        <section className={`${box} flex flex-col gap-3`}>
+          <h2 className={H2}>Your reply</h2>
+          <p>{replyLine(friend)}</p>
+          <a href={`/r/${household.token}`} className={outline}>
+            Change our reply
+          </a>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-3 rounded-[1.25rem] bg-haldi-soft px-4 py-[18px]">
+          <h2 className={H2}>You haven’t replied yet</h2>
+          <a href={`/r/${household.token}`} className={primary}>
+            Reply now
+          </a>
+        </section>
+      )}
 
       <section className={`${box} flex flex-col gap-2.5`}>
         <h2 className={H2}>In your family</h2>

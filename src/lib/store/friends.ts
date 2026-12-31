@@ -31,9 +31,9 @@ export interface FriendEvent {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const EVENT = "id, slug, name_en, kind, guest_sign_in, guest_list, guest_costs, guest_add, contact_phone_bride, hosts(user_id, role)";
+export const EVENT = "id, slug, name_en, kind, guest_sign_in, guest_list, guest_costs, guest_add, contact_phone_bride, hosts(user_id, role)";
 
-async function toEvent(e: any): Promise<FriendEvent> {
+export async function toEvent(e: any): Promise<FriendEvent> {
   const ownerId = (e.hosts as any[]).find((h) => h.role === "owner")?.user_id ?? "";
   const name = ownerId ? await loadOwnerName(e.id, ownerId) : "You";
   return {

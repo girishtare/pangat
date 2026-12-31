@@ -88,6 +88,11 @@ export default function ContactForm({
               <PhoneInput name="mobile" label="Mobile" defaultValue={contact?.mobile} />
             </label>
             <label className="block">
+              <span className="label">Email {optional}</span>
+              <input name="email" type="text" inputMode="email" autoCapitalize="none" autoComplete="off" defaultValue={contact?.emails.join(", ")} placeholder="name@example.com" className="input" />
+              <span className="hint mt-1.5 block">It goes with them to your next get-together or trip, so they can sign in from the group link.</span>
+            </label>
+            <label className="block">
               <span className="label">Location {optional}</span>
               <input name="location" maxLength={80} defaultValue={contact?.location ?? ""} placeholder="e.g. Borivali, Mumbai" className="input" />
             </label>

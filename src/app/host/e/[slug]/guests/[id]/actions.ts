@@ -3,9 +3,14 @@
 import { SECOND_LANGUAGES } from "@/lib/languages";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { readEmails } from "@/lib/emails";
+import { hasFriends } from "@/lib/friends";
 import { MAX_LOCATION, MAX_NOTES, sameHousehold, normaliseMobile, parseSide } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { setPlaceNameMr, deleteHousehold, loadHousehold, saveOnBehalf, updateHousehold, type HouseholdDetail } from "@/lib/store/admin";
+import { publicBaseUrl } from "@/lib/site";
+import { admitWaiting } from "@/lib/store/group";
 import { loadHouseholdKeys } from "@/lib/store/supabase";
 import type { ArrivalSlot, FunctionInfo } from "@/lib/types";
 import { MAX_HEADS, normalise } from "@/lib/validate";
@@ -84,6 +89,10 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   const mob = normaliseMobile(text(fd.get("mobile")));
   if (!mob.ok) return { ok: false, message: "That mobile number doesn't look right." };
 
+  const read = readEmails(fd.get("email"));
+  if (!read.ok) return { ok: false, message: read.error };
+  const emails = hasFriends(host.event.kind) && fd.has("email") ? read.value : undefined;
+
   const location = text(fd.get("location")) || null;
   if (location && location.length > MAX_LOCATION) return { ok: false, message: `Keep the location short (up to ${MAX_LOCATION} characters), e.g. "Borivali, Mumbai".` };
   const notes = text(fd.get("notes")) || null;
@@ -115,7 +124,15 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   const sameMobile = mob.value ? others.find((o) => o.mobile === mob.value) : undefined;
   if (sameMobile && sameMobile.side === side) return { ok: false, message: party ? "Another family already has that mobile." : "Another household on this side already has that mobile." };
 
-  await updateHousehold(host.event.id, hh.id, { side, groupId, nameEn, nameMr, mobile: mob.value, softCap: cap, location, notes, slipLang, inviteBy }, functionIds);
+  const taken = emails?.map((e) => ({ e, by: others.find((o) => o.emails?.includes(e)) })).find((x) => x.by);
+  if (taken) return { ok: false, message: `${taken.e} is already saved for ${taken.by!.nameEn}.` };
+
+  await updateHousehold(host.event.id, hh.id, { side, groupId, nameEn, nameMr, mobile: mob.value, softCap: cap, location, notes, slipLang, inviteBy, emails }, functionIds);
+  // Someone may be waiting with the email just saved.
+  if (emails?.length) {
+    const base = await publicBaseUrl();
+    after(() => admitWaiting(host.event.id, base).catch((e) => console.error("letting in someone waiting failed", e)));
+  }
 
   // The place in Marathi (owner, 19 Nov): kept per event, keyed by the place as typed; owner only.
   let placeNote = "";

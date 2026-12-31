@@ -41,6 +41,7 @@ export default function PartyInvites({
   groups,
   texts,
   canEdit,
+  under = false,
 }: {
   slug: string;
   first: MessageKind;
@@ -48,6 +49,8 @@ export default function PartyInvites({
   groups: { id: string; name: string }[];
   texts: Record<MessageKind, PartyText>;
   canEdit: boolean;
+  /** Below the group link, with a smaller heading. */
+  under?: boolean;
 }) {
   const { name: secondName } = useSecondLang();
   const [kind, setKind] = useState<MessageKind>(first);
@@ -107,18 +110,25 @@ export default function PartyInvites({
     );
   };
 
+  const title = toSend
+    ? `${families_(toSend)} to ${kind === "invite" ? "invite" : "remind"}`
+    : kind === "invite"
+      ? "Nobody left to invite"
+      : "Nobody left to remind";
+  const subtitle = "Each button opens WhatsApp with the message written. You press send.";
+
   return (
     <div className="max-w-3xl">
-      <PageHeader
-        title={
-          toSend
-            ? `${families_(toSend)} to ${kind === "invite" ? "invite" : "remind"}`
-            : kind === "invite"
-              ? "Nobody left to invite"
-              : "Nobody left to remind"
-        }
-        subtitle="Each button opens WhatsApp with the message written. You press send."
-      />
+      {under ? (
+        <>
+          <h2 className="font-display text-[1.375rem] text-ink">Or send each family their own link</h2>
+          <p className="mb-4 mt-0.5 text-ink-soft">
+            {title}. {subtitle}
+          </p>
+        </>
+      ) : (
+        <PageHeader title={title} subtitle={subtitle} />
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div role="group" aria-label="Message" className={switchBox}>

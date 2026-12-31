@@ -31,6 +31,7 @@ export async function saveContactAction(id: string | null, formData: FormData): 
       mobile: formData.get("mobile"),
       location: formData.get("location"),
       count: formData.get("count"),
+      emails: formData.get("email"),
       groupIds: ids(formData.getAll("groups")),
     });
     if (!read.ok) return read;
@@ -98,7 +99,7 @@ async function familiesOf(who: Host, slug: string): Promise<Family[]> {
   for (;;) {
     const { data, error } = await who.client
       .from("households")
-      .select("id, name_en, name_mr, mobile, location, soft_cap, event_groups(name_en), events!inner(slug)")
+      .select("id, name_en, name_mr, mobile, location, soft_cap, emails, event_groups(name_en), events!inner(slug)")
       .eq("events.slug", slug)
       .order("id")
       .range(all.length, all.length + 999);
@@ -112,6 +113,7 @@ async function familiesOf(who: Host, slug: string): Promise<Family[]> {
         mobile: r.mobile,
         location: r.location || null,
         softCap: r.soft_cap,
+        emails: r.emails ?? [],
         group: r.event_groups?.name_en ?? null,
       })),
     );

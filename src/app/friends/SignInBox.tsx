@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { GoogleMark } from "../ui/kit";
-import { checkCode, googleTo, sendCode } from "./actions";
+import { checkCode, googleTo, sendCode, type SignInFrom } from "./actions";
 import { box, field, fieldLabel, H1, outline, primary, Problem, quiet, small } from "./kit";
 
-/** Sign in with Google or a code by email. `token`: from a family's link, so a new login can be made. */
-export default function SignInBox({ token, next, back, error: first }: { token: string | null; next: string; back?: string; error?: string }) {
+/** Sign in with Google or a code by email. `from`: a family's or a group's link, so a new login can be made. */
+export default function SignInBox({ from, next, back, error: first }: { from: SignInFrom; next: string; back?: string; error?: string }) {
   const router = useRouter();
+  const group = !!from && "group" in from;
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -26,7 +27,7 @@ export default function SignInBox({ token, next, back, error: first }: { token: 
     });
   };
   const send = (address: string, again = false) =>
-    run(() => sendCode(token, address), () => (setSent(address), setCode(""), setNote(again ? "Sent. Use the newest code." : null)));
+    run(() => sendCode(from, address), () => (setSent(address), setCode(""), setNote(again ? "Sent. Use the newest code." : null)));
 
   if (sent) {
     return (
@@ -36,8 +37,8 @@ export default function SignInBox({ token, next, back, error: first }: { token: 
         </button>
         <h1 className={H1}>Type the code</h1>
         <p>
-          {token === null && "If you have a Pangat login, "}
-          {token === null ? "we" : "We"} sent 6 digits to <strong className="[overflow-wrap:anywhere]">{sent}</strong>.
+          {!from && "If you have a Pangat login, "}
+          {from ? "We" : "we"} sent 6 digits to <strong className="[overflow-wrap:anywhere]">{sent}</strong>.
         </p>
         <form
           className={`${box} flex flex-col gap-3.5`}
@@ -81,8 +82,14 @@ export default function SignInBox({ token, next, back, error: first }: { token: 
           ‹ Back
         </a>
       )}
-      <h1 className={H1}>Sign in</h1>
-      <p>{token === null ? "Use the Google account or email you joined with. There’s no password." : "New here? This makes your login too. There’s no password."}</p>
+      <h1 className={H1}>{group ? "Sign in or sign up" : "Sign in"}</h1>
+      <p>
+        {!from
+          ? "Use the Google account or email you joined with. There’s no password."
+          : group
+            ? "Use the email address the host knows, if you can. There’s no password."
+            : "New here? This makes your login too. There’s no password."}
+      </p>
       <section className={`${box} flex flex-col gap-3.5`}>
         <form action={googleTo.bind(null, next)}>
           <button type="submit" className={outline}>

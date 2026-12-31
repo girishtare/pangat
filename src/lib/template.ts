@@ -175,7 +175,7 @@ export async function buildGuestTemplate(opts: {
  * or more (with one, everyone is invited to it). A new group may be typed: the
  * check step offers to add it.
  */
-export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; englishOnly?: boolean; secondName?: string }): Promise<Buffer> {
+export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; emails?: boolean; englishOnly?: boolean; secondName?: string }): Promise<Buffer> {
   const second = opts.secondName ?? "Marathi";
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
@@ -198,6 +198,7 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
       : []),
     { header: "Country code", width: 22, note: "Optional. The mobile's country; blank = +91 India.", list: { col: "D", n: countries.length, strict: true } },
     { header: "Mobile", width: 18, note: "One mobile per family: the one that gets the WhatsApp link. 10 digits is fine.", text: true },
+    ...(opts.emails ? [{ header: "Email", width: 30, note: "Optional. Whoever signs in from the group link with it goes straight in. For two people, put a comma between the emails.", text: true }] : []),
     { header: "Location", width: 24, note: "Optional. Where they stay, just the place." },
     { header: "Language", width: 12, note: `Optional. ${second}, English or Both (blank = Both): their WhatsApp message and reply page use it.`, list: { col: "C", n: languages.length, strict: true } },
     ...fnNames.map((n) => ({ header: n, width: Math.min(28, Math.max(12, n.length + 4)), note: `Yes = invited to ${n}. Blank = not invited.`, list: { col: "B", n: yesNo.length, strict: true } })),

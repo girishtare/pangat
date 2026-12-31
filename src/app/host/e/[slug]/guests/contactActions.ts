@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { isAmong, many, MAX_ADD } from "@/lib/contacts";
+import { hasFriends } from "@/lib/friends";
 import { hostGate, type HostContext } from "@/lib/host";
 import { otherSide, SIDE_IN_TEXT } from "@/lib/sides";
 import { loadContacts } from "@/lib/store/contacts";
@@ -89,6 +90,9 @@ export async function addFromContacts(
     const codes = new Set(keys.map((k) => k.shortCode));
     const fresh = contacts.filter((c) => wanted.has(c.id) && !isAmong(c, listed));
     if (fresh.length === 0) return { ok: false, error: "They are all on the guest list already. Nothing was added." };
+    // An email already on this list stays with that family.
+    const taken = new Set(keys.flatMap((k) => k.emails ?? []));
+    const free = (emails: string[]) => (hasFriends(host.event.kind) ? emails.filter((e) => !taken.has(e) && !!taken.add(e)) : []);
     const rows: NewHousehold[] = fresh.map((c) => {
       let shortCode = newShortCode();
       while (codes.has(shortCode)) shortCode = newShortCode();
@@ -101,6 +105,7 @@ export async function addFromContacts(
         mobile: c.mobile,
         softCap: c.guestCount,
         location: c.location,
+        emails: free(c.emails),
         notes: null,
         functionIds,
         token: newToken(),

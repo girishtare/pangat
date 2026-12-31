@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { isAmong, matchesSearch, planCopy, readContact, readGroupName, toggleGroup, type Contact, type Family } from "../src/lib/contacts";
 
-const contact = (o: Partial<Contact>): Contact => ({ id: "c", nameEn: "Joshi family", nameMr: null, mobile: null, location: null, guestCount: null, groupIds: [], ...o });
-const family = (o: Partial<Family>): Family => ({ nameEn: "Joshi family", nameMr: null, mobile: null, location: null, softCap: null, group: null, ...o });
-const raw = { name: " Joshi   family ", nameMr: "", mobile: "+91 98765 43210", location: "", count: "", groupIds: ["a", "a"] };
+const contact = (o: Partial<Contact>): Contact => ({ id: "c", nameEn: "Joshi family", nameMr: null, mobile: null, location: null, guestCount: null, groupIds: [], emails: [], ...o });
+const family = (o: Partial<Family>): Family => ({ nameEn: "Joshi family", nameMr: null, mobile: null, location: null, softCap: null, group: null, emails: [], ...o });
+const raw = { name: " Joshi   family ", nameMr: "", mobile: "+91 98765 43210", location: "", count: "", emails: "", groupIds: ["a", "a"] };
 
 describe("readContact", () => {
   it("tidies what was typed", () => {
     expect(readContact(raw)).toEqual({
       ok: true,
-      value: { nameEn: "Joshi family", nameMr: null, mobile: "+919876543210", location: null, guestCount: null, groupIds: ["a"] },
+      value: { nameEn: "Joshi family", nameMr: null, mobile: "+919876543210", location: null, guestCount: null, emails: [], groupIds: ["a"] },
     });
   });
   it("refuses a missing name, a short mobile and an odd count", () => {

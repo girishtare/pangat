@@ -185,6 +185,7 @@ export interface HouseholdKey {
   nameEn: string;
   mobile: string | null;
   location: string | null;
+  emails: string[];
   shortCode: string;
 }
 
@@ -196,11 +197,11 @@ export interface HouseholdKey {
 export async function loadHouseholdKeys(eventId: string): Promise<HouseholdKey[]> {
   const { data, error } = await db()
     .from("households")
-    .select("id, side, name_en, mobile, location, short_code")
+    .select("id, side, name_en, mobile, location, emails, short_code")
     .eq("event_id", eventId)
     .range(0, 9999);
   if (error) throw new Error(`household keys lookup failed: ${error.message}`);
-  return (data ?? []).map((r: any) => ({ id: r.id, side: r.side, nameEn: r.name_en, mobile: r.mobile, location: r.location ?? null, shortCode: r.short_code }));
+  return (data ?? []).map((r: any) => ({ id: r.id, side: r.side, nameEn: r.name_en, mobile: r.mobile, location: r.location ?? null, emails: r.emails, shortCode: r.short_code }));
 }
 
 export interface NewHousehold {
@@ -217,11 +218,12 @@ export interface NewHousehold {
   shortCode: string;
   slipLang?: "both" | "en" | "mr";
   inviteBy?: { card: boolean; wa: boolean };
+  emails?: string[];
 }
 
-/** Inserts households and their invites in one transaction (see migration 0004). */
-export async function insertHouseholds(eventId: string, rows: NewHousehold[]): Promise<number> {
-  const payload = rows.map((r) => ({
+/** Rows as import_households takes them. */
+export const householdRows = (rows: NewHousehold[]) =>
+  rows.map((r) => ({
     side: r.side,
     group_id: r.groupId ?? null,
     name_en: r.nameEn,
@@ -235,9 +237,13 @@ export async function insertHouseholds(eventId: string, rows: NewHousehold[]): P
     slip_lang: r.slipLang ?? "both",
     invite_by_card: r.inviteBy ? r.inviteBy.card : null,
     invite_by_wa: r.inviteBy ? r.inviteBy.wa : null,
+    emails: r.emails ?? [],
     function_ids: r.functionIds,
   }));
-  const { data, error } = await db().rpc("import_households", { p_event: eventId, p_households: payload });
+
+/** Inserts households and their invites in one transaction (see migration 0004). */
+export async function insertHouseholds(eventId: string, rows: NewHousehold[]): Promise<number> {
+  const { data, error } = await db().rpc("import_households", { p_event: eventId, p_households: householdRows(rows) });
   if (error) throw new Error(`import failed: ${error.message}`);
   return Number(data);
 }
@@ -257,6 +263,7 @@ export interface GuestRow {
   softCap: number | null;
   location: string | null;
   notes: string | null;
+  emails: string[];
   createdAt: string;
   functionIds: string[];
   replied: string[]; // function ids with a reply
@@ -277,7 +284,7 @@ export type { InviteModes } from "../invites";
 export async function listGuests(client: SupabaseClient, eventId: string): Promise<GuestRow[]> {
   const { data, error } = await client
     .from("households")
-    .select("id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(function_id, heads)")
+    .select("id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, emails, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(function_id, heads)")
     .eq("event_id", eventId)
     .order("side")
     .order("created_at")
@@ -296,6 +303,7 @@ export async function listGuests(client: SupabaseClient, eventId: string): Promi
     softCap: r.soft_cap,
     location: r.location ?? null,
     notes: r.notes ?? null,
+    emails: r.emails ?? [],
     createdAt: r.created_at,
     functionIds: (r.invites ?? []).map((i: any) => i.function_id),
     replied: (r.responses ?? []).map((x: any) => x.function_id),

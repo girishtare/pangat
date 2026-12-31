@@ -132,6 +132,13 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - Supabase's **Magic link or OTP** and **Confirm sign up** templates must be the files in `supabase/templates`, or the emailed code never shows. Limits: `docs/auth-setup.md`.
     - Migration 0042 (additive; SQL proof in `supabase/tests/0042_friends_sign_in.sql`, always rolls back). Marathi and Hindi on the reply page's card are drafts; the signed-in pages are English only.
 
+15. One link for a group, and guests' emails (owner, 31 Dec; design approved the same day: https://claude.ai/artifact/YGi9s3yZJrroMyYBVCP3BC; rules and file list in `docs/features/group-link/group-link-brief.md`). **Get-togethers and trips only.** `/g/<code>` on **Guests → Invitations** (owner only): it shows the event's name and date, then asks for a sign-in. An email saved on a family = straight in; anyone else waits, and the owner says who they are under **Check who this is**.
+    - Until someone is in, `/g/<code>` must show nothing but the name and date: not the host's name, not the list.
+    - Emails live in `households.emails` and `contacts.emails` (at most 2 each, lower case). A database trigger on `guest_members` keeps them: joining by any route saves the email on the family and the owner's contact; Remove takes it off the family. `loadHouseholdKeys` returns them for the checks against saving one email on two families.
+    - The owner gets one email about everyone waiting, at most once an hour per event (`claim_group_notices`; a cron job asks `/api/notices` every 10 minutes for the ones held back).
+    - Personal links stay as they were: replying from them needs no sign-in.
+    - Migration 0043 (additive; SQL proof in `supabase/tests/0043_group_link.sql`, always rolls back). English only.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

@@ -533,6 +533,7 @@ export interface HouseholdDetail {
   softCap: number | null;
   location: string | null;
   notes: string | null;
+  emails: string[];
   slipLang: "both" | "en" | "mr";
   inviteBy: { card: boolean; wa: boolean };
   functionIds: string[];
@@ -551,7 +552,7 @@ export interface HouseholdDetail {
 export async function loadHousehold(eventId: string, householdId: string): Promise<HouseholdDetail | null> {
   const { data, error } = await admin()
     .from("households")
-    .select("id, event_id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
+    .select("id, event_id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, emails, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
     .eq("id", householdId)
     .eq("event_id", eventId)
     .maybeSingle();
@@ -573,6 +574,7 @@ export async function loadHousehold(eventId: string, householdId: string): Promi
     softCap: r.soft_cap,
     location: r.location ?? null,
     notes: r.notes ?? null,
+    emails: r.emails ?? [],
     slipLang: r.slip_lang === "en" || r.slip_lang === "mr" ? r.slip_lang : "both",
     inviteBy: { card: r.invite_by_card !== false, wa: !!r.invite_by_wa },
     functionIds: (r.invites ?? []).map((i: any) => i.function_id),
@@ -616,6 +618,8 @@ export async function updateHousehold(
     notes: string | null;
     slipLang?: "both" | "en" | "mr";
     inviteBy?: { card: boolean; wa: boolean };
+    /** Left out where the event has no sign-in. */
+    emails?: string[];
   },
   functionIds: string[],
 ): Promise<void> {
@@ -633,6 +637,7 @@ export async function updateHousehold(
       ...(fields.slipLang ? { slip_lang: fields.slipLang } : {}),
       ...(fields.inviteBy ? { invite_by_card: fields.inviteBy.card, invite_by_wa: fields.inviteBy.wa } : {}),
       notes: fields.notes,
+      ...(fields.emails ? { emails: fields.emails } : {}),
     })
     .eq("id", householdId)
     .eq("event_id", eventId);
