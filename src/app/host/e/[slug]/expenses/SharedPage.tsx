@@ -1,6 +1,7 @@
 import type { HostContext } from "@/lib/host";
 import { withReplies } from "@/lib/sharedExpenses";
 import { loadBook, loadFamilies, loadOwnerName } from "@/lib/store/sharedExpenses";
+import { daysLine } from "@/lib/trip";
 import { todayIst } from "@/lib/todo";
 import SharedBoard from "./shared/SharedBoard";
 
@@ -12,13 +13,19 @@ export default async function SharedPage({ host }: { host: HostContext }) {
     loadOwnerName(host.event.id, host.userId),
   ]);
   const days = host.functions.map((f) => todayIst(Date.parse(f.startsAt))).sort();
+  // A trip's functions are its days: a cost isn't tied to one, and a family's days only show as a reminder.
+  const trip = host.event.kind === "trip";
+  const familyDays = trip
+    ? Object.fromEntries(families.filter((f) => f.coming).map((f) => [f.id, daysLine(host.functions.map((d) => ({ name: d.name.en, heads: f.heads?.[d.id] ?? 0 })))]))
+    : null;
   return (
     <SharedBoard
       slug={host.event.slug}
       eventName={host.event.name.en}
       book={withReplies(saved, families, hostName)}
       families={families}
-      functions={host.functions.map((f) => ({ id: f.id, name: f.name.en }))}
+      familyDays={familyDays}
+      functions={trip ? [] : host.functions.map((f) => ({ id: f.id, name: f.name.en }))}
       asksVeg={host.functions.some((f) => f.catered && !f.vegOnly)}
       lastDay={days.at(-1) ?? null}
       today={todayIst()}

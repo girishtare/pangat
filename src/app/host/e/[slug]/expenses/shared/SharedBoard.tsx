@@ -26,7 +26,7 @@ import { dayMonth } from "@/lib/when";
 import { askSentAction, markPaidAction, settleNowAction, undoAdvanceAction, undoPaidAction } from "../sharedActions";
 import AskDialog from "./AskDialog";
 import { ChatButton, many, useRun, type Page } from "./bits";
-import ExpenseDialog from "./ExpenseDialog";
+import ExpenseDialog, { type FamilyDays } from "./ExpenseDialog";
 import GotDialog from "./GotDialog";
 import OutDialog from "./OutDialog";
 import WhoDialog from "./WhoDialog";
@@ -41,9 +41,10 @@ const owing = "font-semibold text-haldi-deep";
 export default function SharedBoard({
   families,
   functions,
+  familyDays,
   lastDay,
   ...page
-}: Page & { families: Family[]; functions: { id: string; name: string }[]; lastDay: string | null }) {
+}: Page & { families: Family[]; functions: { id: string; name: string }[]; familyDays: FamilyDays; lastDay: string | null }) {
   const { slug, book, eventName, today } = page;
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -157,7 +158,7 @@ export default function SharedBoard({
       )}
 
       {dialog?.is === "who" && <WhoDialog {...page} families={families} onClose={close} onDone={done} onOut={(person) => open({ is: "out", person })} />}
-      {dialog?.is === "expense" && <ExpenseDialog {...page} functions={functions} expense={dialog.expense && (book.expenses.find((e) => e.id === dialog.expense!.id) ?? dialog.expense)} onClose={close} onDone={done} />}
+      {dialog?.is === "expense" && <ExpenseDialog {...page} functions={functions} familyDays={familyDays} expense={dialog.expense && (book.expenses.find((e) => e.id === dialog.expense!.id) ?? dialog.expense)} onClose={close} onDone={done} />}
       {dialog?.is === "ask" && <AskDialog {...page} onClose={close} onDone={done} />}
       {dialog?.is === "got" && <GotDialog {...page} person={dialog.person} onClose={close} onDone={done} />}
       {dialog?.is === "out" && <OutDialog {...page} person={dialog.person} onClose={close} onDone={done} />}

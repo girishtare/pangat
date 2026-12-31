@@ -32,6 +32,8 @@ export interface FunctionInput {
   /** Vegetarian food only (no veg question). Only meaningful when catered. */
   vegOnly?: boolean;
   sortOrder?: number;
+  /** A trip's day: what happens, in one line. */
+  plan?: string | null;
   /** One of FUNCTION_ICONS; null/undefined on a new function = picked by the database (migration 0022). */
   icon?: string | null;
 }
@@ -69,6 +71,7 @@ export async function createEvent(input: {
       veg_only: f.vegOnly ?? false,
       map_url: f.mapUrl ?? null,
       sort_order: f.sortOrder ?? 0,
+      plan: f.plan ?? null,
     })),
     p_kind: input.kind,
     p_second_lang: input.secondLang,
@@ -167,6 +170,29 @@ export async function updateFunction(eventId: string, functionId: string, fn: Fu
     .eq("event_id", eventId);
   if (error) throw new Error(`update function failed: ${error.message}`);
   if (!count) throw new Error("function not found in this event");
+}
+
+/** A trip's place and food, the same for every day, and each day's plan. */
+export async function saveTripDetails(
+  eventId: string,
+  all: { venue: string | null; mapUrl: string | null; catered: boolean; vegOnly: boolean },
+  plans: { id: string; plan: string | null }[],
+): Promise<void> {
+  const results = await Promise.all([
+    admin().from("functions").update({ venue: all.venue, map_url: all.mapUrl, catered: all.catered, veg_only: all.vegOnly }).eq("event_id", eventId),
+    ...plans.map((p) => admin().from("functions").update({ plan: p.plan }).eq("id", p.id).eq("event_id", eventId)),
+  ]);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(`saving the trip failed: ${failed.error.message}`);
+}
+
+/** Adds and removes a trip's days in one transaction, with what that does to replies (migration 0041). */
+export async function changeTripDates(eventId: string, days: { nameEn: string; nameMr: string | null; startsAt: string }[]): Promise<void> {
+  const { error } = await admin().rpc("change_trip_dates", {
+    p_event: eventId,
+    p_days: days.map((d) => ({ name_en: d.nameEn, name_mr: d.nameMr, starts_at: d.startsAt })),
+  });
+  if (error) throw new Error(`changing the dates failed: ${error.message}`);
 }
 
 export async function functionUsage(eventId: string, functionId: string): Promise<{ invites: number; replies: number }> {

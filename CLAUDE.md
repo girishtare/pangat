@@ -119,6 +119,13 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - Migration 0040 (additive: seven `shared_*` tables, owner-only read policies, service-role functions that check the sums; every expense has a `version`, so a save from an old page is refused; SQL proof in `supabase/tests/0040_shared_expenses.sql`, always rolls back). Bills use the same `bills` bucket and box (`billTable`).
     - Not built: each family's private link (row 6), a history with bring back, messages in the second language.
 
+13. Trip, an event over several days (owner, 31 Dec; design approved the same day: https://claude.ai/artifact/XaeCUWL3WBj4p9n4JDi2Nf). Kind `trip`, 2 to 14 days; a get-together stays one day. **Each day is one row in `functions`** ("Fri 19 Feb", noon IST, `functions.plan` = its optional line, 80 characters), and every family is always invited to every day: the server forces it, and "Invited to" is hidden. Rules in `src/lib/trip.ts` (tests in `tests/trip.test.ts`). Replies close 14 days before by default.
+    - Families pick their days (`TripReply.tsx`; `TripReplyForm.tsx` for a host): one number of people with days ticked, or a number per day. Non-veg is asked once, so a smaller day's split is an estimate.
+    - Home (`TripHome.tsx`): fullest day as the headline, expected per day, **Sleeping over** (per family, the smaller of two neighbouring days' counts), who's there when.
+    - **Days never change a family's share of the cost** (owner); the expense form only shows them as a reminder.
+    - Days change only through Event settings → Change the dates (`change_trip_dates`): replies for days that stay are kept, a new day is unanswered (a "no" stays a "no"), a family left with no day goes back to waiting. Never add or remove a trip's functions any other way.
+    - Migration 0041 (additive: kind, `functions.plan`, `create_event` takes the plan, `change_trip_dates`; SQL proof in `supabase/tests/0041_trip.sql`, always rolls back). Marathi and Hindi wording is a draft for a native reader.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

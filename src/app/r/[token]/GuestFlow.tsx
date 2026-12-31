@@ -2,7 +2,7 @@
 
 import { COUNTRIES, joinPhone } from "@/lib/phone";
 import { useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleAlert, Lock, Phone, User } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Lock, Phone, User } from "lucide-react";
 import { formatDay, formatWhen, t } from "@/lib/i18n";
 import { eventDays, splitLead } from "@/lib/text";
 import { pick, type ArrivalSlot, type HouseholdView, type Lang } from "@/lib/types";
@@ -12,6 +12,8 @@ import Stepper from "../../ui/Stepper";
 import { reportNotUs, submitReply } from "./actions";
 import Logo from "../../ui/Logo";
 import CardButton from "./CardButton";
+import { BigButton, card, dietSplit, ErrorLine, heading } from "./pieces";
+import TripReply from "./TripReply";
 import { SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
 
 type Step = "confirm" | "form" | "done" | "notus";
@@ -25,9 +27,6 @@ interface Answer {
 
 const SLOTS: ArrivalSlot[] = ["early", "on_time", "late"];
 
-/* Pieces shared by the screens. Headings: Fraunces; Marathi falls through to Noto Sans Devanagari bold. */
-const heading = "font-heading-e font-semibold [font-synthesis-weight:none]";
-const card = "rounded-[18px] border border-sand bg-card-e";
 const infoBox = "rounded-[14px] border border-sky bg-haldi-soft px-3.5 py-3 text-base text-ink-e";
 const dashedRow = "border-t border-sand";
 
@@ -75,7 +74,7 @@ export default function GuestFlow({
   const party = view.party;
   const askArrival = !party || party.askArrival;
   // A party with one function: the invitation and the reply share one screen.
-  const single = !!party && view.functions.length === 1;
+  const single = !!party && (view.functions.length === 1 || party.trip);
   const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single ? "form" : "confirm");
   const [answers, setAnswers] = useState(() => initialAnswers(view));
   const [error, setError] = useState<string | null>(null);
@@ -94,25 +93,27 @@ export default function GuestFlow({
     });
   };
 
+  const send = (list: { functionId: string; coming: boolean; heads: number; veg: number; arrivalSlot: ArrivalSlot | null }[]) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await submitReply({ token, source, answers: list });
+      if (result.ok) setStep("done");
+      else setError(t(lang, result.error === "closed" ? "closed" : result.error === "incomplete" ? "answerAll" : "error"));
+    });
+  };
+
   const submit = (chosen: Record<string, Answer> = answers) => {
     const missed = view.functions.find((f) => chosen[f.id].coming === null);
     if (missed) {
       setError(party ? t(lang, "answerToo").replace("{name}", pick(missed.name, lang)) : t(lang, "answerAll"));
       return;
     }
-    setError(null);
-    startTransition(async () => {
-      const result = await submitReply({
-        token,
-        source,
-        answers: view.functions.map((f) => {
-          const a = chosen[f.id];
-          return { functionId: f.id, coming: a.coming === true, heads: a.coming ? a.heads : 0, veg: a.coming ? a.veg : 0, arrivalSlot: a.coming && askArrival ? a.arrivalSlot : null };
-        }),
-      });
-      if (result.ok) setStep("done");
-      else setError(t(lang, result.error === "closed" ? "closed" : result.error === "incomplete" ? "answerAll" : "error"));
-    });
+    send(
+      view.functions.map((f) => {
+        const a = chosen[f.id];
+        return { functionId: f.id, coming: a.coming === true, heads: a.coming ? a.heads : 0, veg: a.coming ? a.veg : 0, arrivalSlot: a.coming && askArrival ? a.arrivalSlot : null };
+      }),
+    );
   };
 
   const anyComing = view.functions.some((f) => answers[f.id].coming);
@@ -182,7 +183,26 @@ export default function GuestFlow({
 
       {step === "notus" && <NotUs token={token} lang={lang} party={!!party} langButton={langButton} onBack={() => setStep(single ? "form" : "confirm")} />}
 
-      {step === "form" && single && (
+      {party?.trip && (step === "form" || step === "done") && (
+        <TripReply
+          view={view}
+          lang={lang}
+          eventName={eventName}
+          householdName={householdName}
+          langButton={langButton}
+          closed={closed}
+          done={step === "done"}
+          error={error}
+          pending={pending}
+          onSend={send}
+          onChange={() => setStep("form")}
+          onNotUs={hasReplied ? null : () => setStep("notus")}
+          clearError={() => setError(null)}
+          closedNote={<ClosedHost lang={lang} phone={view.contactPhone} />}
+        />
+      )}
+
+      {step === "form" && single && !party?.trip && (
         <OneFunction
           f={view.functions[0]}
           a={answers[view.functions[0].id]}
@@ -285,7 +305,7 @@ export default function GuestFlow({
         </>
       )}
 
-      {step === "done" && (
+      {step === "done" && !party?.trip && (
         <>
           <TopBar right={langButton} />
           {hasReplied || !closed ? <Thanks text={t(lang, anyComing ? "thanksYes" : "thanksNo")} /> : null}
@@ -329,21 +349,7 @@ export default function GuestFlow({
           </section>
           <CardLinks token={token} cards={view.cards ?? []} lang={lang} font={cardFont} className="mx-4 mt-[18px]" />
           {closed && party ? (
-            <div className="px-4 pt-[18px]">
-              <p className={`${infoBox} flex items-start gap-2`}>
-                <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
-                <span>{t(lang, "closedHost")}</span>
-              </p>
-              {view.contactPhone && (
-                <a
-                  href={`tel:${view.contactPhone}`}
-                  className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] border-2 border-maroon bg-maroon px-4 text-[19px] font-bold text-white"
-                >
-                  <Phone className="h-5 w-5" aria-hidden="true" />
-                  {t(lang, "callNumber").replace("{n}", displayPhone(view.contactPhone) ?? "")}
-                </a>
-              )}
-            </div>
+            <ClosedHost lang={lang} phone={view.contactPhone} />
           ) : closed ? (
             <p className={`${infoBox} mx-4 mt-[18px] flex items-start gap-2`}>
               <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
@@ -378,6 +384,27 @@ export default function GuestFlow({
         </>
       )}
     </main>
+  );
+}
+
+/** Replies are closed on an event that isn't a wedding: call the host. */
+function ClosedHost({ lang, phone }: { lang: Lang; phone?: string | null }) {
+  return (
+    <div className="px-4 pt-[18px]">
+      <p className={`${infoBox} flex items-start gap-2`}>
+        <Lock className="mt-1 h-4 w-4 shrink-0 text-haldi-deep" aria-hidden="true" />
+        <span>{t(lang, "closedHost")}</span>
+      </p>
+      {phone && (
+        <a
+          href={`tel:${phone}`}
+          className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] border-2 border-maroon bg-maroon px-4 text-[19px] font-bold text-white"
+        >
+          <Phone className="h-5 w-5" aria-hidden="true" />
+          {t(lang, "callNumber").replace("{n}", displayPhone(phone) ?? "")}
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -433,15 +460,6 @@ function FunctionWhen({ f, lang, showMap = true, small = false }: { f: Household
           </a>
         </>
       )}
-    </p>
-  );
-}
-
-function ErrorLine({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <p role="alert" className={`flex items-start gap-1.5 text-[15px] font-semibold text-danger ${className}`}>
-      <CircleAlert className="mt-[3px] h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-      {children}
     </p>
   );
 }
@@ -663,39 +681,6 @@ function OneFunction({
   );
 }
 
-function BigButton({
-  children,
-  onClick,
-  disabled,
-  variant = "primary",
-  size = "lg",
-  className = "",
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  variant?: "primary" | "outline";
-  size?: "lg" | "md";
-  className?: string;
-}) {
-  const look =
-    variant === "primary"
-      ? "border-maroon bg-maroon text-white hover:border-maroon-dark hover:bg-maroon-dark"
-      : "border-maroon bg-card-e text-maroon hover:bg-sand/40";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex w-full items-center justify-center rounded-[14px] border-2 px-4 text-center font-bold leading-tight disabled:cursor-not-allowed disabled:opacity-60 ${
-        size === "lg" ? "min-h-[60px] text-xl" : "min-h-14 text-[19px]"
-      } ${look} ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Coming / Can't come. Selected "coming" is green, selected "can't come" is dark grey; both get a tick. */
 function Choice({ children, selected, onClick, tone }: { children: React.ReactNode; selected: boolean; onClick: () => void; tone: "yes" | "no" }) {
   const on = tone === "yes" ? "border-maroon bg-maroon text-white" : "border-ink-e-soft bg-ink-e-soft text-white";
@@ -712,13 +697,6 @@ function Choice({ children, selected, onClick, tone }: { children: React.ReactNo
       {children}
     </button>
   );
-}
-
-/** "all veg", "all non-veg", or "1 non-veg, 2 veg" (non-veg first), in the guest's language. */
-function dietSplit(heads: number, veg: number, lang: Lang): string {
-  if (veg >= heads) return t(lang, "allVeg");
-  if (veg <= 0) return t(lang, "allNonVeg");
-  return `${heads - veg} ${t(lang, "nonVegShort")}, ${veg} ${t(lang, "veg")}`;
 }
 
 /**

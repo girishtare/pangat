@@ -385,6 +385,8 @@ export interface Family {
   /** The most people, and the most non-veg eaters, in any one of their replies. */
   size: number;
   nonveg: number;
+  /** People per function they said yes to. */
+  heads?: Record<string, number>;
 }
 
 /** The host's stand-in until the first save makes their row. */

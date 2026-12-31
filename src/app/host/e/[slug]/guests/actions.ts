@@ -110,7 +110,8 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
   const gate = await hostGate(slug);
   const party = gate.ok && gate.host.event.kind !== "wedding";
   const groupName = party ? (gate.host.event.groups.find((g) => g.id === oneLine(formData.get("group")))?.name.en ?? "") : "";
-  const functions = formData.getAll("functions").map(oneLine).filter(Boolean);
+  // Every family is invited to all the days of a trip.
+  const functions = gate.ok && gate.host.event.kind === "trip" ? ["all"] : formData.getAll("functions").map(oneLine).filter(Boolean);
   const header = ["Name", "Marathi name", "Side", "Mobile", "Location", "Functions", "Cap", "Comments / Notes", "Language", "Invite by", "Group"];
   const row = [
     oneLine(formData.get("name")),

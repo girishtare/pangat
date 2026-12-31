@@ -27,7 +27,7 @@ Every feature, tab by tab: [`docs/wedding-features.md`](docs/wedding-features.md
 - **Database schema**: `supabase/migrations`.
 - **Links and QR codes** point at `PANGAT_PUBLIC_URL`, else Vercel's production domain.
 
-Other kinds of event have only their database groundwork so far (migration 0035); the briefs are in `docs/features/event-kinds/`. What has been tested live is under "Verification status" in `CLAUDE.md`.
+Birthdays, housewarmings, get-togethers and trips over several days can be created too. The remaining kinds have only their database groundwork so far (migration 0035); the briefs are in `docs/features/event-kinds/`. What has been tested live is under "Verification status" in `CLAUDE.md`.
 
 ## Connecting Supabase
 

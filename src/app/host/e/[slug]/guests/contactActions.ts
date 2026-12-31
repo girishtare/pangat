@@ -76,7 +76,7 @@ export async function addFromContacts(
   const wanted = new Set(Array.isArray(input.contactIds) ? input.contactIds : []);
   if (wanted.size === 0) return { ok: false, error: "Tick at least one contact." };
   if (wanted.size > MAX_ADD) return { ok: false, error: `Add at most ${many(MAX_ADD, "family", "families")} at a time.` };
-  const functionIds = host.functions.map((f) => f.id).filter((id) => Array.isArray(input.functionIds) && input.functionIds.includes(id));
+  const functionIds = host.functions.map((f) => f.id).filter((id) => host.event.kind === "trip" || (Array.isArray(input.functionIds) && input.functionIds.includes(id)));
   if (functionIds.length === 0) return { ok: false, error: "Tick at least one function." };
   const side = !wedding ? null : (host.side ?? (input.side === "bride" || input.side === "groom" ? input.side : null));
   if (wedding && !side) return { ok: false, error: "Choose the bride's side or the groom's side." };

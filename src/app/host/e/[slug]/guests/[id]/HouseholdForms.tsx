@@ -18,7 +18,7 @@ import { SIDE_NAME } from "@/lib/sides";
 const MAX = 30;
 
 /** After a save: refresh the Guest list in the other tab, and close this one if it was opened as a new tab (owner, 19 Nov). */
-function useAfterSave(slug: string, state: FormState | null) {
+export function useAfterSave(slug: string, state: FormState | null) {
   useEffect(() => {
     if (!state?.ok) return;
     announceSaved(slug);

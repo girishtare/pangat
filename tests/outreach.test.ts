@@ -141,3 +141,15 @@ describe("defaultText for a Hindi event", () => {
     expect(defaultText("reminder", "birthday", "hi")).toContain("आपका जवाब");
   });
 });
+
+describe("defaultText for a trip", () => {
+  const vars = { name: "Rohit", nameMr: null, event: "Lonavala", eventMr: null, link: "https://p/i/x", date: "5 February", dateMr: "५", phone: null, days: "19 to 21 February", daysMr: "19 ते 21 फेब्रुवारी" };
+  it("gives the days and asks which ones they'll join, in every language", () => {
+    for (const lang of [null, "mr", "hi"] as const) {
+      const text = fillMessage(defaultText("invite", "trip", lang), vars as Parameters<typeof fillMessage>[1]);
+      expect(text).toContain("Lonavala, 19 to 21 February. Open this link to tell us how many of you are coming and on which days, by 5 February:");
+      expect(text).not.toMatch(/invitation card|पत्रिका|\{/);
+      if (lang) expect(text).toContain("(19 ते 21 फेब्रुवारी)");
+    }
+  });
+});

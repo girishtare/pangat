@@ -4,7 +4,7 @@ import { forecast, type Forecast } from "@/lib/forecast";
 import type { HostContext } from "@/lib/host";
 import { householdWhatsApp } from "@/lib/hostMessages";
 import { formatDay } from "@/lib/i18n";
-import { partyHeadline, waitingFamilies } from "@/lib/party";
+import { partyHeadline, waitingFamilies, type Waiting } from "@/lib/party";
 import type { GuestRow } from "@/lib/store/supabase";
 import type { DashboardData, FunctionInfo } from "@/lib/types";
 import { shortWhen } from "@/lib/when";
@@ -81,7 +81,6 @@ export default function PartyHome({
     [...guests].sort((a, b) => a.nameEn.localeCompare(b.nameEn)).map((g) => ({ ...g, groupId: g.groupId ?? null, invited: g.invite.waSent || g.invite.cardSent || invitedOn.has(g.id) })),
     group,
   );
-  const groupName = (id: string | null | undefined) => groups.find((g) => g.id === id)?.name.en;
   const noCount = guests.filter((g) => inGroup.has(g.id) && g.softCap === null).length;
   const single = per.length === 1 ? per[0] : null;
 
@@ -119,54 +118,7 @@ export default function PartyHome({
           {single ? <One fn={single.fn} f={single.f} /> : <Rows per={per} />}
 
           <div className="mt-5 grid items-start gap-3.5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-[18px]">
-            <section className="card p-[18px] sm:p-[22px]" aria-labelledby="waiting">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="waiting" className="font-display text-[1.25rem] text-ink">
-                  {waiting.length === 0 ? "Everyone has replied" : `${n(waiting.length)} still to reply`}
-                </h2>
-                {waiting.length > 0 && !closed && !over && (
-                  <Link
-                    href={`${root}/whatsapp?tab=list&kind=${waiting.every((w) => w.action !== "remind") ? "invite" : "reminder"}`}
-                    className="btn btn-primary btn-sm"
-                  >
-                    Send all on WhatsApp
-                  </Link>
-                )}
-              </div>
-              <ul className="mt-2 divide-y divide-line">
-                {waiting.slice(0, SHOWN).map(({ family: g, state, action }) => {
-                  const page = `${root}/guests/${g.id}`;
-                  const kind = action === "invite" ? "invite" : "reminder";
-                  const href = action === "mobile" || closed || over ? null : householdWhatsApp(host, base, g, kind);
-                  return (
-                    <li key={g.id} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <Link href={page} className="wrap-names font-semibold text-ink hover:underline">
-                          {g.nameEn}
-                        </Link>
-                        <p className="text-sm text-ink-soft">
-                          {[groupName(g.groupId), g.softCap === null ? "No guest count" : `${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`, state]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                      {href ? (
-                        <SendButton slug={host.event.slug} householdId={g.id} kind={kind} href={href} sentBefore={false} label={action === "invite" ? "Invite" : "Remind"} />
-                      ) : (
-                        <Link href={page} className="btn btn-sm whitespace-nowrap border-line bg-card text-ink hover:bg-paper">
-                          {action === "mobile" ? "Add a mobile" : "Open"}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {waiting.length > SHOWN && (
-                <Link href={`${root}/guests?sort=replied`} className="mt-1 inline-flex min-h-11 items-center font-bold text-kumkum underline underline-offset-2">
-                  See all {n(waiting.length)} in the guest list
-                </Link>
-              )}
-            </section>
+            <StillToReply host={host} base={base} waiting={waiting} stopped={closed || over} />
 
             <section className="card bg-sand-soft px-5 py-[18px]">
               <h2 className="mb-1 text-base font-bold">How expected is worked out</h2>
@@ -199,6 +151,62 @@ export default function PartyHome({
         </>
       )}
     </>
+  );
+}
+
+/** Families still to reply, each with the one thing to do about it. */
+export function StillToReply({ host, base, waiting, stopped }: { host: HostContext; base: string; waiting: Waiting<GuestRow>[]; /** Closed, or over. */ stopped: boolean }) {
+  const root = `/host/e/${host.event.slug}`;
+  const groupName = (id: string | null | undefined) => host.event.groups.find((g) => g.id === id)?.name.en;
+  return (
+    <section className="card p-[18px] sm:p-[22px]" aria-labelledby="waiting">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="waiting" className="font-display text-[1.25rem] text-ink">
+          {waiting.length === 0 ? "Everyone has replied" : `${n(waiting.length)} still to reply`}
+        </h2>
+        {waiting.length > 0 && !stopped && (
+          <Link
+            href={`${root}/whatsapp?tab=list&kind=${waiting.every((w) => w.action !== "remind") ? "invite" : "reminder"}`}
+            className="btn btn-primary btn-sm"
+          >
+            Send all on WhatsApp
+          </Link>
+        )}
+      </div>
+      <ul className="mt-2 divide-y divide-line">
+        {waiting.slice(0, SHOWN).map(({ family: g, state, action }) => {
+          const page = `${root}/guests/${g.id}`;
+          const kind = action === "invite" ? "invite" : "reminder";
+          const href = action === "mobile" || stopped ? null : householdWhatsApp(host, base, g, kind);
+          return (
+            <li key={g.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <Link href={page} className="wrap-names font-semibold text-ink hover:underline">
+                  {g.nameEn}
+                </Link>
+                <p className="text-sm text-ink-soft">
+                  {[groupName(g.groupId), g.softCap === null ? "No guest count" : `${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`, state]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              {href ? (
+                <SendButton slug={host.event.slug} householdId={g.id} kind={kind} href={href} sentBefore={false} label={action === "invite" ? "Invite" : "Remind"} />
+              ) : (
+                <Link href={page} className="btn btn-sm whitespace-nowrap border-line bg-card text-ink hover:bg-paper">
+                  {action === "mobile" ? "Add a mobile" : "Open"}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {waiting.length > SHOWN && (
+        <Link href={`${root}/guests?sort=replied`} className="mt-1 inline-flex min-h-11 items-center font-bold text-kumkum underline underline-offset-2">
+          See all {n(waiting.length)} in the guest list
+        </Link>
+      )}
+    </section>
   );
 }
 

@@ -102,7 +102,7 @@ export async function saveHousehold(slug: string, id: string, _prev: FormState, 
   if (cap !== null && (!Number.isInteger(cap) || cap < 1 || cap > MAX_HEADS)) return { ok: false, message: `Guest Count must be from 1 to ${MAX_HEADS}, or blank.` };
 
   const valid = new Set(host.functions.map((f) => f.id));
-  const functionIds = fd.getAll("functions").map(String).filter((f) => valid.has(f));
+  const functionIds = host.event.kind === "trip" ? [...valid] : fd.getAll("functions").map(String).filter((f) => valid.has(f));
   const replied = hh.responses.map((r) => r.functionId);
   for (const f of replied) if (!functionIds.includes(f)) functionIds.push(f); // can't uninvite after a reply
   if (functionIds.length === 0) return { ok: false, message: "Tick at least one function." };

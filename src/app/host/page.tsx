@@ -7,6 +7,7 @@ import { KIND_NAME } from "@/lib/newEvent";
 import { loadDashboard } from "@/lib/store/supabase";
 import type { DashboardData } from "@/lib/types";
 import { getStore } from "@/lib/store";
+import { fullestDay, tripRange } from "@/lib/trip";
 import { dayMonthYear } from "@/lib/when";
 import { ArrowRight, CalendarDays, PartyPopper, Plus } from "lucide-react";
 import Dashboard from "./Dashboard";
@@ -15,10 +16,14 @@ import AccountHeader from "./AccountHeader";
 export const dynamic = "force-dynamic";
 
 /** "25 expected", "19 expected for lunch"; nothing until there are guests. */
-function expectedLine(data: DashboardData | null): string | null {
+function expectedLine(kind: string, data: DashboardData | null): string | null {
   if (!data || data.facts.length === 0 || data.functions.length === 0) return null;
   const rates = { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate };
   const per = data.functions.map((fn) => ({ fn, expected: forecast(data.facts.filter((x) => x.functionId === fn.id), rates).expected }));
+  if (kind === "trip") {
+    const day = fullestDay(per.map(({ fn, expected }) => ({ startsAt: fn.startsAt, expected })));
+    return `${day.expected.toLocaleString("en-IN")} expected on ${day.when}`;
+  }
   const wedding = per.find(({ fn }) => /^wedding$/i.test(fn.name.en.trim()));
   const fed = per.filter(({ fn }) => fn.catered);
   const top = wedding ?? (fed.length ? fed : per).reduce((a, b) => (b.expected > a.expected ? b : a));
@@ -56,7 +61,7 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
   if (events.length === 1 && !all) redirect(`/host/e/${events[0].slug}`);
   // Read as this host, so a one-side co-owner's figure is their side's.
   const expected = new Map(
-    await Promise.all(events.map(async (e) => [e.slug, expectedLine(await loadDashboard(who.client, e.slug))] as const)),
+    await Promise.all(events.map(async (e) => [e.slug, expectedLine(e.kind, await loadDashboard(who.client, e.slug))] as const)),
   );
 
   const create = (
@@ -103,7 +108,7 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
                   <h2 className="wrap-names font-display text-[1.25rem] leading-snug text-ink">{e.name.en}</h2>
                   <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-soft">
                     <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {e.firstStartsAt ? dayMonthYear(e.firstStartsAt) : "No functions yet"}
+                    {!e.firstStartsAt ? "No functions yet" : e.kind === "trip" ? tripRange([e.firstStartsAt, e.lastStartsAt!]) : dayMonthYear(e.firstStartsAt)}
                   </p>
                   {expected.get(e.slug) && <p className="mt-2 font-bold text-kumkum">{expected.get(e.slug)}</p>}
                   <span className="min-h-4 flex-1" aria-hidden="true" />

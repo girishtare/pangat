@@ -6,6 +6,7 @@ import { SecondLangProvider } from "../ui/SecondLang";
 import type { HostContext, HostGate } from "@/lib/host";
 import { pageShown } from "@/lib/pages";
 import { scopeLabel } from "@/lib/sides";
+import { tripRange } from "@/lib/trip";
 import { shortDay } from "@/lib/when";
 import { Wordmark } from "../ui/kit";
 import MobileNav from "../ui/MobileNav";
@@ -110,7 +111,7 @@ function roleLine(host: HostContext): string {
 export function EventShell({ host, current, children }: { host: HostContext; current: NavKey; children: ReactNode }) {
   const { places, tabs } = navigation(host, current);
   const first = host.functions[0]?.startsAt;
-  const date = first ? shortDay(first) : null;
+  const date = host.event.kind === "trip" ? tripRange(host.functions.map((f) => f.startsAt)) : first ? shortDay(first) : null;
   const who = `${host.email} · ${roleLabel(host)}`;
 
   return (

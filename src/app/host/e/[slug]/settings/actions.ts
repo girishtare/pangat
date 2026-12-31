@@ -89,6 +89,12 @@ function iconTaken(host: HostContext, icon: string | null | undefined, self: str
   return other ? `${other.name.en} already uses that icon. Pick another.` : null;
 }
 
+/** A trip's functions are its days: they change under "When and where" (tripActions.ts). */
+async function functionManager(slug: string): Promise<{ host: HostContext } | { error: string }> {
+  const who = await manager(slug);
+  return "host" in who && who.host.event.kind === "trip" ? { error: "A trip's days change under When and where." } : who;
+}
+
 const isParty = (host: HostContext) => host.event.kind !== "wedding";
 const oneFamily = (host: HostContext) => (isParty(host) ? "family" : "household");
 const manyFamilies = (host: HostContext) => (isParty(host) ? "families" : "households");
@@ -133,7 +139,7 @@ export async function saveEvent(slug: string, _prev: FormState, fd: FormData): P
 /* ---------- Functions ---------- */
 
 export async function saveFunction(slug: string, functionId: string, _prev: FormState, fd: FormData): Promise<FormState> {
-  const who = await manager(slug);
+  const who = await functionManager(slug);
   if ("error" in who) return { ok: false, message: who.error };
   const fn = readFunction(fd);
   if (typeof fn === "string") return { ok: false, message: fn };
@@ -144,7 +150,7 @@ export async function saveFunction(slug: string, functionId: string, _prev: Form
 }
 
 export async function removeFunction(slug: string, functionId: string, _prev: FormState): Promise<FormState> {
-  const who = await manager(slug);
+  const who = await functionManager(slug);
   if ("error" in who) return { ok: false, message: who.error };
   const usage = await functionUsage(who.host.event.id, functionId);
   if (usage.replies > 0) {
@@ -158,7 +164,7 @@ export async function removeFunction(slug: string, functionId: string, _prev: Fo
 }
 
 export async function createFunction(slug: string, _prev: FormState, fd: FormData): Promise<FormState> {
-  const who = await manager(slug);
+  const who = await functionManager(slug);
   if ("error" in who) return { ok: false, message: who.error };
   const fn = readFunction(fd);
   if (typeof fn === "string") return { ok: false, message: fn };
