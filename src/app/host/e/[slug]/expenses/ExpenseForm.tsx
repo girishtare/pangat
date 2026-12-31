@@ -12,7 +12,6 @@ import {
   METHOD_LABEL,
   METHODS,
   mulDivRound,
-  ONE_PAYER,
   parsePct,
   parseRupees,
   pctText,
@@ -58,8 +57,8 @@ function todayIst(): string {
 
 const fromSaved = (e?: Expense): DraftPayment[] => (e?.payments ?? []).map((p) => ({ key: p.id, ...p }));
 
-function startSplit(sides: boolean, e?: Expense) {
-  const mode: Mode = !sides ? ONE_PAYER : !e ? "shared" : e.split === "bride" || e.split === "groom" ? e.split : "shared";
+function startSplit(e?: Expense) {
+  const mode: Mode = !e ? "shared" : e.split === "bride" || e.split === "groom" ? e.split : "shared";
   const splitBy: SplitBy = e?.split === "shared_amount" ? "amount" : "pct";
   const bp = e?.split === "shared_pct" ? (e.bridePctBp ?? 5000) : 5000;
   return {
@@ -93,24 +92,8 @@ const rupeesOf = (s: string): number | null => {
   return r.ok ? r.paise : null;
 };
 
-/**
- * Add an expense (no `expense`) or edit one, with its payments. `sides`: a
- * wedding, whose two sides share the costs; any other event has one payer and
- * isn't asked who pays.
- */
-export function ExpenseForm({
-  slug,
-  functions,
-  sides,
-  expense,
-  onDone,
-}: {
-  slug: string;
-  functions: FunctionChoice[];
-  sides: boolean;
-  expense?: Expense;
-  onDone?: () => void;
-}) {
+/** Add an expense (no `expense`) or edit one, with its payments. */
+export function ExpenseForm({ slug, functions, expense, onDone }: { slug: string; functions: FunctionChoice[]; expense?: Expense; onDone?: () => void }) {
   const editing = !!expense;
   const [state, action, pending] = useFormAction(saveExpenseAction.bind(null, slug, expense?.id ?? null), { keep: editing });
   const router = useRouter();
@@ -120,7 +103,7 @@ export function ExpenseForm({
 
   const [priceText, setPriceText] = useState(() => startPricing(expense));
   const setPrice = (change: Partial<PricingText>) => setPriceText((s) => ({ ...s, ...change }));
-  const [split, setSplit] = useState(() => startSplit(sides, expense));
+  const [split, setSplit] = useState(() => startSplit(expense));
   const [payments, setPayments] = useState<DraftPayment[]>(() => fromSaved(expense));
   const [draft, setDraft] = useState({ paidOn: todayIst(), amount: "", paidBy: "bride" as Side, method: "upi" as Method, note: "" });
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -144,7 +127,7 @@ export function ExpenseForm({
       const file = pendingBill;
       const newId = state.id;
       setPriceText(startPricing());
-      setSplit(startSplit(sides));
+      setSplit(startSplit());
       setPayments([]);
       setDraftError(null);
       setPendingBill(null);
@@ -291,7 +274,7 @@ export function ExpenseForm({
     <form onSubmit={action} className="mt-4 space-y-4">
       <label className="block">
         <span className="label">What is it?</span>
-        <input name="title" required maxLength={120} defaultValue={expense?.title ?? ""} className="input" placeholder={sides ? "Catering, hall hire, mandap decor…" : "Food, hall hire, music…"} />
+        <input name="title" required maxLength={120} defaultValue={expense?.title ?? ""} className="input" placeholder="Catering, hall hire, mandap decor…" />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
@@ -306,22 +289,17 @@ export function ExpenseForm({
           </span>
           <PhoneInput name="vendorPhone" label="Vendor's phone" defaultValue={expense?.vendorPhone} />
         </label>
-        {/* A party with one function has nothing to choose between. */}
-        {!sides && functions.length <= 1 ? (
-          <input type="hidden" name="functionId" value={expense?.functionId ?? ""} />
-        ) : (
-          <label className="block">
-            <span className="label">Function</span>
-            <select name="functionId" defaultValue={expense?.functionId ?? ""} className="input">
-              <option value="">General (not one function)</option>
-              {functions.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label className="block">
+          <span className="label">Function</span>
+          <select name="functionId" defaultValue={expense?.functionId ?? ""} className="input">
+            <option value="">General (not one function)</option>
+            {functions.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block">
           <span className="label">Category</span>
           <select name="category" required defaultValue={expense?.category ?? ""} className="input">
@@ -443,89 +421,87 @@ export function ExpenseForm({
         )}
       </fieldset>
 
-      {sides && (
-        <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
-          <legend className="px-1 font-display text-base text-ink">Who pays for it</legend>
-          <input type="hidden" name="split" value={split.mode} />
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
-            {(["bride", "groom", "shared"] as const).map((m) => (
-              <label key={m} className="choice relative min-h-12">
-                <input type="radio" name="splitMode" value={m} checked={split.mode === m} onChange={() => chooseMode(m)} />
-                {split.mode === m && <Check className="h-4 w-4" aria-hidden="true" />}
-                {m === "shared" ? "Shared" : `${SIDE_NAME[m]} only`}
-              </label>
-            ))}
-          </div>
+      <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
+        <legend className="px-1 font-display text-base text-ink">Who pays for it</legend>
+        <input type="hidden" name="split" value={split.mode} />
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {(["bride", "groom", "shared"] as const).map((m) => (
+            <label key={m} className="choice relative min-h-12">
+              <input type="radio" name="splitMode" value={m} checked={split.mode === m} onChange={() => chooseMode(m)} />
+              {split.mode === m && <Check className="h-4 w-4" aria-hidden="true" />}
+              {m === "shared" ? "Shared" : `${SIDE_NAME[m]} only`}
+            </label>
+          ))}
+        </div>
 
-          {split.mode === "shared" && (
-            <div className="mt-4 space-y-3">
-              <input type="hidden" name="splitBy" value={split.splitBy} />
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-semibold">Split by</span>
-                <div role="group" aria-label="Split by" className="inline-flex gap-1 rounded-xl bg-paper-deep p-1">
-                  {(["pct", "amount"] as const).map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      aria-pressed={split.splitBy === b}
-                      onClick={() => switchSplitBy(b)}
-                      className={`min-h-10 rounded-lg px-3.5 text-sm font-bold ${split.splitBy === b ? "bg-card text-kumkum shadow-sm" : "text-ink hover:bg-card/70"}`}
-                    >
-                      {b === "pct" ? "Percentage" : "Amount"}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" onClick={halfEach} className="btn btn-secondary btn-sm min-h-11">
-                  Half each
-                </button>
+        {split.mode === "shared" && (
+          <div className="mt-4 space-y-3">
+            <input type="hidden" name="splitBy" value={split.splitBy} />
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-semibold">Split by</span>
+              <div role="group" aria-label="Split by" className="inline-flex gap-1 rounded-xl bg-paper-deep p-1">
+                {(["pct", "amount"] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={split.splitBy === b}
+                    onClick={() => switchSplitBy(b)}
+                    className={`min-h-10 rounded-lg px-3.5 text-sm font-bold ${split.splitBy === b ? "bg-card text-kumkum shadow-sm" : "text-ink hover:bg-card/70"}`}
+                  >
+                    {b === "pct" ? "Percentage" : "Amount"}
+                  </button>
+                ))}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(["bride", "groom"] as const).map((side) => {
-                  const pctMode = split.splitBy === "pct";
-                  const value = pctMode ? (side === "bride" ? split.bridePct : split.groomPct) : side === "bride" ? split.brideAmt : split.groomAmt;
-                  const onChange = pctMode ? (side === "bride" ? setBridePct : setGroomPct) : side === "bride" ? setBrideAmt : setGroomAmt;
-                  const part = side === "bride" ? live.bride : live.groom;
-                  const beside = pctMode ? (part !== null ? formatRupees(part) : "") : pctOf(part);
-                  return (
-                    <label key={side} className="block">
-                      <span className={`label ${side === "bride" ? "text-kumkum" : "text-haldi-deep"}`}>{SIDE_NAME[side]}</span>
-                      <span className="relative block">
-                        {!pctMode && (
-                          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true">
-                            ₹
-                          </span>
-                        )}
-                        <input
-                          name={pctMode ? (side === "bride" ? "bridePct" : undefined) : side}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          value={value}
-                          onChange={(e) => onChange(e.target.value)}
-                          aria-label={`${SIDE_NAME[side]}'s share${pctMode ? " (per cent)" : " (rupees)"}`}
-                          className={`input font-semibold ${pctMode ? "pr-32" : "pl-8 pr-16"}`}
-                        />
-                        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
-                          {pctMode ? `% ${beside ? `· ${beside}` : ""}` : beside}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              <Bar bridePct={barPct} />
-              {live.error ? (
-                <p className="text-sm font-semibold text-danger" role="alert">
-                  {live.error}
-                </p>
-              ) : validAmount !== null ? (
-                <p className="flex items-center gap-1 text-sm font-semibold text-leaf">
-                  <Check className="h-4 w-4" aria-hidden="true" /> Adds up to {formatRupees(validAmount)}
-                </p>
-              ) : null}
+              <button type="button" onClick={halfEach} className="btn btn-secondary btn-sm min-h-11">
+                Half each
+              </button>
             </div>
-          )}
-        </fieldset>
-      )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["bride", "groom"] as const).map((side) => {
+                const pctMode = split.splitBy === "pct";
+                const value = pctMode ? (side === "bride" ? split.bridePct : split.groomPct) : side === "bride" ? split.brideAmt : split.groomAmt;
+                const onChange = pctMode ? (side === "bride" ? setBridePct : setGroomPct) : side === "bride" ? setBrideAmt : setGroomAmt;
+                const part = side === "bride" ? live.bride : live.groom;
+                const beside = pctMode ? (part !== null ? formatRupees(part) : "") : pctOf(part);
+                return (
+                  <label key={side} className="block">
+                    <span className={`label ${side === "bride" ? "text-kumkum" : "text-haldi-deep"}`}>{SIDE_NAME[side]}</span>
+                    <span className="relative block">
+                      {!pctMode && (
+                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden="true">
+                          ₹
+                        </span>
+                      )}
+                      <input
+                        name={pctMode ? (side === "bride" ? "bridePct" : undefined) : side}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={value}
+                        onChange={(e) => onChange(e.target.value)}
+                        aria-label={`${SIDE_NAME[side]}'s share${pctMode ? " (per cent)" : " (rupees)"}`}
+                        className={`input font-semibold ${pctMode ? "pr-32" : "pl-8 pr-16"}`}
+                      />
+                      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
+                        {pctMode ? `% ${beside ? `· ${beside}` : ""}` : beside}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <Bar bridePct={barPct} />
+            {live.error ? (
+              <p className="text-sm font-semibold text-danger" role="alert">
+                {live.error}
+              </p>
+            ) : validAmount !== null ? (
+              <p className="flex items-center gap-1 text-sm font-semibold text-leaf">
+                <Check className="h-4 w-4" aria-hidden="true" /> Adds up to {formatRupees(validAmount)}
+              </p>
+            ) : null}
+          </div>
+        )}
+      </fieldset>
 
       <fieldset className="min-w-0 rounded-[14px] border border-line px-4 pb-4 pt-1">
         <legend className="px-1 font-display text-base text-ink">Payments</legend>
@@ -695,7 +671,7 @@ export function ExpenseForm({
           <span className="label">
             Notes <span className="font-normal text-ink-soft">(optional)</span>
           </span>
-          <textarea name="notes" maxLength={1000} rows={4} defaultValue={expense?.notes ?? ""} className="input min-h-28" placeholder={sides ? "Includes the stage and the entrance arch." : undefined} />
+          <textarea name="notes" maxLength={1000} rows={4} defaultValue={expense?.notes ?? ""} className="input min-h-28" placeholder="Includes the stage and the entrance arch." />
         </label>
       </div>
 

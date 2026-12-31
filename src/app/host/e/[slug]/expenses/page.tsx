@@ -13,8 +13,9 @@ import { EventShell, GateMessage } from "../../../HostChrome";
 import { Bar } from "./Bar";
 import { ExpenseForm } from "./ExpenseForm";
 import { ExpenseList, type Filters, type SortKey } from "./ExpenseList";
+import SharedPage from "./SharedPage";
 import { RemoveSettlement, SettlementForm } from "./SettleForms";
-import { hasSides, SIDE_NAME, SIDE_SHORT, sideBadge } from "@/lib/sides";
+import { SIDE_NAME, SIDE_SHORT, sideBadge } from "@/lib/sides";
 
 export const dynamic = "force-dynamic";
 
@@ -53,10 +54,16 @@ export default async function Expenses({
     );
   }
 
+  if (host.event.kind !== "wedding") {
+    return (
+      <EventShell host={host} current="expenses">
+        <SharedPage host={host} />
+      </EventShell>
+    );
+  }
+
   // Read as the owner: row-level security lets only the owner see these.
   const { expenses, settlements } = await loadExpenses(host.client, host.event.id);
-  // Two sides share a wedding's costs; any other event has one payer, so no split and no settling up.
-  const sides = hasSides(host.event);
   const functions = host.functions.map((f) => ({ id: f.id, name: f.name.en }));
   const today = todayIst();
   const s = summarise(expenses, settlements);
@@ -73,9 +80,9 @@ export default async function Expenses({
     q: (sp.q ?? "").slice(0, 60),
     fn: sp.fn === "general" || functions.some((f) => f.id === sp.fn) ? (sp.fn as string) : "",
     cat: (sp.cat ?? "").slice(0, 20),
-    split: sides ? pick(sp.split, ["bride", "groom", "shared"] as const) : "",
+    split: pick(sp.split, ["bride", "groom", "shared"] as const),
     status: pick(sp.status, ["paid", "part", "unpaid"] as const),
-    sort: pick(sp.sort, sides ? SORTS : SORTS.filter((k) => k !== "split")) || "due",
+    sort: pick(sp.sort, SORTS) || "due",
     dir: sp.dir === "desc" ? "desc" : "asc",
   };
 
@@ -85,7 +92,7 @@ export default async function Expenses({
 
   const addButton = (
     <PopupButton label="+ Add expense" title="Add an expense" wide>
-      <ExpenseForm slug={slug} functions={functions} sides={sides} />
+      <ExpenseForm slug={slug} functions={functions} />
     </PopupButton>
   );
 
@@ -93,11 +100,7 @@ export default async function Expenses({
     <EventShell host={host} current="expenses">
       <PageHeader
         title="Expenses"
-        subtitle={
-          sides
-            ? "Every cost of the wedding, who pays what share, and who has paid. Only you, as the owner, see this page."
-            : "Every cost of the event, what has been paid and what is still due. Only you, as the owner, see this page."
-        }
+        subtitle="Every cost of the wedding, who pays what share, and who has paid. Only you, as the owner, see this page."
         actions={
           // The add pop-up stays in the header even with no expenses (24 Nov): it used to sit in the empty
           // state, so saving the first expense redrew the page without it, closing the pop-up before the
@@ -116,7 +119,7 @@ export default async function Expenses({
 
       {expenses.length === 0 ? (
         <EmptyState icon={Wallet} title="No expenses yet">
-          <p>Add the first one with + Add expense above: {sides ? "catering, hall, decor…" : "food, hall, music…"}</p>
+          <p>Add the first one with + Add expense above: catering, hall, decor…</p>
         </EmptyState>
       ) : (
         <>
@@ -129,18 +132,17 @@ export default async function Expenses({
             ]}
           />
           {tab === "all" ? (
-            <ExpenseList slug={slug} expenses={expenses} functions={functions} initial={initial} today={today} sides={sides} />
+            <ExpenseList slug={slug} expenses={expenses} functions={functions} initial={initial} today={today} />
           ) : (
             <>
-          {sides && <SettleHead s={s} slug={slug} />}
+          <SettleHead s={s} slug={slug} />
           {/* Summary. Phones: Total and Still due side by side, then Paid and each side's share across. */}
-          <div className={`grid grid-cols-2 gap-3 xl:gap-4 ${sides ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
             <div className="card order-1 p-4 sm:p-5">
               <p className="text-sm font-semibold text-ink-soft">Total</p>
               <p className="font-display text-[1.5rem] leading-tight text-ink sm:text-[2rem]">{formatRupees(s.total)}</p>
               <p className="mt-1 text-sm text-ink-soft">
-                {s.count} expense{s.count === 1 ? "" : "s"}
-                {(sides || functions.length > 1) && ` · ${fnCount} function${fnCount === 1 ? "" : "s"}`}
+                {s.count} expense{s.count === 1 ? "" : "s"} · {fnCount} function{fnCount === 1 ? "" : "s"}
               </p>
             </div>
             <div className="card order-2 p-4 sm:p-5 xl:order-3">
@@ -164,27 +166,25 @@ export default async function Expenses({
               </div>
               <p className="mt-1 text-sm text-ink-soft">{pct(s.paid, s.total)}% of the total</p>
             </div>
-            {sides && (
-              <div className="card order-4 col-span-2 p-4 sm:p-5 xl:col-span-1">
-                <p className="text-sm font-semibold text-ink-soft">Each side&apos;s share of the total</p>
-                <Bar bridePct={(s.side.bride.shareOfTotal / Math.max(1, s.total)) * 100} className="mt-3 h-2.5" />
-                <div className="mt-2 flex justify-between gap-3 text-sm">
-                  <p>
-                    <span className="block font-bold text-kumkum">{SIDE_NAME.bride}</span>
-                    <span className="font-semibold">{formatRupees(s.side.bride.shareOfTotal)}</span>
-                  </p>
-                  <p className="text-right">
-                    <span className="block font-bold text-haldi-deep">{SIDE_NAME.groom}</span>
-                    <span className="font-semibold">{formatRupees(s.side.groom.shareOfTotal)}</span>
-                  </p>
-                </div>
+            <div className="card order-4 col-span-2 p-4 sm:p-5 xl:col-span-1">
+              <p className="text-sm font-semibold text-ink-soft">Each side&apos;s share of the total</p>
+              <Bar bridePct={(s.side.bride.shareOfTotal / Math.max(1, s.total)) * 100} className="mt-3 h-2.5" />
+              <div className="mt-2 flex justify-between gap-3 text-sm">
+                <p>
+                  <span className="block font-bold text-kumkum">{SIDE_NAME.bride}</span>
+                  <span className="font-semibold">{formatRupees(s.side.bride.shareOfTotal)}</span>
+                </p>
+                <p className="text-right">
+                  <span className="block font-bold text-haldi-deep">{SIDE_NAME.groom}</span>
+                  <span className="font-semibold">{formatRupees(s.side.groom.shareOfTotal)}</span>
+                </p>
               </div>
-            )}
+            </div>
           </div>
 
-          <div className={`mt-5 grid gap-4 ${sides ? "2xl:grid-cols-2 2xl:items-start" : ""}`}>
-            {sides && <SettleUp s={s} slug={slug} settlements={settlements} />}
-            <DueSoon list={soon} today={today} sides={sides} />
+          <div className="mt-5 grid gap-4 2xl:grid-cols-2 2xl:items-start">
+            <SettleUp s={s} slug={slug} settlements={settlements} />
+            <DueSoon list={soon} today={today} />
           </div>
             </>
           )}
@@ -297,7 +297,7 @@ function SettleUp({ s, slug, settlements }: { s: ReturnType<typeof summarise>; s
   );
 }
 
-function DueSoon({ list, today, sides }: { list: Expense[]; today: string; sides: boolean }) {
+function DueSoon({ list, today }: { list: Expense[]; today: string }) {
   return (
     <section aria-labelledby="due-soon-title" className="card p-[18px] sm:p-6">
       <h2 id="due-soon-title" className="font-display text-[1.25rem] text-ink">
@@ -317,7 +317,7 @@ function DueSoon({ list, today, sides }: { list: Expense[]; today: string; sides
                     <strong>{e.title}</strong>
                     {e.vendor && <span className="text-ink-soft"> · {e.vendor}</span>}
                   </p>
-                  {sides && <p className="text-sm text-ink-soft">{splitLabel(e)}</p>}
+                  <p className="text-sm text-ink-soft">{splitLabel(e)}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-bold">{formatRupees(dueOf(e))}</p>
