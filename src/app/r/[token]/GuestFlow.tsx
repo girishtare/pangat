@@ -140,7 +140,7 @@ export default function GuestFlow({
         <>
           <TopBar
             left={
-              <Logo lang={lang} className="h-9" />
+              <Logo lang={lang === "en" ? "en" : "mr"} className="h-9" />
             }
             right={langButton}
           />

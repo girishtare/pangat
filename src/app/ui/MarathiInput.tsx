@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef } from "react";
 import { Languages } from "lucide-react";
 import { MARATHI_MAX, type SuggestKind } from "@/lib/marathi";
 import { useSecondLang } from "./SecondLang";
@@ -13,7 +13,7 @@ import { useMarathiSuggest } from "./useMarathiSuggest";
  * the suggestion first; Undo puts back what was there.
  */
 export function MarathiInput(props: {
-  label: ReactNode;
+  label: string;
   kind: SuggestKind;
   /** Name of the English input in the same form. */
   from: string;
