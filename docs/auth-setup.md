@@ -92,7 +92,8 @@ different app from the one used to sign up):
 
 ## Friends' codes: limits (31 Dec)
 
-Friends of a get-together or trip sign in with Google or six digits by email.
+Friends of a get-together or trip sign in with Google or a code by email. Its length is Supabase's setting
+(Sign In / Providers → Email → Email OTP length); Pangat takes 6 to 10 digits.
 Google sends no email. In Authentication → Rate Limits:
 
 - **Emails sent per hour**: 100 (it starts at 30 with your own SMTP). Gmail's own

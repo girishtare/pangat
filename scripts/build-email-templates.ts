@@ -33,13 +33,13 @@ const write = (name: string, body: string) => {
 };
 write("invite.html", html);
 
-// The six digits friends type to sign in (and hosts who ask for a code).
+// The code friends type to sign in (and hosts who ask for a code).
 const code: EmailCard = {
   badge: "Your code",
   heading: "Your code for Pangat",
   greeting: "Hello,",
   paragraphs: [
-    "Type these 6 digits where you’re signing in:",
+    "Type this code where you’re signing in:",
     '<strong style="display:block;text-align:center;font-size:36px;letter-spacing:8px;">{{ .Token }}</strong>',
     "It works once, for a short time. Don’t share it with anyone.",
   ],

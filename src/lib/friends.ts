@@ -33,6 +33,12 @@ export const MAX_IN_FAMILY = 2;
 export const MAX_FRIEND_TITLE = 80;
 export const MAX_NAME = 60;
 
+/** The digits of a code as typed or pasted; null when it can't be one. Supabase sends 6 to 10, set in its dashboard. */
+export function readCode(typed: unknown): string | null {
+  const digits = String(typed ?? "").replace(/\D/g, "");
+  return digits.length >= 6 && digits.length <= 10 ? digits : null;
+}
+
 /** The name on a Google login, from what the login carries; null when there is none. */
 export function googleName(meta: unknown): string | null {
   const full = (meta as { full_name?: unknown } | null | undefined)?.full_name;
