@@ -102,7 +102,7 @@ export default function GroupLink(p: GroupLinkProps) {
               </span>
               {families.length > 0 && (
                 <Link href={`/host/e/${slug}/whatsapp/emails`} className="btn btn-secondary btn-sm">
-                  {missing ? `Add the missing ${missing}` : "See them"}
+                  {missing ? `Add the missing ${missing}` : "Guests’ details"}
                 </Link>
               )}
             </div>

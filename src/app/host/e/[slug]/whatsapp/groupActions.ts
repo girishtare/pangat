@@ -1,16 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { readEmails } from "@/lib/emails";
 import { hasFriends } from "@/lib/friends";
+import { readDetails, type DetailBox } from "@/lib/guestDetails";
 import { hostGate, type HostContext } from "@/lib/host";
 import { publicBaseUrl } from "@/lib/site";
 import { listMembers, putOut } from "@/lib/store/friends";
-import { admitWaiting, closeGroupLink, confirmWaiting, listWaiting, replaceGroupLink, saveFamilyEmails, tellThemTheyAreIn, turnDown } from "@/lib/store/group";
+import { admitWaiting, closeGroupLink, confirmWaiting, listWaiting, replaceGroupLink, saveFamilyDetails, tellThemTheyAreIn, turnDown } from "@/lib/store/group";
 import { loadHouseholdKeys } from "@/lib/store/supabase";
 import { newShortCode, newToken } from "@/lib/token";
 
-// The group link, who signed in from it, and guests' emails: the event's owner only.
+// The group link, who signed in from it, and guests' details: the event's owner only.
 
 export type Answer = { ok: true; message: string } | { ok: false; error: string };
 
@@ -112,27 +112,13 @@ export async function removeJoinedAction(slug: string, memberId: string): Promis
   });
 }
 
-/** Guests' emails: the boxes that changed, by family id. */
-export async function saveEmailsAction(slug: string, boxes: { id: string; value: string }[]): Promise<Answer> {
+/** Guests' details: the boxes that changed, by family id. */
+export async function saveDetailsAction(slug: string, boxes: DetailBox[]): Promise<Answer> {
   return asOwner(slug, async (host) => {
-    const families = await loadHouseholdKeys(host.event.id);
-    const changes: { id: string; emails: string[] }[] = [];
-    for (const b of boxes) {
-      const f = families.find((k) => k.id === b.id);
-      if (!f) return { ok: false, error: "One of these families is no longer on your list. Open this page again." };
-      const read = readEmails(b.value, f.nameEn);
-      if (!read.ok) return read;
-      changes.push({ id: f.id, emails: read.value });
-    }
-    const by = new Map<string, string>();
-    for (const f of families) {
-      for (const e of changes.find((c) => c.id === f.id)?.emails ?? f.emails) {
-        if (by.has(e)) return { ok: false, error: `${e} is on both ${by.get(e)} and ${f.nameEn}. Keep it on one.` };
-        by.set(e, f.nameEn);
-      }
-    }
-    await saveFamilyEmails(host.event.id, changes);
-    const names = await admitWaiting(host.event.id, await publicBaseUrl());
-    return { ok: true, message: `Emails saved.${names.length ? ` ${and(names)} ${names.length > 1 ? "were" : "was"} waiting and can come in now.` : ""}` };
+    const read = readDetails(boxes, await loadHouseholdKeys(host.event.id));
+    if (!read.ok) return read;
+    await saveFamilyDetails(host.event.id, read.value);
+    const names = read.value.some((c) => c.emails?.length) ? await admitWaiting(host.event.id, await publicBaseUrl()) : [];
+    return { ok: true, message: `Saved.${names.length ? ` ${and(names)} ${names.length > 1 ? "were" : "was"} waiting and can come in now.` : ""}` };
   });
 }
