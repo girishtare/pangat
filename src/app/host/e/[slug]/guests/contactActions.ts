@@ -6,6 +6,7 @@ import { hasFriends } from "@/lib/friends";
 import { hostGate, type HostContext } from "@/lib/host";
 import { otherSide, SIDE_IN_TEXT } from "@/lib/sides";
 import { loadContacts } from "@/lib/store/contacts";
+import { admitWaitingLater } from "@/lib/store/group";
 import { insertHouseholds, loadHouseholdKeys, type NewHousehold } from "@/lib/store/supabase";
 import { newShortCode, newToken } from "@/lib/token";
 import type { Side } from "@/lib/types";
@@ -115,6 +116,7 @@ export async function addFromContacts(
       };
     });
     await insertHouseholds(host.event.id, rows);
+    if (rows.some((r) => r.emails?.length)) await admitWaitingLater(host.event.id);
     revalidatePath("/host", "layout");
 
     // The other side's list is hidden from a one-side co-owner, but a clash would be counted twice.

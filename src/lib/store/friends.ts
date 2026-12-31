@@ -186,9 +186,14 @@ async function toContext(m: any): Promise<FriendContext> {
   };
 }
 
-/** Null: not in for this event, or the host has switched signing in off. */
-export async function friendContext(slug: string, userId: string): Promise<FriendContext | null> {
-  const { data, error } = await admin().from("guest_members").select(CONTEXT).eq("user_id", userId).eq("status", "in").eq("events.slug", slug).maybeSingle();
+/**
+ * Null: not in for this event, or the host has switched signing in off.
+ * `signal` makes it a fresh read: within one page load an identical request is
+ * otherwise answered from the first one, which misses someone let in since.
+ */
+export async function friendContext(slug: string, userId: string, signal?: AbortSignal): Promise<FriendContext | null> {
+  const query = admin().from("guest_members").select(CONTEXT).eq("user_id", userId).eq("status", "in").eq("events.slug", slug);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query).maybeSingle();
   if (error) throw new Error(`event lookup failed: ${error.message}`);
   if (!data) return null;
   const c = await toContext(data);

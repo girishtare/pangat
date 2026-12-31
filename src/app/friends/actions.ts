@@ -11,7 +11,7 @@ import { sendCardMail } from "@/lib/mail";
 import { isLinkCode } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
 import { isDemo } from "@/lib/store";
-import { groupTarget, countGroupCode } from "@/lib/store/group";
+import { countGroupCode, groupTarget, isSavedEmail } from "@/lib/store/group";
 import { countCode, joinFamily, joinTarget, letIn, listMembers, putOut } from "@/lib/store/friends";
 import { codeClient, hostClient } from "@/lib/supabase/session";
 import { isPlausibleToken } from "@/lib/token";
@@ -45,8 +45,8 @@ export async function googleTo(next: string): Promise<void> {
 
 /**
  * Emails six digits. With a family's or a group's link the login is made if
- * they have none; without one (`from` null) only existing logins get a code, and the answer is
- * the same either way, so this can't tell anyone who uses Pangat.
+ * they have none; without one (`from` null) only existing logins and emails a host has saved
+ * for a guest get a code, and the answer is the same either way, so this can't tell anyone who uses Pangat.
  */
 export async function sendCode(from: SignInFrom, address: string): Promise<Answer> {
   const email = emailOf(address);
@@ -64,7 +64,7 @@ export async function sendCode(from: SignInFrom, address: string): Promise<Answe
     }
     const supabase = await codeClient();
     if (!supabase) return no(NOT_NOW);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: from !== null, data: { friend: true } } });
+    const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: from !== null || (await isSavedEmail(email.data)), data: { friend: true } } });
     if (!error || (from === null && (error.code === "otp_disabled" || error.code === "user_not_found"))) return { ok: true };
     console.error("code not sent", error.status, error.code);
     if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") return no("Too many codes just now. Wait a minute and try again, or continue with Google.");

@@ -6,6 +6,7 @@ import { hasFriends } from "@/lib/friends";
 import { checkSheet, pickSheet, rowsToText, type SheetCheck } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { setPlaceNameMr } from "@/lib/store/admin";
+import { admitWaitingLater } from "@/lib/store/group";
 import { insertHouseholds, loadHouseholdKeys, type NewHousehold } from "@/lib/store/supabase";
 import { newShortCode, newToken } from "@/lib/token";
 
@@ -66,6 +67,8 @@ export async function saveImport(slug: string, text: string): Promise<SaveResult
     console.error("saveImport failed", err);
     return { ok: false, error: "Saving failed, so nothing was added. Please try again." };
   }
+  // Someone may be waiting with an email that came with these.
+  if (rows.some((r) => r.emails?.length)) await admitWaitingLater(who.host.event.id);
   revalidatePath("/host", "layout");
   return {
     ok: true,

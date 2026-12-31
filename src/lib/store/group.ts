@@ -1,8 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { hasFriends, letInEmail } from "../friends";
+import { after } from "next/server";
+import { FRIEND_KINDS, googleName, hasFriends, letInEmail } from "../friends";
 import { groupNotice, guessFamily, type GuessFamily } from "../group";
 import { sendCardMail } from "../mail";
+import { publicBaseUrl } from "../site";
 import { todayIst } from "../todo";
 import { admin } from "./admin";
 import { EVENT, listMembers, toEvent, type FriendEvent, type Member } from "./friends";
@@ -42,6 +44,49 @@ export async function joinByEmail(eventId: string, userId: string, name: string 
   const { data, error } = await admin().rpc("join_by_email", { p_event: eventId, p_user: userId, p_name: name, p_email: email });
   if (error) throw new Error(`joining by email failed: ${error.message}`);
   return data === true;
+}
+
+/** The get-togethers and trips an email is saved for, with who runs each and who is in for that family. */
+async function savedFor(email: string): Promise<{ eventId: string; hosts: string[]; members: string[] }[]> {
+  const { data, error } = await admin()
+    .from("households")
+    .select("event_id, events!inner(kind, guest_sign_in, hosts(user_id)), guest_members(user_id, status)")
+    .contains("emails", [email.toLowerCase()])
+    .in("events.kind", FRIEND_KINDS)
+    .eq("events.guest_sign_in", true);
+  if (error) throw new Error(`saved email lookup failed: ${error.message}`);
+  return (data as any[]).map((h) => ({
+    eventId: h.event_id,
+    hosts: h.events.hosts.map((x: any) => x.user_id),
+    members: h.guest_members.filter((m: any) => m.status === "in").map((m: any) => m.user_id),
+  }));
+}
+
+/** Some host has saved this email for a guest, so it may have a login. */
+export const isSavedEmail = async (email: string) => (await savedFor(email)).length > 0;
+
+/**
+ * Lets someone in to every event their email is saved for, however they signed
+ * in (owner, 31 Dec): the same matching as the group link, and it works with
+ * that link closed. Only an email they have proved is theirs counts. True when
+ * it let them in to something. Never throws: the page it runs on still opens.
+ */
+export async function joinSavedEvents(userId: string, email: string): Promise<boolean> {
+  try {
+    if (!email.includes("@")) return false;
+    const fresh = (await savedFor(email)).filter((h) => !h.hosts.includes(userId) && !h.members.includes(userId));
+    if (!fresh.length) return false;
+    const { data, error } = await admin().auth.admin.getUserById(userId);
+    if (error) throw error;
+    const user = data.user;
+    if (!user.email_confirmed_at || user.email?.toLowerCase() !== email.toLowerCase()) return false;
+    const events = [...new Set(fresh.map((h) => h.eventId))];
+    const joined = await Promise.all(events.map((id) => joinByEmail(id, userId, googleName(user.user_metadata), email)));
+    return joined.includes(true);
+  } catch (err) {
+    console.error("matching a saved email failed", err);
+    return false;
+  }
 }
 
 export interface Waiting {
@@ -175,6 +220,12 @@ export async function admitWaiting(eventId: string, base: string): Promise<strin
     await tellThemTheyAreIn({ slug: event.slug, name: event.name_en }, w, m?.householdName ?? w.name, base);
   }
   return names;
+}
+
+/** The same, once the answer has gone back: for wherever a host saves an email. */
+export async function admitWaitingLater(eventId: string): Promise<void> {
+  const base = await publicBaseUrl();
+  after(() => admitWaiting(eventId, base).catch((e) => console.error("letting in someone waiting failed", e)));
 }
 
 /** Emails each owner about everyone waiting: at once for the first, then at most once an hour. */

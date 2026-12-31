@@ -137,6 +137,7 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - Emails live in `households.emails` and `contacts.emails` (at most 2 each, lower case). A database trigger on `guest_members` keeps them: joining by any route saves the email on the family and the owner's contact; Remove takes it off the family. `loadHouseholdKeys` returns them for the checks against saving one email on two families.
     - The owner gets one email about everyone waiting, at most once an hour per event (`claim_group_notices`; a cron job asks `/api/notices` every 10 minutes for the ones held back).
     - Personal links stay as they were: replying from them needs no sign-in.
+    - A saved email works from any sign-in, not only the group link (owner, 31 Dec): `joinSavedEvents` runs when Your events opens and when someone who isn't in opens `/e/<slug>`. Get-togethers and trips with guest sign-in on, never the person's own events, and only an email they have proved. Someone waiting is let in when a host adds a family with their email in any way (`admitWaitingLater`). `/sign-in` sends a first code to a saved email.
     - Migration 0043 (additive; SQL proof in `supabase/tests/0043_group_link.sql`, always rolls back). English only.
 
 ## Technical notes

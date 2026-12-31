@@ -15,7 +15,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <Frame>
       <SignInBox from={null} next={next} error={error ? "Google sign-in didn’t work. Try again, or get a code by email." : undefined} />
-      <p className={small}>First time? Open the link you were invited with and sign in from there.</p>
+      <p className={small}>First time? Use the email your host has for you, or open the link they sent.</p>
     </Frame>
   );
 }
