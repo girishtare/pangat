@@ -12,6 +12,9 @@ export const SIDE_IN_TEXT: Record<Side, string> = { bride: "bride's side", groom
 export const SIDE_SHORT: Record<Side, string> = { bride: "Bride", groom: "Groom" };
 export const SIDE_POSSESSIVE: Record<Side, string> = { bride: "Bride's", groom: "Groom's" };
 
+/** Only a wedding has a bride's and a groom's side. */
+export const hasSides = (event: { kind: string }): boolean => event.kind === "wedding";
+
 export function otherSide(side: Side): Side {
   return side === "bride" ? "groom" : "bride";
 }

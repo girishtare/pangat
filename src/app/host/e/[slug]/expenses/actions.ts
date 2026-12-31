@@ -7,6 +7,7 @@ import {
   formatRupees,
   MAX_PAISE,
   METHODS,
+  ONE_PAYER,
   parsePct,
   parseRupees,
   readPricing,
@@ -15,6 +16,7 @@ import {
   type Method,
   type SplitInput,
 } from "@/lib/expenses";
+import { hasSides } from "@/lib/sides";
 import { normaliseMobile } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import {
@@ -109,7 +111,7 @@ export async function saveExpenseAction(slug: string, id: string | null, _prev: 
   if (!priced.ok) return { ok: false, message: priced.message };
   const amount = priced.breakdown.total;
 
-  const who2 = text(fd, "split");
+  const who2 = hasSides(host.event) ? text(fd, "split") : ONE_PAYER;
   let split: SplitInput;
   if (who2 === "bride" || who2 === "groom") split = { split: who2 };
   else if (who2 === "shared") {
@@ -201,6 +203,7 @@ export async function deleteExpenseAction(slug: string, id: string): Promise<For
 export async function addSettlementAction(slug: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const who = await owner(slug);
   if ("error" in who) return { ok: false, message: who.error };
+  if (!hasSides(who.host.event)) return { ok: false, message: "Only a wedding has two sides to settle between." };
   const from = text(fd, "fromSide");
   if (from !== "bride" && from !== "groom") return { ok: false, message: "Choose which side paid." };
   const to = from === "bride" ? "groom" : "bride";

@@ -54,7 +54,10 @@ const paidByText = (e: Expense) => {
   return by === null ? null : by === "both" ? "both sides" : `by ${SIDE_NAME[by]}`;
 };
 
-export function ExpenseList({ slug, expenses, functions, initial, today }: { slug: string; expenses: Expense[]; functions: FunctionChoice[]; initial: Filters; today: string }) {
+export function ExpenseList({ slug, expenses, functions, initial, today, sides }: { slug: string; expenses: Expense[]; functions: FunctionChoice[]; initial: Filters; today: string; /** A wedding: show who pays what. */ sides: boolean }) {
+  // A party with one function has nothing to tell apart.
+  const showFn = sides || functions.length > 1;
+  const sortKeys = (Object.keys(SORT_LABEL) as SortKey[]).filter((k) => (k !== "split" || sides) && (k !== "function" || showFn));
   const [f, setF] = useState<Filters>(initial);
   const [editing, setEditing] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -165,7 +168,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
 
   const selects = (
     <>
-      <label className="block">
+      {showFn && (<label className="block">
         <span className="sr-only">Function</span>
         <select value={f.fn} onChange={(e) => setF((s) => ({ ...s, fn: e.target.value }))} className="input">
           <option value="">All functions</option>
@@ -176,7 +179,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
             </option>
           ))}
         </select>
-      </label>
+      </label>)}
       <label className="block">
         <span className="sr-only">Category</span>
         <select value={f.cat} onChange={(e) => setF((s) => ({ ...s, cat: e.target.value }))} className="input">
@@ -188,7 +191,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           ))}
         </select>
       </label>
-      <label className="block">
+      {sides && (<label className="block">
         <span className="sr-only">Who pays</span>
         <select value={f.split} onChange={(e) => setF((s) => ({ ...s, split: e.target.value }))} className="input">
           <option value="">Any split</option>
@@ -196,7 +199,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           <option value="groom">{SIDE_NAME.groom} only</option>
           <option value="shared">Shared</option>
         </select>
-      </label>
+      </label>)}
       <label className="block">
         <span className="sr-only">Status</span>
         <select value={f.status} onChange={(e) => setF((s) => ({ ...s, status: e.target.value }))} className="input">
@@ -231,7 +234,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         {/* Laptops: search and the four drop-downs in one row. */}
         <div className="hidden w-full gap-3 lg:ml-auto lg:flex lg:w-auto lg:flex-1 lg:justify-end">
           <div className="flex w-[18rem] xl:w-[22rem]">{search}</div>
-          <div className="grid grid-cols-4 gap-3">{selects}</div>
+          <div className="grid auto-cols-fr grid-flow-col gap-3">{selects}</div>
         </div>
       </div>
       <div className="mt-3 lg:hidden">{search}</div>
@@ -251,10 +254,10 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           <thead>
             <tr>
               {th("title", "Expense")}
-              {th("function", "Function", "text-left!")}
+              {showFn && th("function", "Function", "text-left!")}
               {th("category", "Category")}
               {th("amount", "Amount")}
-              {th("split", "Who pays")}
+              {sides && th("split", "Who pays")}
               {th("paid", "Paid")}
               {th("due", "Due")}
               {th("status", "Status")}
@@ -265,7 +268,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
             {shown.map((e) => {
               const st = statusOf(e);
               const d = dueLine(e);
-              const by = paidByText(e);
+              const by = sides ? paidByText(e) : null;
               return (
                 <tr key={e.id}>
                   <td className="min-w-[10rem]">
@@ -274,7 +277,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                     </button>
                     {(e.vendor || e.vendorPhone) && <div className="text-[0.8125rem] text-ink-soft">{[e.vendor, phoneText(e.vendorPhone)].filter(Boolean).join(" · ")}</div>}
                   </td>
-                  <td className="text-left!">{nameOf(e)}</td>
+                  {showFn && <td className="text-left!">{nameOf(e)}</td>}
                   <td>{CATEGORY_LABEL[e.category]}</td>
                   <td className="whitespace-nowrap">
                     <span className="font-semibold">{formatRupees(e.amount)}</span>
@@ -284,10 +287,12 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                       </div>
                     ))}
                   </td>
-                  <td className="min-w-[8rem]">
-                    <Bar bridePct={(e.brideShare / e.amount) * 100} className="mx-auto h-2 w-24 max-w-full" />
-                    <div className="mt-1 whitespace-nowrap text-[0.8125rem]">{splitLabel(e)}</div>
-                  </td>
+                  {sides && (
+                    <td className="min-w-[8rem]">
+                      <Bar bridePct={(e.brideShare / e.amount) * 100} className="mx-auto h-2 w-24 max-w-full" />
+                      <div className="mt-1 whitespace-nowrap text-[0.8125rem]">{splitLabel(e)}</div>
+                    </td>
+                  )}
                   <td className="whitespace-nowrap">
                     {paidOf(e) > 0 ? formatRupees(paidOf(e)) : "—"}
                     {by && <div className="text-[0.8125rem] text-ink-soft">{by}</div>}
@@ -320,7 +325,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
             })}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-8 text-center! text-ink-soft">
+                <td colSpan={7 + Number(showFn) + Number(sides)} className="py-8 text-center! text-ink-soft">
                   No expenses match. Clear the filters to see them all.
                 </td>
               </tr>
@@ -330,13 +335,15 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
             <tfoot>
               <tr className="bg-sand-soft font-bold">
                 <td className="border-t-2 border-line px-4 py-3">{filtered ? `Total of ${shown.length} shown` : "Total"}</td>
-                <td className="border-t-2 border-line" />
+                {showFn && <td className="border-t-2 border-line" />}
                 <td className="border-t-2 border-line" />
                 <td className="whitespace-nowrap border-t-2 border-line text-center">{formatRupees(totals.amount)}</td>
-                <td className="border-t-2 border-line px-3 text-center text-[0.8125rem]">
-                  <span className="block whitespace-nowrap">Bride {formatRupees(totals.bride)}</span>
-                  <span className="block whitespace-nowrap">Groom {formatRupees(totals.groom)}</span>
-                </td>
+                {sides && (
+                  <td className="border-t-2 border-line px-3 text-center text-[0.8125rem]">
+                    <span className="block whitespace-nowrap">Bride {formatRupees(totals.bride)}</span>
+                    <span className="block whitespace-nowrap">Groom {formatRupees(totals.groom)}</span>
+                  </td>
+                )}
                 <td className="whitespace-nowrap border-t-2 border-line text-center">{formatRupees(totals.paid)}</td>
                 <td className="whitespace-nowrap border-t-2 border-line text-center">{formatRupees(totals.due)}</td>
                 <td className="border-t-2 border-line" />
@@ -347,8 +354,12 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
         </table>
       </div>
       <p className="mt-2 hidden text-sm text-ink-soft md:block">
-        Bar: <span className="font-bold text-kumkum">■ {SIDE_NAME.bride}</span> · <span className="font-bold text-haldi-deep">■ {SIDE_NAME.groom}</span>. Each name opens the
-        expense to edit it, add a payment or attach the bill.
+        {sides && (
+          <>
+            Bar: <span className="font-bold text-kumkum">■ {SIDE_NAME.bride}</span> · <span className="font-bold text-haldi-deep">■ {SIDE_NAME.groom}</span>.{" "}
+          </>
+        )}
+        Each name opens the expense to edit it, add a payment or attach the bill.
       </p>
 
       {/* Phones: one card per expense. */}
@@ -365,7 +376,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                 <span className="shrink-0 pt-2 font-bold">{formatRupees(e.amount)}</span>
               </div>
               <p className="text-sm text-ink-soft">
-                {[e.vendor, nameOf(e), CATEGORY_LABEL[e.category]].filter(Boolean).join(" · ")}
+                {[e.vendor, showFn && nameOf(e), CATEGORY_LABEL[e.category]].filter(Boolean).join(" · ")}
                 {e.billPath && (
                   <>
                     {" · "}
@@ -376,11 +387,10 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                 )}
               </p>
               {e.pricing && <p className="text-sm text-ink-soft">{pricingLines(e.pricing).join(" · ")}</p>}
-              <Bar bridePct={(e.brideShare / e.amount) * 100} className="mt-3 h-2" />
+              {sides && <Bar bridePct={(e.brideShare / e.amount) * 100} className="mt-3 h-2" />}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>
-                  {splitLabel(e)}
-                  {paidOf(e) > 0 && st !== "paid" ? ` · paid ${formatRupees(paidOf(e))}` : ""}
+                  {[sides && splitLabel(e), paidOf(e) > 0 && st !== "paid" && `${sides ? "paid" : "Paid"} ${formatRupees(paidOf(e))}`].filter(Boolean).join(" · ")}
                 </span>
                 {st === "paid" ? (
                   <span className={`badge ${BADGE[st]}`}>{STATUS_LABEL[st]}</span>
@@ -421,7 +431,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
           <label className="block">
             <span className="label">Sort by</span>
             <select value={`${f.sort}:${f.dir}`} onChange={(e) => setF((s) => ({ ...s, sort: e.target.value.split(":")[0] as SortKey, dir: e.target.value.split(":")[1] as "asc" | "desc" }))} className="input">
-              {(Object.keys(SORT_LABEL) as SortKey[]).flatMap((k) =>
+              {sortKeys.flatMap((k) =>
                 (["asc", "desc"] as const).map((d) => (
                   <option key={`${k}:${d}`} value={`${k}:${d}`}>
                     {SORT_LABEL[k]} {k === "due" ? (d === "asc" ? "(soonest first)" : "(latest first)") : k === "title" || k === "function" || k === "category" ? (d === "asc" ? "(A to Z)" : "(Z to A)") : d === "asc" ? "(low to high)" : "(high to low)"}
@@ -452,7 +462,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-5 pb-5 pt-1">{current && <ExpenseForm key={current.id} slug={slug} functions={functions} expense={current} />}</div>
+        <div className="px-5 pb-5 pt-1">{current && <ExpenseForm key={current.id} slug={slug} functions={functions} sides={sides} expense={current} />}</div>
       </dialog>
     </section>
   );

@@ -223,6 +223,14 @@ export function pricingLines(p: Pricing | null): string[] {
 
 /* ---------- Split ---------- */
 
+/**
+ * Only a wedding has two sides to split between. Any other event has one payer,
+ * the host, until splitting between people is built
+ * (docs/features/shared-expenses). Its expenses and payments are stored under
+ * this side, which no page shows, so they need no columns of their own.
+ */
+export const ONE_PAYER: Side = "bride";
+
 export type SplitInput =
   | { split: "bride" }
   | { split: "groom" }

@@ -30,7 +30,7 @@ const settlements: Settlement[] = [{ id: "s", fromSide: "bride", toSide: "groom"
 describe("expenses export", () => {
   it("has three sheets, rupee numbers and Indian grouping", async () => {
     const { buildExpenseExport, RUPEE_FORMAT } = await import("@/lib/exportExpenses");
-    const buf = await buildExpenseExport({ functions: [{ id: "w", name: "Wedding" }], expenses, settlements });
+    const buf = await buildExpenseExport({ functions: [{ id: "w", name: "Wedding" }], expenses, settlements, sides: true });
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buf as unknown as ArrayBuffer);
     expect(wb.worksheets.map((w) => w.name)).toEqual(["Expenses", "Payments", "Settle up"]);
@@ -68,5 +68,15 @@ describe("expenses export", () => {
     expect(st.getRow(2).getCell(5).value).toBe(1000 - 29167);
     expect(st.getRow(5).getCell(1).value).toBe("Bride's side owes Groom's side");
     expect(st.getRow(5).getCell(2).value).toBe(28167);
+  });
+
+  it("leaves out the sides when the event has none", async () => {
+    const { buildExpenseExport } = await import("@/lib/exportExpenses");
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await buildExpenseExport({ functions: [], expenses: [expenses[1]], settlements: [], sides: false })) as unknown as ArrayBuffer);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Expenses", "Payments"]);
+    const headers = [...(wb.getWorksheet("Expenses")!.getRow(1).values as unknown[]), ...(wb.getWorksheet("Payments")!.getRow(1).values as unknown[])].join("|");
+    expect(headers).toContain("Total to pay|Paid|Still due");
+    expect(headers).not.toMatch(/side|Who pays|Paid by/);
   });
 });

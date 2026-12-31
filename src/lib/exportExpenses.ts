@@ -39,8 +39,10 @@ function styleHeader(ws: ExcelJS.Worksheet) {
 /**
  * Expenses as an Excel file (owner, 18 Nov): Expenses, Payments and Settle up
  * sheets. Amounts are numbers in rupees, shown as ₹ with Indian grouping.
+ * `sides` false (not a wedding): one payer, so no split columns and no Settle up.
  */
-export async function buildExpenseExport(opts: { functions: { id: string; name: string }[]; expenses: Expense[]; settlements: Settlement[] }): Promise<Buffer> {
+export async function buildExpenseExport(opts: { functions: { id: string; name: string }[]; expenses: Expense[]; settlements: Settlement[]; sides: boolean }): Promise<Buffer> {
+  const only = <T>(...columns: T[]): T[] => (opts.sides ? columns : []);
   const fnName = new Map(opts.functions.map((f) => [f.id, f.name]));
   const nameOf = (e: Expense) => (e.functionId ? (fnName.get(e.functionId) ?? "General") : "General");
   const sorted = [...opts.expenses].sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base", numeric: true }));
@@ -63,9 +65,11 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     { header: "GST", key: "gst", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "GST in price?", key: "gstMode", width: 14 },
     { header: "Total to pay", key: "amount", width: 14, style: { numFmt: RUPEE_FORMAT } },
-    { header: "Who pays", key: "split", width: 22 },
-    { header: `${SIDE_NAME.bride} share`, key: "bride", width: 16, style: { numFmt: RUPEE_FORMAT } },
-    { header: `${SIDE_NAME.groom} share`, key: "groom", width: 16, style: { numFmt: RUPEE_FORMAT } },
+    ...only(
+      { header: "Who pays", key: "split", width: 22 },
+      { header: `${SIDE_NAME.bride} share`, key: "bride", width: 16, style: { numFmt: RUPEE_FORMAT } },
+      { header: `${SIDE_NAME.groom} share`, key: "groom", width: 16, style: { numFmt: RUPEE_FORMAT } },
+    ),
     { header: "Paid", key: "paid", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Still due", key: "due", width: 14, style: { numFmt: RUPEE_FORMAT } },
     { header: "Rest due by", key: "dueDate", width: 14, style: { numFmt: DATE_FORMAT } },
@@ -122,7 +126,7 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     { header: "Expense", key: "title", width: 28 },
     { header: "Date", key: "date", width: 14, style: { numFmt: DATE_FORMAT } },
     { header: "Amount", key: "amount", width: 14, style: { numFmt: RUPEE_FORMAT } },
-    { header: "Paid by", key: "by", width: 16 },
+    ...only({ header: "Paid by", key: "by", width: 16 }),
     { header: "How", key: "how", width: 16 },
     { header: "Note", key: "note", width: 36 },
   ];
@@ -133,6 +137,7 @@ export async function buildExpenseExport(opts: { functions: { id: string; name: 
     pay.addRow({ title: e.title, date: day(p.paidOn), amount: rupees(p.amount), by: SIDE_NAME[p.paidBy], how: METHOD_LABEL[p.method], note: p.note ?? "" });
   }
   styleHeader(pay);
+  if (!opts.sides) return Buffer.from(await wb.xlsx.writeBuffer());
 
   // 3. Settle up
   const st = wb.addWorksheet("Settle up");
