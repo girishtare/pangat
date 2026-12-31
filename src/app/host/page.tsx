@@ -10,8 +10,7 @@ import { getStore } from "@/lib/store";
 import { dayMonthYear } from "@/lib/when";
 import { ArrowRight, CalendarDays, PartyPopper, Plus } from "lucide-react";
 import Dashboard from "./Dashboard";
-import { SignOutButton } from "./HostChrome";
-import Logo from "../ui/Logo";
+import AccountHeader from "./AccountHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -69,16 +68,7 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-line bg-sand-soft">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-          <Logo className="h-9 sm:h-10" />
-          <div className="flex min-w-0 items-center gap-3 text-sm">
-            <span className="min-w-0 truncate text-ink-soft">{who.email}</span>
-            <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
-            <SignOutButton variant="text" />
-          </div>
-        </div>
-      </header>
+      <AccountHeader current="events" email={who.email} />
 
       <main className="mx-auto max-w-6xl px-4 pb-14 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

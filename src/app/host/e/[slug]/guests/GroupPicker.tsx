@@ -9,8 +9,22 @@ export interface GroupChoice {
 }
 
 /** A family's group as buttons; the owner can add one in place (6 at most). */
-export default function GroupPicker({ slug, groups, selected, isOwner }: { slug: string; groups: GroupChoice[]; selected: string | null; isOwner: boolean }) {
-  const [value, setValue] = useState(selected ?? "");
+export default function GroupPicker({
+  slug,
+  groups,
+  selected,
+  isOwner,
+  legend = "Group",
+}: {
+  slug: string;
+  groups: GroupChoice[];
+  /** Picked until the host picks one themselves. */
+  selected: string | null;
+  isOwner: boolean;
+  legend?: string;
+}) {
+  const [picked, setValue] = useState<string | null>(null);
+  const value = picked ?? selected ?? "";
   const [added, setAdded] = useState<GroupChoice[]>([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -31,7 +45,7 @@ export default function GroupPicker({ slug, groups, selected, isOwner }: { slug:
 
   return (
     <fieldset className="min-w-0">
-      <legend className="label">Group</legend>
+      <legend className="label">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {[{ id: "", name: "None" }, ...all].map((g) => (
           <label key={g.id || "none"} className="choice relative min-h-11">

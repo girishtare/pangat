@@ -21,7 +21,7 @@ Every feature, tab by tab: [`docs/wedding-features.md`](docs/wedding-features.md
 
 - **Guest pages**: `/r/<token>` (reply page), `/r/<token>/card` (invitation card), and the short links `/i/<code>` and `/i/<code>/mr|en` used in WhatsApp messages. The language a guest picks is remembered per household (cookie `pangat_lang_hh`).
 - **Accounts**: `/host/login`, `/host/signup`, `/host/forgot`. Email links land on `/auth/confirm`, Google on `/auth/callback`. One-time Supabase, Gmail and Google setup: `docs/auth-setup.md`.
-- **Host pages**: `/host` (your events), `/host/new` (create an event; weddings only) and `/host/e/<event>` with Dashboard, Guest list, Slips, WhatsApp and To-do for every host, and Caterer numbers, Expenses, Event settings and Admin for the owner only.
+- **Host pages**: `/host` (your events), `/host/contacts` (the host's own contacts and groups, added to any event from its guest list), `/host/new` (create an event; weddings only) and `/host/e/<event>` with Dashboard, Guest list, Slips, WhatsApp and To-do for every host, and Caterer numbers, Expenses, Event settings and Admin for the owner only.
 - **Access**: hosts read with their own session, so row-level security limits a one-side co-owner to their side. Writes, and everything guests do, go through server code with the service-role key.
 - **Logic**: forecast, validation, guest-list import, expenses and the rest in `src/lib`, with tests in `tests`. The Supabase data layer is in `src/lib/store`.
 - **Database schema**: `supabase/migrations`.

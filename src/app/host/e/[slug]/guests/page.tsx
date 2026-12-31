@@ -14,6 +14,7 @@ import { listGuests, loadDashboard } from "@/lib/store/supabase";
 import { shortStamp } from "@/lib/when";
 import { Alert, EmptyState, PageHeader, ReplyBadge, SideBadge } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
+import AddFromContacts from "./AddFromContacts";
 import AddHouseholdForm from "./AddHouseholdForm";
 import ImportForm from "./ImportForm";
 import InviteSent from "./InviteSent";
@@ -228,6 +229,12 @@ export default async function GuestList({
                   Export to Excel
                 </a>
               )}
+              <AddFromContacts
+                slug={slug}
+                functions={host.functions.map((f) => ({ id: f.id, name: f.name.en }))}
+                isOwner={host.canManage}
+                placing={{ kind: "sides", side: host.side }}
+              />
               <PopupButton label="+ Add a household" title="Add one household" wide>
                 <AddHouseholdForm
                   slug={slug}

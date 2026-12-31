@@ -1025,7 +1025,7 @@ export async function setInviteModes(eventId: string, id: string, modes: { card:
 /**
  * After someone is removed from an event: deletes their Pangat account too,
  * unless they are still a host of another event, or the database still points
- * at them (WhatsApp sends, effort log, tasks or caterer numbers they recorded:
+ * at them (their own contacts, WhatsApp sends, effort log, tasks or caterer numbers they recorded:
  * pilot evidence, so those win and the account stays, with no access).
  */
 export async function deleteAccountIfUnused(userId: string): Promise<"deleted" | "other_events" | "has_records"> {
