@@ -64,14 +64,14 @@ export default async function Household({ params }: { params: Promise<{ slug: st
           <p className="wrap-names mt-1 text-ink-soft">
             {hh.nameMr && (
               <>
-                <span lang="mr">{hh.nameMr}</span>
+                <span lang={host.event.secondLang ?? "mr"}>{hh.nameMr}</span>
                 {" · "}
               </>
             )}
             {hh.location && (
               <>
                 {hh.location}
-                {locationMr && <span lang="mr"> ({locationMr})</span>}
+                {locationMr && <span lang={host.event.secondLang ?? "mr"}> ({locationMr})</span>}
                 {" · "}
               </>
             )}

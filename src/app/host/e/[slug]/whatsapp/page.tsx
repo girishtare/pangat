@@ -45,11 +45,11 @@ export default async function WhatsApp({
     const groups = host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
     const byName = [...families].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
     const text = (k: MessageKind): PartyText => ({
-      text: host.event.messageText[k] ?? defaultText(k, host.event.kind, !host.event.secondLang),
+      text: host.event.messageText[k] ?? defaultText(k, host.event.kind, host.event.secondLang),
       // In every language the event has, filled in for the first family.
       preview: byName[0]
         ? householdMessage(host, root, { ...byName[0], slipLang: host.event.secondLang ? "both" : "en" }, k)
-        : (host.event.messageText[k] ?? defaultText(k, host.event.kind, !host.event.secondLang)),
+        : (host.event.messageText[k] ?? defaultText(k, host.event.kind, host.event.secondLang)),
       isDefault: !host.event.messageText[k],
     });
     return (
@@ -91,7 +91,7 @@ export default async function WhatsApp({
   ]);
   const effort = await listEffort(host.event.id, hosts);
 
-  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, !host.event.secondLang);
+  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, host.event.secondLang);
   const message = (g: (typeof guests)[number]) => householdMessage(host, base, g, kind);
 
   const pending = (g: (typeof guests)[number]) => g.replied.length < g.functionIds.length;

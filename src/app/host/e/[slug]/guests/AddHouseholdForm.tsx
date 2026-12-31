@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { Check, Languages, X } from "lucide-react";
 import type { Side } from "@/lib/types";
 import { Alert } from "../../../../ui/kit";
+import { useSecondLang } from "../../../../ui/SecondLang";
 import { useMarathiSuggest } from "../../../../ui/useMarathiSuggest";
 import { addHousehold } from "./actions";
 import { useFormAction } from "../../../../ui/useFormAction";
@@ -56,6 +57,7 @@ export default function AddHouseholdForm({
   const then = useRef<"new" | "close">("new");
   const [saving, setSaving] = useState<"new" | "close" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const second = useSecondLang();
   const s = useMarathiSuggest();
   const listId = useId();
 
@@ -141,12 +143,12 @@ export default function AddHouseholdForm({
               <input name="name" required maxLength={120} aria-label="Name in English" className="input" placeholder="Shri. A. Joshi & family" />
             </label>
             <label data-mr className="block">
-              <span className={sub}>In Marathi (optional)</span>
+              <span className={sub}>In {second.name} (optional)</span>
               <input
                 name="nameMr"
-                lang="mr"
+                lang={second.code}
                 maxLength={120}
-                aria-label="Name in Marathi (optional)"
+                aria-label={`Name in ${second.name} (optional)`}
                 className="input"
                 placeholder="श्री. अ. जोशी सहपरिवार"
                 onInput={(e) => e.isTrusted && s.canUndo && s.forgetUndo()}
@@ -180,29 +182,29 @@ export default function AddHouseholdForm({
               </datalist>
             </label>
             <label data-mr className="block">
-              <span className={sub}>In Marathi</span>
+              <span className={sub}>In {second.name}</span>
               <input
                 name="locationMr"
-                lang="mr"
+                lang={second.code}
                 maxLength={80}
-                aria-label="Location in Marathi"
+                aria-label={`Location in ${second.name}`}
                 className="input"
                 placeholder="उदा. बोरिवली, मुंबई"
                 onInput={(e) => e.isTrusted && s.canUndo && s.forgetUndo()}
               />
-              {!isOwner && <span className="hint mt-1 block">Only the owner can save a new Marathi place.</span>}
+              {!isOwner && <span className="hint mt-1 block">Only the owner can save a new {second.name} place.</span>}
             </label>
           </div>
         </fieldset>
 
         <div data-mr className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-          <span className="hint hidden sm:block">Fills both Marathi boxes from the English. Check before you save.</span>
+          <span className="hint hidden sm:block">Fills both {second.name} boxes from the English. Check before you save.</span>
           <button type="button" onClick={suggestBoth} disabled={s.pending} className="btn btn-secondary min-h-11 w-full shrink-0 sm:w-auto">
             <Languages className="h-5 w-5" aria-hidden="true" />
             {s.pending ? "Suggesting…" : (
               <>
-                <span className="sm:hidden">Suggest Marathi for both</span>
-                <span className="hidden sm:inline">Suggest Marathi</span>
+                <span className="sm:hidden">Suggest {second.name} for both</span>
+                <span className="hidden sm:inline">Suggest {second.name}</span>
               </>
             )}
           </button>
@@ -256,7 +258,7 @@ export default function AddHouseholdForm({
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  ["mr", "मराठी", "mr"],
+                  ["mr", second.own, second.code],
                   ["en", "English", undefined],
                   ["both", "Both", undefined],
                 ] as const

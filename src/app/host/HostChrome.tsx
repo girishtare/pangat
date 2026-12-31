@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { LayoutList, LogOut, ShieldAlert } from "lucide-react";
+import { SecondLangProvider } from "../ui/SecondLang";
 import type { HostContext, HostGate } from "@/lib/host";
 import { pageShown } from "@/lib/pages";
 import { scopeLabel } from "@/lib/sides";
@@ -113,6 +114,7 @@ export function EventShell({ host, current, children }: { host: HostContext; cur
   const who = `${host.email} · ${roleLabel(host)}`;
 
   return (
+    <SecondLangProvider code={host.event.secondLang}>
     <div className={`lg:grid lg:min-h-screen lg:grid-cols-[15rem_minmax(0,1fr)]${host.event.secondLang ? "" : " english-only"}`}>
       <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto border-r border-line bg-sand-soft px-4 py-5 lg:flex print:hidden">
         <Link href="/host?all=1" className="self-start rounded-lg px-2" aria-label="Pangat: all events">
@@ -165,7 +167,7 @@ export function EventShell({ host, current, children }: { host: HostContext; cur
                   ·
                 </span>
                 {/* Same size, colour and weight as the English name (the heading font falls through to Noto Sans Devanagari). */}
-                <span lang="mr" className="truncate font-display text-lg leading-tight text-ink">
+                <span lang={host.event.secondLang ?? "mr"} className="truncate font-display text-lg leading-tight text-ink">
                   {host.event.name.mr}
                 </span>
               </>
@@ -196,6 +198,7 @@ export function EventShell({ host, current, children }: { host: HostContext; cur
         </div>
       </main>
     </div>
+    </SecondLangProvider>
   );
 }
 

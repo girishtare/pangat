@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { SuggestKind } from "@/lib/marathi";
 import { suggestMarathiAction } from "../host/suggestActions";
+import { useSecondLang } from "./SecondLang";
 
 /** One Marathi box to fill from its English. */
 export interface SuggestTarget {
@@ -19,6 +20,7 @@ export interface SuggestTarget {
  * then replace them all (Undo restores them).
  */
 export function useMarathiSuggest() {
+  const { code } = useSecondLang();
   const [pending, start] = useTransition();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [before, setBefore] = useState<{ input: HTMLInputElement; value: string }[] | null>(null);
@@ -38,7 +40,7 @@ export function useMarathiSuggest() {
     const chosen = opts.onlyEmpty && empty.length > 0 ? empty : usable;
     setNote(null);
     start(async () => {
-      const results = await Promise.all(chosen.map((t) => suggestMarathiAction(t.kind, t.english.trim())));
+      const results = await Promise.all(chosen.map((t) => suggestMarathiAction(t.kind, t.english.trim(), code)));
       const replaced: { input: HTMLInputElement; value: string }[] = [];
       const errors: string[] = [];
       results.forEach((r, i) => {

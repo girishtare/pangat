@@ -124,9 +124,20 @@ describe("textForLanguage", () => {
 describe("defaultText for an English-only event", () => {
   it("has no Marathi and keeps the link", () => {
     for (const kind of ["invite", "reminder"] as const) {
-      const text = defaultText(kind, "birthday", true);
+      const text = defaultText(kind, "birthday", null);
       expect(text).not.toMatch(/[\u0900-\u097F]/);
       expect(text).toContain("{link}");
     }
+  });
+});
+
+describe("defaultText for a Hindi event", () => {
+  it("is in Hindi and English, with the party wording", () => {
+    const text = defaultText("invite", "birthday", "hi");
+    expect(text).toContain("सादर निमंत्रण");
+    expect(text).toContain("कार्यक्रम की जानकारी देखने");
+    expect(text).not.toContain("पाहण्यासाठी");
+    expect(text).toContain("You are warmly invited");
+    expect(defaultText("reminder", "birthday", "hi")).toContain("आपका जवाब");
   });
 });

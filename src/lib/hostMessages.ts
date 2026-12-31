@@ -24,7 +24,7 @@ interface Recipient {
 export function householdMessage(host: HostContext, base: string, g: Recipient, kind: MessageKind): string {
   const name: Bilingual = host.event.name;
   const lang = g.slipLang ?? "both";
-  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind);
+  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, host.event.secondLang);
   const cards = cardLinks(host, base, g);
   return fillMessage(textForLanguage(template, lang), {
     name: g.nameEn,
@@ -32,7 +32,7 @@ export function householdMessage(host: HostContext, base: string, g: Recipient, 
     event: name.en,
     eventMr: name.mr,
     date: formatDay(host.event.cutoffAt, "en"),
-    dateMr: formatDay(host.event.cutoffAt, "mr"),
+    dateMr: formatDay(host.event.cutoffAt, host.event.secondLang ?? "mr"),
     // Families on events without sides have no side: one contact for the event.
     phone: displayPhone(host.event.contactPhone[g.side ?? "bride"]),
     // /i/<code> opens the reply page in the household's language, like ?l= on the long link.

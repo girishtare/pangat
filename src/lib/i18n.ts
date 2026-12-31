@@ -66,6 +66,9 @@ const strings = {
     closedHost: "Replies are now closed. For any change, please call the host.",
     callNumber: "Call {n}",
     answerToo: "Please answer for {name} too.",
+    oneLess: "one less",
+    oneMore: "one more",
+    countryCode: "Country code",
   },
   mr: {
     switchLang: "English",
@@ -129,6 +132,76 @@ const strings = {
     closedHost: "उत्तरे स्वीकारणे आता बंद झाले आहे. बदलासाठी कृपया यजमानांशी संपर्क साधा.",
     callNumber: "{n} वर फोन करा",
     answerToo: "कृपया {name} साठीही उत्तर द्या.",
+    oneLess: "एक कमी",
+    oneMore: "एक जास्त",
+    countryCode: "देशाचा कोड",
+  },
+  // A first draft too: have a native reader check it.
+  hi: {
+    switchLang: "English",
+    invitedBy: "आपको सादर निमंत्रण",
+    viewCard: "निमंत्रण पत्रिका देखें",
+    cardEn: "निमंत्रण पत्रिका (अंग्रेज़ी)",
+    cardMr: "निमंत्रण पत्रिका (हिन्दी)",
+    cardEnShort: "अंग्रेज़ी पत्रिका",
+    cardMrShort: "हिन्दी पत्रिका",
+    isThisYou: "क्या यह निमंत्रण आपके लिए है?",
+    yesThatsUs: "हाँ, हम ही हैं",
+    notUs: "नहीं, यह हमारा नहीं है",
+    notUsHelp: "क्षमा करें। कृपया परिवार को फ़ोन करें ताकि आपको सही लिंक भेजी जा सके।",
+    notUsAsk: "क्षमा करें। अपना मोबाइल नंबर लिखें, परिवार आपको आपकी अपनी लिंक भेजेगा।",
+    mobileLabel: "आपका मोबाइल नंबर",
+    send: "भेजें",
+    back: "पीछे",
+    notUsThanks: "धन्यवाद। परिवार जाँच कर आपकी लिंक WhatsApp पर भेजेगा।",
+    badMobile: "यह मोबाइल नंबर सही नहीं लगता। देश और नंबर जाँचें।",
+    intro: "आपके स्वागत की सही तैयारी के लिए कृपया बताएँ कि कौन आ रहा है।",
+    coming: "आएँगे",
+    notComing: "नहीं आ पाएँगे",
+    howMany: "कितने लोग आएँगे?",
+    howManyNonVeg: "उनमें से मांसाहारी कितने?",
+    vegetarian: "शाकाहारी",
+    arrival: "आप कब पहुँचेंगे?",
+    early: "जल्दी",
+    on_time: "समय पर",
+    late: "थोड़ा देर से",
+    submit: "जवाब भेजें",
+    saving: "भेज रहे हैं…",
+    thanksYes: "धन्यवाद! हम आपकी प्रतीक्षा करेंगे।",
+    thanksNo: "बताने के लिए धन्यवाद। आपकी कमी खलेगी।",
+    yourReply: "आपका जवाब",
+    people: "लोग",
+    person: "व्यक्ति",
+    veg: "शाकाहारी",
+    nonVegShort: "मांसाहारी",
+    allVeg: "सभी शाकाहारी",
+    allNonVeg: "सभी मांसाहारी",
+    vegOnlyNote: "केवल शाकाहारी भोजन।",
+    change: "जवाब बदलें",
+    changeUntil: "आप इस तारीख तक जवाब बदल सकते हैं:",
+    closed: "अब जवाब लेना बंद हो गया है। बदलाव के लिए कृपया परिवार को फ़ोन करें।",
+    closedCall: "अब जवाब लेना बंद हो गया है। बदलाव के लिए कृपया इस नंबर पर परिवार को फ़ोन करें:",
+    answerAll: "कृपया हर कार्यक्रम के लिए जवाब दें।",
+    error: "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    notFound: "यह लिंक मान्य नहीं है। कृपया निमंत्रण जाँचें या परिवार को फ़ोन करें।",
+    map: "नक्शा",
+    quickNoSignup: "बस एक मिनट लगेगा · पंजीकरण की ज़रूरत नहीं",
+    changeBy: "आप {date} तक जवाब बदल सकते हैं",
+    forName: "{name} के लिए",
+    howManyYou: "आप में से कितने आएँगे?",
+    yesUs: "हाँ, हम {n} लोग आएँगे",
+    yesMe: "हाँ, मैं आ रहा/रही हूँ",
+    sorryNo: "क्षमा करें, नहीं आ पाएँगे",
+    notForUs: "यह हमारे लिए नहीं है",
+    notUsAskHost: "क्षमा करें। अपना मोबाइल नंबर लिखें, मेज़बान आपको आपकी अपनी लिंक भेजेंगे।",
+    notUsThanksHost: "धन्यवाद। मेज़बान जाँच कर आपकी लिंक WhatsApp पर भेजेंगे।",
+    notUsHelpHost: "क्षमा करें। कृपया मेज़बान को फ़ोन करें ताकि वे सही लिंक भेज सकें।",
+    closedHost: "अब जवाब लेना बंद हो गया है। बदलाव के लिए कृपया मेज़बान को फ़ोन करें।",
+    callNumber: "{n} पर फ़ोन करें",
+    answerToo: "कृपया {name} के लिए भी जवाब दें।",
+    oneLess: "एक कम",
+    oneMore: "एक और",
+    countryCode: "देश का कोड",
   },
 } as const;
 
@@ -143,12 +216,12 @@ export function t(lang: Lang, key: StringKey): string {
  * numbers, codes, headcounts): 0-9, not Devanagari numerals. Owner, 11 Nov.
  */
 export const MR_LOCALE = "mr-IN-u-nu-latn";
-const locale = (lang: Lang) => (lang === "mr" ? MR_LOCALE : "en-IN");
+export const localeOf = (lang: Lang) => (lang === "mr" ? MR_LOCALE : lang === "hi" ? "hi-IN-u-nu-latn" : "en-IN");
 /** Times as "10:00 am" in both languages. */
 const lowerAmPm = (s: string) => s.replace(/\bAM\b/g, "am").replace(/\bPM\b/g, "pm");
 
 export function formatWhen(iso: string, lang: Lang): string {
-  return lowerAmPm(new Intl.DateTimeFormat(locale(lang), {
+  return lowerAmPm(new Intl.DateTimeFormat(localeOf(lang), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -159,7 +232,7 @@ export function formatWhen(iso: string, lang: Lang): string {
 }
 
 export function formatDay(iso: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(locale(lang), {
+  return new Intl.DateTimeFormat(localeOf(lang), {
     day: "numeric",
     month: "long",
     timeZone: "Asia/Kolkata",

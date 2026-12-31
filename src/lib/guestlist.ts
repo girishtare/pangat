@@ -55,7 +55,7 @@ export function parseLanguage(raw: string): "both" | "en" | "mr" | null | undefi
   const v = raw.trim().toLowerCase();
   if (!v) return null;
   if (["english", "en", "eng", "इंग्रजी"].includes(v)) return "en";
-  if (["marathi", "mr", "मराठी"].includes(v)) return "mr";
+  if (["marathi", "mr", "मराठी", "hindi", "hi", "हिन्दी", "हिंदी"].includes(v)) return "mr";
   if (["both", "english and marathi", "marathi and english", "english & marathi", "marathi & english", "दोन्ही"].includes(v)) return "both";
   return undefined;
 }
@@ -96,7 +96,7 @@ type Field = "nameEn" | "nameMr" | "group" | "side" | "mobile" | "location" | "f
 
 const HEADER_ALIASES: Record<Field, string[]> = {
   nameEn: ["name", "household", "householdname", "nameenglish", "englishname", "family", "familyname", "guest", "guestname"],
-  nameMr: ["marathiname", "namemarathi", "marathi", "नाव", "मराठीनाव"],
+  nameMr: ["marathiname", "namemarathi", "marathi", "hindiname", "namehindi", "hindi", "नाव", "मराठीनाव"],
   side: ["side", "बाजू"],
   group: ["group", "गट"],
   mobile: ["mobile", "mobileno", "mobilenumber", "phone", "phoneno", "phonenumber", "whatsapp", "whatsappnumber", "number", "contact", "मोबाईल"],
