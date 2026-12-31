@@ -46,9 +46,9 @@ export default async function WhatsApp({
     const byName = [...families].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
     const text = (k: MessageKind): PartyText => ({
       text: host.event.messageText[k] ?? defaultText(k, host.event.kind),
-      // In both languages, filled in for the first family.
+      // In every language the event has, filled in for the first family.
       preview: byName[0]
-        ? householdMessage(host, root, { ...byName[0], slipLang: "both" }, k)
+        ? householdMessage(host, root, { ...byName[0], slipLang: host.event.secondLang ? "both" : "en" }, k)
         : (host.event.messageText[k] ?? defaultText(k, host.event.kind)),
       isDefault: !host.event.messageText[k],
     });
