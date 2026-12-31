@@ -13,6 +13,20 @@ export interface SuggestTarget {
 }
 
 /**
+ * Disables the Save buttons of the forms being filled, so a form can't be saved
+ * without the suggestion that is on its way (owner, 31 Dec). Returns the buttons
+ * to enable again. A disabled default button also stops Enter from saving.
+ */
+function holdSaving(inputs: HTMLInputElement[]): HTMLButtonElement[] {
+  const forms = [...new Set(inputs.map((input) => input.form))];
+  const buttons = forms
+    .flatMap((form) => (form ? Array.from(form.elements) : []))
+    .filter((el): el is HTMLButtonElement => el instanceof HTMLButtonElement && el.type === "submit" && !el.disabled);
+  buttons.forEach((button) => (button.disabled = true));
+  return buttons;
+}
+
+/**
  * "Suggest Marathi" for one or more boxes (shared by MarathiInput and the Add
  * household pop-up). Asks for every box at once; fills the boxes, keeps what
  * was there so Undo can put it back, and says what happened in one line.
@@ -39,24 +53,29 @@ export function useMarathiSuggest() {
     const empty = usable.filter((t) => t.input.value.trim() === "");
     const chosen = opts.onlyEmpty && empty.length > 0 ? empty : usable;
     setNote(null);
+    const held = holdSaving(chosen.map((t) => t.input));
     start(async () => {
-      const results = await Promise.all(chosen.map((t) => suggestMarathiAction(t.kind, t.english.trim(), code)));
-      const replaced: { input: HTMLInputElement; value: string }[] = [];
-      const errors: string[] = [];
-      results.forEach((r, i) => {
-        const t = chosen[i];
-        if (r.ok) {
-          replaced.push({ input: t.input, value: t.input.value });
-          setValue(t.input, r.text);
-        } else errors.push(r.message);
-      });
-      setBefore(replaced.length ? replaced : null);
-      if (replaced.length === 0) setNote({ ok: false, text: errors[0] ?? "Couldn't get a suggestion. Try again." });
-      else
-        setNote({
-          ok: true,
-          text: `Suggested. Check ${replaced.length > 1 ? "them" : "it"} before you save.${errors.length ? ` (One couldn't be suggested: ${errors[0]})` : ""}`,
+      try {
+        const results = await Promise.all(chosen.map((t) => suggestMarathiAction(t.kind, t.english.trim(), code)));
+        const replaced: { input: HTMLInputElement; value: string }[] = [];
+        const errors: string[] = [];
+        results.forEach((r, i) => {
+          const t = chosen[i];
+          if (r.ok) {
+            replaced.push({ input: t.input, value: t.input.value });
+            setValue(t.input, r.text);
+          } else errors.push(r.message);
         });
+        setBefore(replaced.length ? replaced : null);
+        if (replaced.length === 0) setNote({ ok: false, text: errors[0] ?? "Couldn't get a suggestion. Try again." });
+        else
+          setNote({
+            ok: true,
+            text: `Suggested. Check ${replaced.length > 1 ? "them" : "it"} before you save.${errors.length ? ` (One couldn't be suggested: ${errors[0]})` : ""}`,
+          });
+      } finally {
+        held.forEach((button) => (button.disabled = false));
+      }
     });
   }
 
