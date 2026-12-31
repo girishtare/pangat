@@ -20,7 +20,7 @@ import {
 
 const rs = (n: number) => n * 100;
 const person = (id: string, size: number, nonveg = 0): Person => ({
-  id, size, nonveg, host: id === "amit", householdId: null, contactId: null, name: id, mobile: null, sharing: true, out: false, kept: 0, asked: id !== "amit", askOwn: null, askSent: false,
+  id, size, nonveg, host: id === "amit", householdId: null, contactId: null, name: id, mobile: null, sharing: true, out: false, kept: 0, asked: id !== "amit", askOwn: null, askSent: false, upi: null,
 });
 const PEOPLE = [person("amit", 2, 2), person("farah", 2, 2), person("kavita", 2, 0), person("neha", 1, 1), person("rohit", 3, 2), person("suresh", 2, 1)];
 const ALL = PEOPLE.map((p) => p.id);
@@ -29,7 +29,7 @@ function expense(id: string, amount: number, split: SharedSplit, who: string[], 
   const w = weigh(split, who, PEOPLE);
   const s = shareOut(rs(amount), w);
   return {
-    id, version: 1, title: id, vendor: null, functionId: null, category: "other", amount: rs(amount), pricing: null, split, dueDate: null, billPath: null, notes: null, createdAt: "",
+    id, version: 1, title: id, vendor: null, functionId: null, category: "other", amount: rs(amount), pricing: null, split, dueDate: null, billPath: null, notes: null, addedBy: null, createdAt: "",
     payments: paid.map(([by, a]) => ({ by, amount: rs(a), paidOn: "2027-02-20", method: "upi" })),
     shares: split === "none" ? [] : who.map((p, i) => ({ person: p, weight: w[i], share: s[i] })),
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileSpreadsheet, Plus, Users } from "lucide-react";
 import { formatRupees as rs } from "@/lib/expenses";
 import {
@@ -22,8 +22,8 @@ import {
   type Person,
   type SharedExpense,
 } from "@/lib/sharedExpenses";
-import { dayMonth } from "@/lib/when";
-import { askSentAction, markPaidAction, settleNowAction, undoAdvanceAction, undoPaidAction } from "../sharedActions";
+import { dayMonth, shortDay, shortTime } from "@/lib/when";
+import { answerClaimAction, askSentAction, markPaidAction, saveHostUpiAction, seenAction, settleNowAction, undoAdvanceAction, undoPaidAction } from "../sharedActions";
 import AskDialog from "./AskDialog";
 import { ChatButton, many, useRun, type Page } from "./bits";
 import ExpenseDialog, { type FamilyDays } from "./ExpenseDialog";
@@ -43,12 +43,24 @@ export default function SharedBoard({
   functions,
   familyDays,
   lastDay,
+  friendsSee,
   ...page
-}: Page & { families: Family[]; functions: { id: string; name: string }[]; familyDays: FamilyDays; lastDay: string | null }) {
+}: Page & { friendsSee: boolean; families: Family[]; functions: { id: string; name: string }[]; familyDays: FamilyDays; lastDay: string | null }) {
   const { slug, book, eventName, today } = page;
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const { error, busy, run } = useRun();
+
+  // What friends added since the last visit stays marked New while this page is open.
+  const [seenAt] = useState(book.seenAt);
+  const isNew = (e: SharedExpense) => e.addedBy !== null && (!seenAt || e.createdAt > seenAt);
+  const anyNew = book.expenses.some(isNew);
+  const noted = useRef(false);
+  useEffect(() => {
+    if (!anyNew || noted.current) return;
+    noted.current = true;
+    seenAction(slug).catch(() => {});
+  }, [anyNew, slug]);
 
   const open = (d: Dialog) => (setToast(null), setDialog(d));
   const close = () => setDialog(null);
@@ -110,7 +122,7 @@ export default function SharedBoard({
       {!some && (
         <section className="card flex flex-col items-center gap-3 px-5 py-8 text-center lg:py-14">
           <h2 className="font-display text-[1.375rem] text-ink">What have you paid for?</h2>
-          <p className="max-w-[46ch] text-ink-soft">Keep every cost of this event in one place: what it was, what’s been paid and what’s still due. Only you see this page.</p>
+          <p className="max-w-[46ch] text-ink-soft">Keep every cost of this event in one place: what it was, what’s been paid and what’s still due. {friendsSee ? "Your guests see it once you split the costs." : "Only you see this page."}</p>
           {add("Add the first expense")}
         </section>
       )}
@@ -144,6 +156,26 @@ export default function SharedBoard({
         </>
       )}
 
+      {split && book.claims.map((c) => {
+        const from = book.people.find((p) => p.id === c.from)?.name;
+        const to = book.people.find((p) => p.id === c.to);
+        return (
+          <section key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-[1.25rem] bg-haldi-soft px-5 py-3.5">
+            <p className="wrap-names min-w-0 flex-1 basis-60 font-semibold">
+              {from} marked {rs(c.amount)} {to?.host ? "" : `to ${to?.name} `}as paid{c.method === "cash" ? " in cash" : ""}. Did it arrive?
+            </p>
+            <span className="flex gap-2">
+              <button type="button" disabled={busy} className="btn btn-primary btn-sm" aria-label={`Yes, ${from}’s ${rs(c.amount)} arrived`} onClick={() => run(() => answerClaimAction(slug, c.id, true), () => setToast(`${rs(c.amount)} from ${from} arrived.`))}>
+                Yes, it did
+              </button>
+              <button type="button" disabled={busy} className="btn btn-secondary btn-sm" aria-label={`${from}’s ${rs(c.amount)} hasn’t arrived`} onClick={() => run(() => answerClaimAction(slug, c.id, false), () => setToast(`${from} will see that it hasn’t arrived yet.`))}>
+                Not yet
+              </button>
+            </span>
+          </section>
+        );
+      })}
+
       {split && (advances ? <Advances {...page} {...act} b={b} total={total} /> : <SettleUp {...page} {...act} b={b} total={total} />)}
 
       {some && (
@@ -152,9 +184,27 @@ export default function SharedBoard({
             <h2 className={H2}>What it cost</h2>
             <span className="text-sm text-ink-soft">{many(book.expenses.length, "expense", "expenses")}</span>
           </div>
-          <CostList {...page} open={(expense) => open({ is: "expense", expense })} />
+          <CostList {...page} open={(expense) => open({ is: "expense", expense })} isNew={isNew} />
+          {anyNew && <p className="text-sm text-ink-soft">New: added by a friend since you last looked. You can change or remove any expense.</p>}
           {exportLink("self-start sm:hidden")}
         </section>
+      )}
+
+      {split && friendsSee && <HostUpi slug={slug} saved={book.people.find((p) => p.host)?.upi ?? book.ask?.upi ?? null} busy={busy} run={run} toast={setToast} />}
+      {split && book.changes.length > 0 && (
+        <details className="card px-5 py-3">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-kumkum">Changes{friendsSee ? ", as your guests see them" : ""}</summary>
+          <ul className="divide-y divide-line">
+            {book.changes.map((c) => (
+              <li key={c.id} className="wrap-names py-2.5">
+                {c.by ?? "You"} {c.what}
+                <span className="block text-sm text-ink-soft">
+                  {shortDay(c.at)}, {shortTime(c.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {dialog?.is === "who" && <WhoDialog {...page} families={families} onClose={close} onDone={done} onOut={(person) => open({ is: "out", person })} />}
@@ -470,7 +520,30 @@ function Balances({ book, b, advances }: { book: Page["book"]; b: Map<string, Ba
   );
 }
 
-function CostList({ book, today, open }: Page & { open: (e: SharedExpense) => void }) {
+/** Where friends pay the host back; shown to those who owe them. */
+function HostUpi({ slug, saved, busy, run, toast }: { slug: string; saved: string | null; busy: boolean; run: Act["run"]; toast: Act["toast"] }) {
+  const [upi, setUpi] = useState(saved ?? "");
+  return (
+    <form
+      className="card flex flex-wrap items-end gap-3 px-5 py-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveHostUpiAction(slug, upi), () => toast("UPI ID saved."));
+      }}
+    >
+      <label className="min-w-0 flex-1 basis-60">
+        <span className="label">Your UPI ID</span>
+        <input className="input" value={upi} maxLength={100} autoCapitalize="none" spellCheck={false} placeholder="name@bank" onChange={(e) => setUpi(e.target.value)} />
+        <span className="hint">Only shown to someone who owes you.</span>
+      </label>
+      <button type="submit" disabled={busy || upi.trim() === (saved ?? "")} className="btn btn-secondary mb-5">
+        Save
+      </button>
+    </form>
+  );
+}
+
+function CostList({ book, today, open, isNew }: Page & { open: (e: SharedExpense) => void; isNew: (e: SharedExpense) => boolean }) {
   const split = book.splitting;
   const on = book.people.filter((p) => p.sharing).length;
   const rows = book.expenses.map((e) => {
@@ -492,6 +565,13 @@ function CostList({ book, today, open }: Page & { open: (e: SharedExpense) => vo
       {e.title}
     </button>
   );
+  const added = (e: SharedExpense) =>
+    e.addedBy && (
+      <span className="wrap-names block text-[0.8125rem] font-normal text-ink-soft">
+        {isNew(e) && <span className="badge badge-partly mr-1.5">New</span>}
+        added by {book.people.find((p) => p.id === e.addedBy)?.name}
+      </span>
+    );
   const colour = (r: (typeof rows)[number]) => (!r.left ? good : r.late ? "font-semibold text-danger" : owing);
   const th = "whitespace-nowrap border-b border-line bg-paper-deep p-3 text-left font-semibold";
   const td = "px-3 py-2 text-left";
@@ -512,7 +592,7 @@ function CostList({ book, today, open }: Page & { open: (e: SharedExpense) => vo
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
               <tr key={r.e.id}>
-                <th scope="row" className="py-1 pl-[18px] pr-3 text-left">{name(r.e)}</th>
+                <th scope="row" className="py-1 pl-[18px] pr-3 text-left">{name(r.e)}{added(r.e)}</th>
                 <td className={`${td} whitespace-nowrap`}>{r.date}</td>
                 {split && <td className={`${td} wrap-names`}>{r.by}</td>}
                 {split && <td className={td}>{r.how}</td>}
@@ -532,6 +612,7 @@ function CostList({ book, today, open }: Page & { open: (e: SharedExpense) => vo
               {name(r.e)}
               <span className="whitespace-nowrap font-semibold tabular-nums">{rs(r.e.amount)}</span>
             </div>
+            {added(r.e)}
             {split && (
               <p className="wrap-names text-sm text-ink-soft">
                 {r.by} · {r.how}

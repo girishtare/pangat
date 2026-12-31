@@ -1,0 +1,116 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { GoogleMark } from "../ui/kit";
+import { checkCode, googleTo, sendCode } from "./actions";
+import { box, field, fieldLabel, H1, outline, primary, Problem, quiet, small } from "./kit";
+
+/** Sign in with Google or a code by email. `token`: from a family's link, so a new login can be made. */
+export default function SignInBox({ token, next, back, error: first }: { token: string | null; next: string; back?: string; error?: string }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(first ?? null);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+
+  const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>, done: () => void) => {
+    setError(null);
+    setNote(null);
+    start(async () => {
+      const r = await work().catch(() => ({ ok: false as const, error: "That didn’t work. Check your connection and try again." }));
+      if (r.ok) done();
+      else setError(r.error);
+    });
+  };
+  const send = (address: string, again = false) =>
+    run(() => sendCode(token, address), () => (setSent(address), setCode(""), setNote(again ? "Sent. Use the newest code." : null)));
+
+  if (sent) {
+    return (
+      <>
+        <button type="button" className={quiet} onClick={() => (setSent(null), setError(null))}>
+          ‹ Back
+        </button>
+        <h1 className={H1}>Type the code</h1>
+        <p>
+          {token === null && "If you have a Pangat login, "}
+          {token === null ? "we" : "We"} sent 6 digits to <strong className="[overflow-wrap:anywhere]">{sent}</strong>.
+        </p>
+        <form
+          className={`${box} flex flex-col gap-3.5`}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.replace(/\D/g, "").length !== 6) return setError("Type the 6 digits.");
+            run(() => checkCode(sent, code), () => (router.replace(next), router.refresh()));
+          }}
+        >
+          <label>
+            <span className={fieldLabel}>Code</span>
+            <input
+              className={`${field} !text-[1.625rem] text-center font-semibold tracking-[0.3em] tabular-nums`}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={8}
+              autoFocus
+              value={code}
+              onChange={(e) => (setCode(e.target.value.replace(/[^\d\s]/g, "")), setError(null))}
+            />
+          </label>
+          {error && <Problem>{error}</Problem>}
+          {note && <p role="status">{note}</p>}
+          <button type="submit" disabled={busy} className={primary}>
+            {busy ? "One moment…" : "Continue"}
+          </button>
+          <button type="button" disabled={busy} className={`${quiet} !self-center`} onClick={() => send(sent, true)}>
+            Send it again
+          </button>
+        </form>
+        <p className={small}>It can take a minute. Look in your spam folder too.</p>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {back && (
+        <a href={back} className={quiet}>
+          ‹ Back
+        </a>
+      )}
+      <h1 className={H1}>Sign in</h1>
+      <p>{token === null ? "Use the Google account or email you joined with. There’s no password." : "New here? This makes your login too. There’s no password."}</p>
+      <section className={`${box} flex flex-col gap-3.5`}>
+        <form action={googleTo.bind(null, next)}>
+          <button type="submit" className={outline}>
+            <GoogleMark />
+            Continue with Google
+          </button>
+        </form>
+        <p className="text-center text-ink-soft">or get a code by email</p>
+        <form
+          className="flex flex-col gap-3.5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            const address = email.trim();
+            if (!/^[^ @]+@[^ @]+\.[^ @]+$/.test(address)) return setError("Check the email address.");
+            send(address);
+          }}
+        >
+          <label>
+            <span className={fieldLabel}>Your email</span>
+            <input className={field} type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => (setEmail(e.target.value), setError(null))} />
+          </label>
+          {error && <Problem>{error}</Problem>}
+          <button type="submit" disabled={busy} className={primary}>
+            {busy ? "Sending…" : "Send me a code"}
+          </button>
+        </form>
+      </section>
+    </>
+  );
+}

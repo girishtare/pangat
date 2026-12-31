@@ -21,6 +21,9 @@ import { CalendarDays, Pencil, SlidersHorizontal, Users } from "lucide-react";
 import { SIDE_NAME, sideBadge } from "@/lib/sides";
 import { ClearReplies } from "../admin/ClearReplies";
 import { replyRows } from "../admin/replyRows";
+import { hasFriends } from "@/lib/friends";
+import FriendSettings from "./FriendSettings";
+import { friendRows } from "./friendRows";
 import { KIND_NAME } from "@/lib/newEvent";
 
 
@@ -84,7 +87,7 @@ export default async function EventSettings({
     const h = data?.[0];
     return h ? { nameEn: h.name_en as string, nameMr: (h.name_mr as string | null) ?? null, location: (h.location as string | null) ?? null } : null;
   };
-  const [usage, hosts, households, views, sampleBride, sampleGroom, replies, tripReplies] = await Promise.all([
+  const [usage, hosts, households, views, sampleBride, sampleGroom, replies, tripReplies, friends] = await Promise.all([
     Promise.all((trip ? [] : host.functions).map((f) => functionUsage(host.event.id, f.id))),
     listHosts(host.event.id),
     loadHouseholdKeys(host.event.id),
@@ -93,6 +96,7 @@ export default async function EventSettings({
     sampleFor("groom"),
     party ? replyRows(host) : null,
     trip ? tripFamilies(host) : null,
+    hasFriends(host.event.kind) ? friendRows(host) : null,
   ]);
   // Every place the households stay at, with how many households, for "Places in Marathi".
   const anyMarathiCard = !!(host.event.cards.bride.mr || host.event.cards.groom.mr);
@@ -313,6 +317,8 @@ export default async function EventSettings({
           </div>
         </Section>
       )}
+
+      {friends && <FriendSettings slug={slug} access={friends.access} families={friends.families} />}
 
       {show("people") && (
         <Section

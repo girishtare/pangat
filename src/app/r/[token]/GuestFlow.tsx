@@ -12,6 +12,7 @@ import Stepper from "../../ui/Stepper";
 import { reportNotUs, submitReply } from "./actions";
 import Logo from "../../ui/Logo";
 import CardButton from "./CardButton";
+import FriendsCard from "./FriendsCard";
 import { BigButton, card, dietSplit, ErrorLine, heading } from "./pieces";
 import TripReply from "./TripReply";
 import { SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
@@ -198,6 +199,7 @@ export default function GuestFlow({
           onChange={() => setStep("form")}
           onNotUs={hasReplied ? null : () => setStep("notus")}
           clearError={() => setError(null)}
+          friendsCard={<FriendsCard token={token} friends={view.friends} lang={lang} />}
           closedNote={<ClosedHost lang={lang} phone={view.contactPhone} />}
         />
       )}
@@ -377,6 +379,7 @@ export default function GuestFlow({
               </div>
             </>
           )}
+          <FriendsCard token={token} friends={hasReplied || !closed ? view.friends : null} lang={lang} />
           <p className="wrap-names mx-4 mb-[22px] mt-auto pt-8 text-center text-sm text-ink-e-soft">
             {eventName}
             {days ? ` · ${days}` : ""}

@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Keeps the host's Supabase session fresh: tokens are refreshed here and the
-// new cookies written to the response. Guest pages are not matched and never
-// touch auth.
+// Keeps a host's or a signed-in friend's Supabase session fresh: tokens are
+// refreshed here and the new cookies written to the response. The reply pages
+// (/r, /i) are not matched and never touch auth.
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -25,4 +25,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/host", "/host/:path*"] };
+export const config = { matcher: ["/host", "/host/:path*", "/e/:path*", "/join/:path*", "/sign-in"] };

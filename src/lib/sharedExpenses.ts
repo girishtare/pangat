@@ -66,6 +66,8 @@ export interface Person {
   askOwn: number | null;
   /** The request has been sent, so the button says Remind. */
   askSent: boolean;
+  /** Where to pay them back; only shown to someone who owes them. */
+  upi: string | null;
 }
 
 export interface SharedPayment {
@@ -90,6 +92,8 @@ export interface SharedExpense {
   billPath: string | null;
   notes: string | null;
   createdAt: string;
+  /** The family that added it from their own sign-in; null: the host. */
+  addedBy: string | null;
   payments: SharedPayment[];
   /** Who is in it, kept as saved: `weight` is the family size or non-veg count used then. */
   shares: { person: string; weight: number; share: number }[];
@@ -110,6 +114,21 @@ export interface Transfer {
 
 export interface SharedSettlement extends Transfer {
   id: string;
+}
+
+/** "I've paid", waiting for the person owed to say it arrived. Counts for nothing until then. */
+export interface Claim extends Transfer {
+  id: string;
+  kind: "settle" | "advance";
+  method: "upi" | "cash";
+}
+
+/** A line in Changes. `by` null: the host. */
+export interface Change {
+  id: string;
+  by: string | null;
+  what: string;
+  at: string;
 }
 
 export type AskMode = "person" | "family" | "own";
@@ -133,9 +152,14 @@ export interface SharedBook {
   expenses: SharedExpense[];
   advances: Advance[];
   settlements: SharedSettlement[];
+  claims: Claim[];
+  /** Newest first. */
+  changes: Change[];
+  /** When the host last looked at the page. */
+  seenAt: string | null;
 }
 
-export const EMPTY_BOOK: SharedBook = { splitting: false, lastSplit: "size", ask: null, settling: null, people: [], expenses: [], advances: [], settlements: [] };
+export const EMPTY_BOOK: SharedBook = { splitting: false, lastSplit: "size", ask: null, settling: null, people: [], expenses: [], advances: [], settlements: [], claims: [], changes: [], seenAt: null };
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -406,7 +430,7 @@ export function withReplies(book: SharedBook, families: Family[], hostName: stri
   if (!people.some((p) => p.host)) {
     people.push({
       id: NEW_HOST, host: true, householdId: null, contactId: null, name: hostName, mobile: null, size: 1, nonveg: 0,
-      sharing: true, out: false, kept: 0, asked: false, askOwn: null, askSent: false,
+      sharing: true, out: false, kept: 0, asked: false, askOwn: null, askSent: false, upi: null,
     });
   }
   people.sort((a, b) => Number(b.host) - Number(a.host) || a.name.localeCompare(b.name));

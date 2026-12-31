@@ -81,6 +81,15 @@ const strings = {
     seeYou: "See you there!",
     sorryYou: "Sorry you can't come",
     hostSees: "The host will see your reply.",
+    // Friends' sign-in.
+    seeTitleBoth: "Who's coming, and the costs",
+    seeTitleList: "Who's coming",
+    seeTitleCosts: "The costs",
+    seeTextBoth: "See who else is in, what has been spent and how it's split. Add what you paid.",
+    seeTextList: "See who else is in.",
+    seeTextCosts: "See what has been spent and how it's split. Add what you paid.",
+    seeSignIn: "Sign in to see it",
+    seeNever: "You never need to sign in to reply.",
   },
   mr: {
     switchLang: "English",
@@ -158,6 +167,14 @@ const strings = {
     seeYou: "भेटूया!",
     sorryYou: "आपण येऊ शकणार नाही, याचे वाईट वाटते",
     hostSees: "यजमानांना आपले उत्तर दिसेल.",
+    seeTitleBoth: "कोण येणार आणि खर्च",
+    seeTitleList: "कोण येणार",
+    seeTitleCosts: "खर्च",
+    seeTextBoth: "आणखी कोण येणार, किती खर्च झाला आणि तो कसा वाटला आहे ते पहा. आपण केलेला खर्चही लिहा.",
+    seeTextList: "आणखी कोण येणार ते पहा.",
+    seeTextCosts: "किती खर्च झाला आणि तो कसा वाटला आहे ते पहा. आपण केलेला खर्चही लिहा.",
+    seeSignIn: "पाहण्यासाठी साइन इन करा",
+    seeNever: "उत्तर देण्यासाठी साइन इन करण्याची गरज नाही.",
   },
   // A first draft too: have a native reader check it.
   hi: {
@@ -236,6 +253,14 @@ const strings = {
     seeYou: "वहाँ मिलते हैं!",
     sorryYou: "अफ़सोस, आप नहीं आ पाएँगे",
     hostSees: "मेज़बान को आपका जवाब दिखेगा।",
+    seeTitleBoth: "कौन आ रहा है और खर्च",
+    seeTitleList: "कौन आ रहा है",
+    seeTitleCosts: "खर्च",
+    seeTextBoth: "देखें कि और कौन आ रहा है, कितना खर्च हुआ और वह कैसे बाँटा गया है। आपने जो खर्च किया वह भी जोड़ें।",
+    seeTextList: "देखें कि और कौन आ रहा है।",
+    seeTextCosts: "देखें कि कितना खर्च हुआ और वह कैसे बाँटा गया है। आपने जो खर्च किया वह भी जोड़ें।",
+    seeSignIn: "देखने के लिए साइन इन करें",
+    seeNever: "जवाब देने के लिए साइन इन करना ज़रूरी नहीं है।",
   },
 } as const;
 

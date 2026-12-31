@@ -15,5 +15,7 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(new URL(next, url.origin));
     console.error("auth callback failed", error.status, error.code);
   }
-  return NextResponse.redirect(new URL("/host/login?error=link", url.origin));
+  // A friend goes back to where they were signing in, not to the hosts' page.
+  const friend = /^\/(join|e|sign-in)(\/|\?|$)/.test(next);
+  return NextResponse.redirect(new URL(friend ? `${next}${next.includes("?") ? "&" : "?"}error=google` : "/host/login?error=link", url.origin));
 }
