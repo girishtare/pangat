@@ -59,6 +59,8 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   households: ExportHousehold[];
   /** Set for events without sides: their groups. */
   groups?: { id: string; name: string }[] | null;
+  /** No second language: leave out the Marathi name and slip language. */
+  englishOnly?: boolean;
 }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
@@ -101,6 +103,13 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
     }
   } else {
     addWeddingRows();
+  }
+  // Removed after the rows are in, so nothing else has to know.
+  if (opts.englishOnly) {
+    for (const key of ["slip", "nameMr"]) {
+      const column = ws.columns.findIndex((c) => c.key === key);
+      if (column >= 0) ws.spliceColumns(column + 1, 1);
+    }
   }
 
   function addWeddingRows() {

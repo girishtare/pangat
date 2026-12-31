@@ -453,3 +453,8 @@ dialog::backdrop {
     cursor: not-allowed;
   }
 }
+
+/* An English-only event: nothing that asks for or names Marathi on the host pages (EventShell sets the class). */
+.english-only [data-mr] {
+  display: none !important;
+}

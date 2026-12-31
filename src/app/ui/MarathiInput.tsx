@@ -32,7 +32,7 @@ export function MarathiInput(props: {
   }
 
   return (
-    <div className={props.className ?? "block"}>
+    <div data-mr className={props.className ?? "block"}>
       <label htmlFor={id} className="label">
         {props.label}
       </label>

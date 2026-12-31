@@ -173,7 +173,7 @@ export default async function Slips({
         current={tab}
         tabs={[
           { key: "list", label: "Print list", href: base, icon: ListChecks, count: onList.length },
-          { key: "language", label: "Language", href: `${base}?tab=language`, icon: Languages },
+          ...(host.event.secondLang ? [{ key: "language", label: "Language", href: `${base}?tab=language`, icon: Languages }] : []),
           { key: "print", label: "Print slips", href: `${base}?tab=print`, icon: Printer },
         ]}
       />
@@ -399,7 +399,7 @@ export default async function Slips({
                       </select>
                     </label>
                   )}
-                  <label className="block">
+                  <label data-mr className="block">
                     <span className="label">Language</span>
                     <select name="lang" defaultValue={lang ?? ""} className="input">
                       <option value="">Every language</option>
@@ -414,7 +414,7 @@ export default async function Slips({
                     </span>
                     <input type="date" name="since" defaultValue={since ?? ""} className="input" />
                   </label>
-                  <p className="text-sm text-ink-soft">
+                  <p data-mr className="text-sm text-ink-soft">
                     {(["en", "mr", "both"] as const)
                       .map((l) => `${guests.filter((g) => g.slipLang === l).length} ${l === "en" ? "English" : l === "mr" ? "Marathi" : "both languages"}`)
                       .join(" · ")}{" "}

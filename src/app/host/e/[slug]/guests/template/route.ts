@@ -17,8 +17,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const functions = host.functions.map((f) => f.name);
   const file =
     host.event.kind === "wedding"
-      ? await buildGuestTemplate({ eventName, functions, hostSide: host.side })
-      : await buildPartyTemplate({ eventName, functions, groups: host.event.groups.map((g) => g.name.en) });
+      ? await buildGuestTemplate({ eventName, functions, hostSide: host.side, englishOnly: !host.event.secondLang })
+      : await buildPartyTemplate({ eventName, functions, groups: host.event.groups.map((g) => g.name.en), englishOnly: !host.event.secondLang });
   const side = host.side ? `-${host.side}` : "";
   return new Response(new Uint8Array(file), {
     headers: {

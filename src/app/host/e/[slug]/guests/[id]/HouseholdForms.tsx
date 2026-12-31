@@ -252,7 +252,7 @@ export function DetailsForm(props: {
             <span className={sub}>In English</span>
             <input name="nameEn" required maxLength={120} defaultValue={props.nameEn} aria-label="Name in English" className="input" />
           </label>
-          <label className="block">
+          <label data-mr className="block">
             <span className={sub}>In Marathi</span>
             <input name="nameMr" lang="mr" maxLength={120} defaultValue={props.nameMr ?? ""} aria-label="Name in Marathi" className="input" onInput={forget} />
           </label>
@@ -284,7 +284,7 @@ export function DetailsForm(props: {
               ))}
             </datalist>
           </label>
-          <label className="block">
+          <label data-mr className="block">
             <span className={sub}>In Marathi</span>
             <input
               name="locationMr"
@@ -301,7 +301,7 @@ export function DetailsForm(props: {
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+      <div data-mr className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
         <span className="hint hidden sm:block">Fills both Marathi boxes from the English. Check before you save.</span>
         <button type="button" onClick={suggestBoth} disabled={s.pending} className="btn btn-secondary min-h-11 w-full shrink-0 sm:w-auto">
           <Languages className="h-5 w-5" aria-hidden="true" />
@@ -353,7 +353,7 @@ export function DetailsForm(props: {
           <PhoneInput name="mobile" label="Mobile" defaultValue={props.mobile} />
         </label>
 
-        <fieldset className="min-w-0">
+        <fieldset data-mr className="min-w-0">
           <legend className="label">
             Language <span className="font-normal text-ink-soft">({props.party ? "WhatsApp, reply page" : "slip, WhatsApp, reply page"})</span>
           </legend>

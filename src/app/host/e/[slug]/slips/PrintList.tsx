@@ -89,7 +89,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
                 <th className="text-left!">Household</th>
                 <th className="max-sm:hidden">Location</th>
                 {showSide && <th className="max-sm:hidden">Side</th>}
-                <th>Language</th>
+                <th data-mr>Language</th>
                 <th className="max-sm:hidden">Invitation</th>
                 <th>
                   <span className="sr-only">Take off</span>
@@ -114,7 +114,7 @@ export default function PrintList({ slug, rows, showSide }: { slug: string; rows
                       <span className={`badge ${sideBadge(r.side)}`}>{SIDE_NAME[r.side]}</span>
                     </td>
                   )}
-                  <td lang={r.lang === "mr" ? "mr" : undefined}>{LANG[r.lang]}</td>
+                  <td data-mr lang={r.lang === "mr" ? "mr" : undefined}>{LANG[r.lang]}</td>
                   <td className="text-sm max-sm:hidden">{r.sent ? "Sent" : "Not sent"}</td>
                   <td>
                     <button type="button" disabled={pending} onClick={() => remove([r.id])} className="btn btn-quiet btn-sm min-h-10" title="Take off the print list">

@@ -140,7 +140,7 @@ export default function AddHouseholdForm({
               <span className={sub}>In English</span>
               <input name="name" required maxLength={120} aria-label="Name in English" className="input" placeholder="Shri. A. Joshi & family" />
             </label>
-            <label className="block">
+            <label data-mr className="block">
               <span className={sub}>In Marathi (optional)</span>
               <input
                 name="nameMr"
@@ -179,7 +179,7 @@ export default function AddHouseholdForm({
                 ))}
               </datalist>
             </label>
-            <label className="block">
+            <label data-mr className="block">
               <span className={sub}>In Marathi</span>
               <input
                 name="locationMr"
@@ -195,7 +195,7 @@ export default function AddHouseholdForm({
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <div data-mr className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <span className="hint hidden sm:block">Fills both Marathi boxes from the English. Check before you save.</span>
           <button type="button" onClick={suggestBoth} disabled={s.pending} className="btn btn-secondary min-h-11 w-full shrink-0 sm:w-auto">
             <Languages className="h-5 w-5" aria-hidden="true" />
@@ -249,7 +249,7 @@ export default function AddHouseholdForm({
             <PhoneInput name="mobile" label="Mobile" />
           </label>
 
-          <fieldset className="min-w-0">
+          <fieldset data-mr className="min-w-0">
             <legend className="label">
               Language <span className="font-normal text-ink-soft">({party ? "WhatsApp, reply page" : "slip, WhatsApp, reply page"})</span>
             </legend>

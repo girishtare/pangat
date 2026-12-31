@@ -166,7 +166,7 @@ export default function PartyGuestList({
 
   const importing = functions.length > 0 && (
     <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary" id="import-families">
-      <ImportForm slug={slug} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several }} />
+      <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several }} />
       <p className="hint mt-4">Families already on the list are skipped, so the same file can be uploaded again after adding rows.</p>
     </PopupButton>
   );

@@ -205,14 +205,14 @@ export default async function EventSettings({
         <Section
           className="mt-5"
           title="Invitation card"
-          subtitle="Each side's own wedding card, as a PDF or an image (JPG, PNG), in English and in Marathi. A guest gets their side's card as a button on their reply page (the one link in the WhatsApp message opens it), in their household's language (Slips → Language of each slip). Only you can upload them."
+          subtitle={`Each side's own wedding card, as a PDF or an image (JPG, PNG), ${host.event.secondLang ? "in English and in Marathi" : "in English"}. A guest gets their side's card as a button on their reply page (the one link in the WhatsApp message opens it)${host.event.secondLang ? ", in their household's language (Slips → Language of each slip)" : ""}. Only you can upload them.`}
         >
           <div className="space-y-5">
             {(["bride", "groom"] as const).map((sd) => (
               <div key={sd}>
                 <h3 className="mb-2 font-bold">{SIDE_NAME[sd]}</h3>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <CardUpload slug={slug} side={sd} lang="mr" has={!!host.event.cards[sd].mr} />
+                  {host.event.secondLang && <CardUpload slug={slug} side={sd} lang="mr" has={!!host.event.cards[sd].mr} />}
                   <CardUpload slug={slug} side={sd} lang="en" has={!!host.event.cards[sd].en} />
                 </div>
                 {/* The guest's name and place on the envelope page (owner, 19 Nov). */}

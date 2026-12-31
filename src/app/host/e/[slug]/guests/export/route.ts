@@ -51,6 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     eventName: host.event.name,
     functions: host.functions.map((f) => ({ id: f.id, name: f.name, catered: f.catered, vegOnly: f.vegOnly })),
     households,
+    englishOnly: !host.event.secondLang,
     groups: host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en })),
   });
   // Date in India, e.g. 2026-11-14.

@@ -113,7 +113,7 @@ export function EventShell({ host, current, children }: { host: HostContext; cur
   const who = `${host.email} · ${roleLabel(host)}`;
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className={`lg:grid lg:min-h-screen lg:grid-cols-[15rem_minmax(0,1fr)]${host.event.secondLang ? "" : " english-only"}`}>
       <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto border-r border-line bg-sand-soft px-4 py-5 lg:flex print:hidden">
         <Link href="/host?all=1" className="self-start rounded-lg px-2" aria-label="Pangat: all events">
           <Logo decorative className="h-10" />

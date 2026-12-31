@@ -42,7 +42,7 @@ export default function CardDownload({ slug, id, name, compact = false }: { slug
         else downloadFile(c.fileName, blob);
         saved.push(c.lang === "mr" ? "Marathi" : "English");
       }
-      const missing = (["Marathi", "English"] as const).filter((l) => !saved.includes(l));
+      const missing = r.expected.filter((l) => !saved.includes(l));
       setNote({
         ok: true,
         text:

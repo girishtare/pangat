@@ -4,7 +4,7 @@ import { hostGate } from "@/lib/host";
 import { loadHousehold, namedCardDownloads } from "@/lib/store/admin";
 
 export type CardLinks =
-  | { ok: true; cards: { lang: "mr" | "en"; fileName: string; url: string }[] }
+  | { ok: true; expected: ("Marathi" | "English")[]; cards: { lang: "mr" | "en"; fileName: string; url: string }[] }
   | { ok: false; message: string };
 
 /**
@@ -24,5 +24,5 @@ export async function householdCardLinks(slug: string, householdId: string): Pro
       message: "Their card isn't made yet. The owner makes it on Event settings → Invitation card → Guests' cards with their name.",
     };
   }
-  return { ok: true, cards: cards.map(({ lang, fileName, url }) => ({ lang, fileName, url })) };
+  return { ok: true, expected: gate.host.event.secondLang ? ["Marathi", "English"] : ["English"], cards: cards.map(({ lang, fileName, url }) => ({ lang, fileName, url })) };
 }

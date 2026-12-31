@@ -13,8 +13,11 @@ const MAX_UPLOAD_BYTES = 900_000;
 export default function ImportForm({
   slug,
   party,
+  englishOnly = false,
 }: {
   slug: string;
+  /** No second language: the paste example has no Marathi or Language column. */
+  englishOnly?: boolean;
   /** Set for events without sides: families and groups, and rows are corrected here. */
   party?: { groups: string[]; isOwner: boolean; several: boolean };
 }) {
@@ -187,7 +190,11 @@ export default function ImportForm({
                 rows={7}
                 aria-label="Pasted guest list"
                 placeholder={
-                  party
+                  englishOnly
+                    ? party
+                      ? "Name\tGroup\tMobile\tLocation\tGuest Count\nJoshi family\tFriends\t98765 43210\tBorivali\t4"
+                      : "Name\tSide\tCountry code\tMobile\tLocation\tSend the invitation by\tHaldi\tWedding\tGuest Count\nShri. A. Joshi & family\tbride\t+91 India\t98765 43210\tBorivali\tCard\tYes\tYes\t4"
+                    : party
                     ? "Name\tMarathi name\tGroup\tMobile\tLocation\tGuest Count\nJoshi family\tजोशी कुटुंब\tFriends\t98765 43210\tBorivali\t4"
                     : "Name\tMarathi name\tSide\tCountry code\tMobile\tLocation\tLanguage\tSend the invitation by\tHaldi\tWedding\tGuest Count\nShri. A. Joshi & family\tश्री. अ. जोशी सहपरिवार\tbride\t+91 India\t98765 43210\tBorivali\tBoth\tCard\tYes\tYes\t4"
                 }
