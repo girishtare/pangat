@@ -7,6 +7,7 @@ import { FunctionIcon } from "../../../../ui/FunctionIcon";
 import { Plus, Save, Send, Trash, UserPlus, X } from "lucide-react";
 import { Alert, WhatsAppIcon } from "../../../../ui/kit";
 import { MarathiInput } from "../../../../ui/MarathiInput";
+import { useSecondLang } from "../../../../ui/SecondLang";
 import { createFunction, dropHost, editHost, inviteHost, removeFunction, resendHostInvite, saveEvent, saveFunction, type FormState } from "./actions";
 import { useFormAction } from "../../../../ui/useFormAction";
 import { SIDE_NAME } from "@/lib/sides";
@@ -186,6 +187,7 @@ function FunctionFields(props: {
 }) {
   // The icon follows the name as it's typed (owner, 14 Nov: "pull the icons based on the function name"),
   // until the host picks one; a function that already has an icon keeps it.
+  const second = useSecondLang();
   const used = (props.usedIcons ?? []).map((u) => u.icon);
   const [icon, setIcon] = useState<string | null>(props.icon ?? null);
   const [picked, setPicked] = useState(!!props.icon);
@@ -205,7 +207,7 @@ function FunctionFields(props: {
           }}
         />
       </label>
-      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder={props.party ? "भोजन / जेवण" : "संगीत"} />
+      <MarathiInput label="Name in Marathi" kind="function" from="nameEn" defaultValue={props.nameMr} placeholder={props.party ? (second.code === "hi" ? "रात का खाना" : "जेवण") : "संगीत"} />
       <label className="block">
         <span className="label">Date and time</span>
         <input name="startsAt" type="datetime-local" required defaultValue={props.startsAt ?? ""} className="input" />

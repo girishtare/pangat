@@ -295,7 +295,7 @@ export function DetailsForm(props: {
               defaultValue={props.location ? (props.placesMr[props.location] ?? "") : ""}
               aria-label={`Location in ${second.name}`}
               className="input"
-              placeholder="उदा. बोरिवली, मुंबई"
+              placeholder={second.code === "hi" ? "जैसे बोरीवली, मुंबई" : "उदा. बोरिवली, मुंबई"}
               onInput={forget}
             />
             {!props.isOwner && <span className="hint mt-1 block">Only the owner can save a new {second.name} place.</span>}
