@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import readExcelFile from "read-excel-file/node";
+import { hasFriends } from "@/lib/friends";
 import { checkSheet, pickSheet, rowsToText, type SheetCheck } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { setPlaceNameMr } from "@/lib/store/admin";
@@ -27,7 +28,7 @@ async function runCheck(host: HostContext, text: string) {
   const keys = await loadHouseholdKeys(host.event.id);
   // Events other than weddings have groups instead of sides.
   const groups = host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
-  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys, groups });
+  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys, groups, emails: hasFriends(host.event.kind) });
   return { check, usedCodes: new Set(keys.map((k) => k.shortCode)) };
 }
 
@@ -112,7 +113,7 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
   const groupName = party ? (gate.host.event.groups.find((g) => g.id === oneLine(formData.get("group")))?.name.en ?? "") : "";
   // Every family is invited to all the days of a trip.
   const functions = gate.ok && gate.host.event.kind === "trip" ? ["all"] : formData.getAll("functions").map(oneLine).filter(Boolean);
-  const header = ["Name", "Marathi name", "Side", "Mobile", "Location", "Functions", "Cap", "Comments / Notes", "Language", "Invite by", "Group"];
+  const header = ["Name", "Marathi name", "Side", "Mobile", "Location", "Functions", "Cap", "Comments / Notes", "Language", "Invite by", "Group", "Email"];
   const row = [
     oneLine(formData.get("name")),
     oneLine(formData.get("nameMr")),
@@ -130,6 +131,7 @@ export async function addHousehold(slug: string, _prev: AddState, formData: Form
         : "card"
       : formData.getAll("inviteBy").map(String).filter((v) => v === "card" || v === "whatsapp").join(", "),
     groupName,
+    oneLine(formData.get("email")),
   ];
   if (!row[0]) return { ok: false, error: party ? "Type a name first." : "Enter the household's name." };
   if (!functions.length) return { ok: false, error: "Tick at least one function." };

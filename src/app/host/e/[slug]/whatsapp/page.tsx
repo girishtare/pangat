@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CircleCheck, Clock, MessageSquareText, Users } from "lucide-react";
+import { hasFriends } from "@/lib/friends";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { householdMessage } from "@/lib/hostMessages";
@@ -15,6 +16,8 @@ import { Alert, EmptyState, PageHeader, PageTabs } from "../../../../ui/kit";
 import { EventShell, GateMessage } from "../../../HostChrome";
 import { cardFont } from "../../../../cardFont";
 import DistributionList from "./DistributionList";
+import GroupLink from "./GroupLink";
+import { groupLinkData } from "./groupData";
 import PartyInvites, { type PartyText } from "./PartyInvites";
 import { EffortForm, TextEditor } from "./WhatsAppForms";
 
@@ -42,6 +45,7 @@ export default async function WhatsApp({
   // Events other than weddings: one simpler page, by group (stage 2).
   if (host.event.kind !== "wedding") {
     const [families, sentLog, root] = await Promise.all([listGuests(host.client, host.event.id), loadNudges(host.event.id), publicBaseUrl()]);
+    const group = host.canManage && hasFriends(host.event.kind) ? await groupLinkData(host, families) : null;
     const groups = host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
     const byName = [...families].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
     const text = (k: MessageKind): PartyText => ({
@@ -54,7 +58,14 @@ export default async function WhatsApp({
     });
     return (
       <EventShell host={host} current="whatsapp">
+        {group && (
+          <>
+            <PageHeader title="Invitations" />
+            <GroupLink {...group} />
+          </>
+        )}
         <PartyInvites
+          under={!!group}
           slug={slug}
           first={kind}
           groups={groups}

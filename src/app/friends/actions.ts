@@ -8,8 +8,10 @@ import { letInEmail, MAX_NAME } from "@/lib/friends";
 import { friendGate } from "@/lib/guest";
 import { signedInUser } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
+import { isLinkCode } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
 import { isDemo } from "@/lib/store";
+import { groupTarget, countGroupCode } from "@/lib/store/group";
 import { countCode, joinFamily, joinTarget, letIn, listMembers, putOut } from "@/lib/store/friends";
 import { codeClient, hostClient } from "@/lib/supabase/session";
 import { isPlausibleToken } from "@/lib/token";
@@ -18,6 +20,8 @@ import { isPlausibleToken } from "@/lib/token";
 // digits by email.
 
 export type Answer = { ok: true } | { ok: false; error: string };
+/** The link someone signs in from; null: none. */
+export type SignInFrom = { token: string } | { group: string } | null;
 const no = (error: string): Answer => ({ ok: false, error });
 const NOT_NOW = "Sign-in isn’t working right now. Please try again in a few minutes.";
 const emailOf = (v: unknown) => z.string().trim().toLowerCase().pipe(z.email().max(254)).safeParse(v);
@@ -40,24 +44,28 @@ export async function googleTo(next: string): Promise<void> {
 }
 
 /**
- * Emails six digits. With a family's link the login is made if they have none;
- * without one (`token` null) only existing logins get a code, and the answer is
+ * Emails six digits. With a family's or a group's link the login is made if
+ * they have none; without one (`from` null) only existing logins get a code, and the answer is
  * the same either way, so this can't tell anyone who uses Pangat.
  */
-export async function sendCode(token: string | null, address: string): Promise<Answer> {
+export async function sendCode(from: SignInFrom, address: string): Promise<Answer> {
   const email = emailOf(address);
   if (!email.success) return no("Check the email address.");
   if (isDemo()) return no("Sign-in needs a database.");
   try {
-    if (token !== null) {
-      const target = isPlausibleToken(token) ? await joinTarget(token) : null;
+    if (from && "group" in from) {
+      const target = isLinkCode(from.group) ? await groupTarget(from.group) : null;
+      if (!target?.works) return no("This link no longer works. Ask whoever shared it for the new one.");
+      if (!(await countGroupCode(target.event.id))) return no("This link has sent a lot of codes in the last hour. Try again later, or continue with Google.");
+    } else if (from) {
+      const target = isPlausibleToken(from.token) ? await joinTarget(from.token) : null;
       if (!target?.event.access.signIn) return no("Sign-in is off for this event.");
       if (!(await countCode(target.householdId))) return no("This link has sent several codes in the last hour. Try again later, or continue with Google.");
     }
     const supabase = await codeClient();
     if (!supabase) return no(NOT_NOW);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: token !== null, data: { friend: true } } });
-    if (!error || (token === null && (error.code === "otp_disabled" || error.code === "user_not_found"))) return { ok: true };
+    const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: from !== null, data: { friend: true } } });
+    if (!error || (from === null && (error.code === "otp_disabled" || error.code === "user_not_found"))) return { ok: true };
     console.error("code not sent", error.status, error.code);
     if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") return no("Too many codes just now. Wait a minute and try again, or continue with Google.");
     return no(error.status && error.status < 500 && error.code === "email_address_invalid" ? "Check the email address." : NOT_NOW);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer, TriangleAlert } from "lucide-react";
+import { hasFriends } from "@/lib/friends";
 import { hostGate } from "@/lib/host";
 import { formatDay } from "@/lib/i18n";
 import { displayPhone } from "@/lib/outreach";
@@ -164,6 +165,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
               nameEn={hh.nameEn}
               nameMr={hh.nameMr}
               mobile={hh.mobile}
+              emails={hasFriends(host.event.kind) ? hh.emails : undefined}
               softCap={hh.softCap}
               location={hh.location}
               notes={hh.notes}

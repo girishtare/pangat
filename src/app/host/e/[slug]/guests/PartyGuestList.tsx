@@ -13,6 +13,7 @@ import { ListPager } from "../../../../ui/ListPager";
 import PopupButton, { OpenPopup } from "../../../../ui/PopupButton";
 import { RefreshOnSave } from "../../../../ui/tabSync";
 import AddFromContacts from "./AddFromContacts";
+import { hasFriends } from "@/lib/friends";
 import AddHouseholdForm from "./AddHouseholdForm";
 import ImportForm from "./ImportForm";
 import InviteSent from "./InviteSent";
@@ -163,7 +164,7 @@ export default function PartyGuestList({
         places={[...new Set(guests.map((g) => (g.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
         placesMr={host.event.placeNamesMr}
         isOwner={host.canManage}
-        party={{ groups: groups.map((g) => ({ id: g.id, name: g.name.en })), person }}
+        party={{ groups: groups.map((g) => ({ id: g.id, name: g.name.en })), person, email: hasFriends(host.event.kind) }}
       />
     </PopupButton>
   );

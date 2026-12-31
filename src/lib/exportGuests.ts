@@ -27,6 +27,7 @@ export interface ExportHousehold {
   location: string | null;
   softCap: number | null;
   notes: string | null;
+  emails?: string[];
   shortCode: string;
   slipLang: "both" | "en" | "mr";
   invite: { card: boolean; wa: boolean; cardSent: boolean; waSent: boolean };
@@ -61,6 +62,8 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   groups?: { id: string; name: string }[] | null;
   /** No second language: leave out the Marathi name and slip language. */
   englishOnly?: boolean;
+  /** The event uses guests' emails. */
+  emails?: boolean;
   /** The second language's name, for the column heading and the language cells. */
   secondName?: string;
 }): Promise<Buffer> {
@@ -83,6 +86,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
       { header: `${second} name`, key: "nameMr", width: 32 },
       ...(groups.length ? [{ header: "Group", key: "group", width: 18 }] : []),
       { header: "Mobile", key: "mobile", width: 16, style: { numFmt: "@" } },
+      ...(opts.emails ? [{ header: "Email", key: "email", width: 30 }] : []),
       { header: "Location", key: "location", width: 22 },
       { header: "Code", key: "code", width: 10 },
       { header: "Guest Count", key: "cap", width: 12 },
@@ -96,6 +100,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
         nameMr: h.nameMr ?? "",
         group: groups.find((g) => g.id === h.groupId)?.name ?? "",
         mobile: h.mobile ?? "",
+        email: (h.emails ?? []).join(", "),
         location: h.location ?? "",
         code: h.shortCode,
         cap: h.softCap,

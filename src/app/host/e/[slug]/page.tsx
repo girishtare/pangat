@@ -22,6 +22,9 @@ import { EventShell, GateMessage } from "../../HostChrome";
 import PartyHome from "../../PartyHome";
 import TripHome from "../../TripHome";
 
+import { hasFriends } from "@/lib/friends";
+import { countWaiting } from "@/lib/store/group";
+
 export const dynamic = "force-dynamic";
 
 const SWITCH_LABELS: Record<Scope, { long: string; short: string }> = {
@@ -29,6 +32,10 @@ const SWITCH_LABELS: Record<Scope, { long: string; short: string }> = {
   bride: { long: SIDE_NAME.bride, short: SIDE_POSSESSIVE.bride },
   groom: { long: SIDE_NAME.groom, short: SIDE_POSSESSIVE.groom },
 };
+
+const NOTICE =
+  "mb-4 flex flex-col gap-2.5 rounded-[14px] border border-haldi bg-haldi-soft px-4 py-3.5 lg:mb-[22px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:px-[18px]";
+const NOTICE_LINK = "inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-ink bg-card px-4 font-bold text-ink hover:bg-paper";
 
 export default async function EventDashboard({
   params,
@@ -68,7 +75,7 @@ export default async function EventDashboard({
   const lookups = waiting > 0 && (
     <div
       role="status"
-      className="mb-4 flex flex-col gap-2.5 rounded-[14px] border border-haldi bg-haldi-soft px-4 py-3.5 lg:mb-[22px] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:px-[18px]"
+      className={NOTICE}
     >
       <Info className="hidden h-[22px] w-[22px] shrink-0 text-haldi-deep lg:block" aria-hidden="true" />
       <span className="min-w-0 lg:flex-1">
@@ -79,7 +86,7 @@ export default async function EventDashboard({
       </span>
       <Link
         href={`${base}/guests#wrong-link`}
-        className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-ink bg-card px-4 font-bold text-ink hover:bg-paper"
+        className={NOTICE_LINK}
       >
         Send their links
       </Link>
@@ -89,17 +96,33 @@ export default async function EventDashboard({
   // Events other than weddings have their own Home.
   if (host.event.kind !== "wedding") {
     const trip = host.event.kind === "trip";
-    const [guests, nudges, site, book] = await Promise.all([
+    const [guests, nudges, site, book, toCheck] = await Promise.all([
       listGuests(host.client, host.event.id),
       loadNudges(host.event.id),
       publicBaseUrl(),
       trip && host.canManage ? loadBook(host.client, host.event.id) : null,
+      host.canManage && hasFriends(host.event.kind) ? countWaiting(host.event.id) : 0,
     ]);
+    const check = toCheck > 0 && (
+      <div role="status" className={NOTICE}>
+        <Info className="hidden h-[22px] w-[22px] shrink-0 text-haldi-deep lg:block" aria-hidden="true" />
+        <span className="min-w-0 lg:flex-1">
+          <strong>
+            {toCheck} {toCheck === 1 ? "person" : "people"}
+          </strong>{" "}
+          signed in from your group link and {toCheck === 1 ? "is" : "are"} waiting for you to say who they are.
+        </span>
+        <Link href={`${base}/whatsapp#check`} className={NOTICE_LINK}>
+          Check who they are
+        </Link>
+      </div>
+    );
     const invitedOn = new Set([...nudges].filter(([, v]) => v.invite).map(([id]) => id));
     if (trip) {
       return (
         <EventShell host={host} current="dashboard">
           {lookups}
+          {check}
           <TripHome host={host} data={data} guests={guests} invitedOn={invitedOn} base={site} over={over} expenses={book?.expenses ?? []} />
         </EventShell>
       );
@@ -108,6 +131,7 @@ export default async function EventDashboard({
     return (
       <EventShell host={host} current="dashboard">
         {lookups}
+        {check}
         <PartyHome
           host={host}
           data={data}

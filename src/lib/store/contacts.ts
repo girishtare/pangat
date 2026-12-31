@@ -17,7 +17,7 @@ export async function loadContacts(client: SupabaseClient): Promise<{ contacts: 
     for (;;) {
       const { data, error } = await client
         .from("contacts")
-        .select("id, name_en, name_mr, mobile, location, guest_count, contact_group_members(group_id)")
+        .select("id, name_en, name_mr, mobile, location, guest_count, emails, contact_group_members(group_id)")
         .order("id")
         .range(all.length, all.length + PAGE - 1);
       if (error) throw new Error(`contacts lookup failed: ${error.message}`);
@@ -37,6 +37,7 @@ export async function loadContacts(client: SupabaseClient): Promise<{ contacts: 
         mobile: r.mobile,
         location: r.location,
         guestCount: r.guest_count,
+        emails: r.emails ?? [],
         groupIds: ((r.contact_group_members ?? []) as { group_id: string }[]).map((m) => m.group_id),
       }))
       .sort((a, b) => a.nameEn.localeCompare(b.nameEn)),
@@ -64,6 +65,7 @@ export async function saveContact(userId: string, id: string | null, c: ContactI
       p_location: c.location,
       p_guest_count: c.guestCount,
       p_groups: c.groupIds,
+      p_emails: c.emails,
     }),
   );
 }
@@ -94,6 +96,7 @@ export async function copyContacts(userId: string, families: Family[]): Promise<
       mobile: f.mobile,
       location: f.location,
       guest_count: f.softCap,
+      emails: f.emails,
       group: f.group,
     })),
   });

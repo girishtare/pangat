@@ -48,6 +48,7 @@ export default function GuestFlow({
   token,
   view,
   closed,
+  coming = false,
   source,
   initialLang,
   cardFont,
@@ -55,6 +56,8 @@ export default function GuestFlow({
   token: string;
   view: HouseholdView;
   closed: boolean;
+  /** They said yes on the page before: straight to the form. */
+  coming?: boolean;
   source: "qr" | "link";
   /** Language chosen last time for this household on this phone (cookie), if any. */
   initialLang?: Lang;
@@ -76,7 +79,7 @@ export default function GuestFlow({
   const askArrival = !party || party.askArrival;
   // A party with one function: the invitation and the reply share one screen.
   const single = !!party && (view.functions.length === 1 || party.trip);
-  const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single ? "form" : "confirm");
+  const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single || coming ? "form" : "confirm");
   const [answers, setAnswers] = useState(() => initialAnswers(view));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();

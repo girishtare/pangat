@@ -1,4 +1,5 @@
 import { hostGate } from "@/lib/host";
+import { hasFriends } from "@/lib/friends";
 import { SECOND_LANGUAGES } from "@/lib/languages";
 import { buildGuestExport, type ExportHousehold } from "@/lib/exportGuests";
 
@@ -20,7 +21,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const { data, error } = await host.client
     .from("households")
     .select(
-      "side, group_id, name_en, name_mr, mobile, location, soft_cap, notes, short_code, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, invites(function_id), responses(function_id, status, heads, veg)",
+      "side, group_id, name_en, name_mr, mobile, location, soft_cap, notes, emails, short_code, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, invites(function_id), responses(function_id, status, heads, veg)",
     )
     .eq("event_id", host.event.id)
     .range(0, 9999);
@@ -36,6 +37,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     location: r.location ?? null,
     softCap: r.soft_cap,
     notes: r.notes ?? null,
+    emails: r.emails ?? [],
     shortCode: r.short_code,
     slipLang: r.slip_lang === "en" || r.slip_lang === "mr" ? r.slip_lang : "both",
     invite: { card: r.invite_by_card !== false, wa: !!r.invite_by_wa, cardSent: !!r.card_sent_at, waSent: !!r.wa_sent_at },
@@ -52,6 +54,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     eventName: host.event.name,
     functions: host.functions.map((f) => ({ id: f.id, name: f.name, catered: f.catered, vegOnly: f.vegOnly })),
     households,
+    emails: hasFriends(host.event.kind),
     englishOnly: !host.event.secondLang,
     secondName: SECOND_LANGUAGES[host.event.secondLang ?? "mr"].name,
     groups: host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en })),

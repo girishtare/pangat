@@ -2,6 +2,7 @@
 
 import InviteByField from "./InviteByField";
 import GroupPicker, { type GroupChoice } from "./GroupPicker";
+import EmailField from "./EmailField";
 import PhoneInput from "../../../../ui/PhoneInput";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +20,7 @@ function fieldFor(message: string): string | null {
   if (/function/i.test(message)) return "functions";
   if (/phone|mobile|whatsapp/i.test(message)) return "mobile";
   if (/invitation/i.test(message)) return "inviteBy";
+  if (/email|@/i.test(message)) return "email";
   if (/side/i.test(message)) return "side";
   if (/guest count|cap/i.test(message)) return "cap";
   if (/location/i.test(message)) return "location";
@@ -50,7 +52,7 @@ export default function AddHouseholdForm({
   placesMr: Record<string, string>;
   isOwner: boolean;
   /** Set for events without sides: groups instead, and no "send the invitation by". */
-  party?: { groups: GroupChoice[]; person: boolean };
+  party?: { groups: GroupChoice[]; person: boolean; email?: boolean };
 }) {
   const [state, action, pending] = useFormAction(addHousehold.bind(null, slug), { keep: true });
   const form = useRef<HTMLFormElement>(null);
@@ -90,7 +92,7 @@ export default function AddHouseholdForm({
       return;
     }
     // Clear what belongs to one household; keep Side, Language, invitation and functions for the next.
-    for (const n of ["name", "nameMr", "location", "locationMr", "mobile", "cap", "notes"]) {
+    for (const n of ["name", "nameMr", "location", "locationMr", "mobile", "email", "cap", "notes"]) {
       const el = f.elements.namedItem(n);
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.value = "";
     }
@@ -250,6 +252,7 @@ export default function AddHouseholdForm({
             </span>
             <PhoneInput name="mobile" label="Mobile" />
           </label>
+          {party?.email && <EmailField />}
 
           <fieldset data-mr className="min-w-0">
             <legend className="label">

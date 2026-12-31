@@ -1,4 +1,5 @@
 import type { Bilingual, Side } from "./types";
+import { readEmails } from "./emails";
 import { parseInviteBy } from "./invites";
 import { COUNTRIES, joinPhone } from "./phone";
 import { SIDE_IN_TEXT } from "./sides";
@@ -48,6 +49,8 @@ export interface HouseholdDraft {
   slipLang?: "both" | "en" | "mr";
   /** How they are to be invited; left out = card only. */
   inviteBy?: { card: boolean; wa: boolean };
+  /** For signing in, on the events that have it. */
+  emails?: string[];
 }
 
 /** "English", "Marathi", "Both" (or en / mr / मराठी …) → the stored value; blank → null; unreadable → undefined. */
@@ -65,6 +68,7 @@ export interface ExistingHousehold {
   nameEn: string;
   mobile: string | null;
   location?: string | null;
+  emails?: string[];
 }
 
 export type RowStatus = "new" | "exists" | "error";
@@ -92,7 +96,7 @@ export interface SheetCheck {
   counts: { new: number; exists: number; error: number };
 }
 
-type Field = "nameEn" | "nameMr" | "group" | "side" | "mobile" | "location" | "functions" | "cap" | "notes" | "lang" | "inviteBy" | "country";
+type Field = "nameEn" | "nameMr" | "group" | "side" | "mobile" | "location" | "functions" | "cap" | "notes" | "lang" | "inviteBy" | "country" | "email";
 
 const HEADER_ALIASES: Record<Field, string[]> = {
   nameEn: ["name", "household", "householdname", "nameenglish", "englishname", "family", "familyname", "guest", "guestname"],
@@ -106,6 +110,7 @@ const HEADER_ALIASES: Record<Field, string[]> = {
   notes: ["commentsnotes", "comments", "comment", "notes", "note", "remarks", "remark", "टीप", "शेरा"],
   lang: ["language", "lang", "sliplanguage", "भाषा"],
   inviteBy: ["sendtheinvitationby", "sendinvitationby", "inviteby", "invitationmode", "invitemode", "invitevia", "sendby", "invitation"],
+  email: ["email", "emails", "emailaddress", "emailid", "mail", "personalemail", "ईमेल"],
   country: ["countrycode", "country", "isd", "isdcode", "dialcode"],
 };
 
@@ -232,6 +237,8 @@ export function checkSheet(input: {
   existing: ExistingHousehold[];
   /** Set for events without sides: their groups. */
   groups?: { id: string; name: string }[] | null;
+  /** The event uses guests' emails; otherwise an Email column is ignored. */
+  emails?: boolean;
 }): SheetCheck {
   const empty = (problem: string): SheetCheck => ({ problem, rows: [], counts: { new: 0, exists: 0, error: 0 } });
   const table = parseTable(input.text);
@@ -298,6 +305,7 @@ export function checkSheet(input: {
 
   const existingByMobile = new Map(input.existing.filter((e) => e.mobile).map((e) => [e.mobile as string, e]));
   const seenMobile = new Map<string, number>();
+  const emailOf = new Map(input.existing.flatMap((e) => (e.emails ?? []).map((x) => [x, e.nameEn] as const)));
   const seenRows: { line: number; side: Side | null; nameEn: string; mobile: string | null; location: string | null }[] = [];
 
   const rows: RowResult[] = [];
@@ -411,6 +419,13 @@ export function checkSheet(input: {
       seenRows.push({ line, ...me });
     }
 
+    let emails: string[] | undefined;
+    if (input.emails) {
+      const read = readEmails(cell("email"));
+      if (!read.ok) errors.push(read.error);
+      else emails = read.value;
+    }
+
     // Already in the guest list?
     let status: RowStatus = errors.length ? "error" : "new";
     if (status === "new" && (side || !sided)) {
@@ -423,6 +438,14 @@ export function checkSheet(input: {
         warnings.push(`This mobile is also on the ${SIDE_IN_TEXT[byMobile.side]}. They may be counted twice.`);
       }
     }
+    // Two families with one email couldn't be told apart when it signs in.
+    if (status === "new" && emails) {
+      const clash = emails.find((e) => emailOf.has(e));
+      if (clash) {
+        status = "error";
+        errors.push(`${clash} is already saved for ${emailOf.get(clash)}.`);
+      } else for (const e of emails) emailOf.set(e, nameEn);
+    }
 
     rows.push({
       line,
@@ -431,7 +454,7 @@ export function checkSheet(input: {
       draft:
         status === "error" || (sided && !side)
           ? null
-          : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(invite ? { inviteBy: invite } : {}) },
+          : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(invite ? { inviteBy: invite } : {}), ...(emails ? { emails } : {}) },
       errors,
       warnings,
       ...(sided ? {} : { cells: { name: nameEn, group: cell("group"), mobile: cell("mobile"), cap: cell("cap") } }),

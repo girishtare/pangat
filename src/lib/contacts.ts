@@ -1,3 +1,4 @@
+import { readEmails } from "./emails";
 import { MAX_CAP, MAX_LOCATION, normaliseMobile, sameHousehold, type ExistingHousehold } from "./guestlist";
 
 // A host's own contacts and groups (owner, 31 Dec): kept across events, private
@@ -24,6 +25,7 @@ export interface Contact {
   location: string | null;
   /** Fills in Guest Count when they are invited. */
   guestCount: number | null;
+  emails: string[];
   groupIds: string[];
 }
 
@@ -40,6 +42,7 @@ export function readContact(raw: {
   mobile: unknown;
   location: unknown;
   count: unknown;
+  emails: unknown;
   groupIds: string[];
 }): { ok: true; value: ContactInput } | { ok: false; error: string } {
   const nameEn = oneLine(raw.name);
@@ -56,7 +59,9 @@ export function readContact(raw: {
   if (guestCount !== null && (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > MAX_CAP)) {
     return { ok: false, error: `The usual guest count should be a whole number from 1 to ${MAX_CAP}.` };
   }
-  return { ok: true, value: { nameEn, nameMr, mobile: mobile.value, location, guestCount, groupIds: [...new Set(raw.groupIds)] } };
+  const emails = readEmails(raw.emails);
+  if (!emails.ok) return emails;
+  return { ok: true, value: { nameEn, nameMr, mobile: mobile.value, location, guestCount, emails: emails.value, groupIds: [...new Set(raw.groupIds)] } };
 }
 
 /** A group's name, checked against the host's other groups (`id`: the group being edited). */
@@ -102,6 +107,7 @@ export interface Family {
   mobile: string | null;
   location: string | null;
   softCap: number | null;
+  emails: string[];
   group: string | null;
 }
 

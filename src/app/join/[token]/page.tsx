@@ -40,7 +40,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
     const { error } = await searchParams;
     return (
       <Frame title={event.name} line={householdName}>
-        <SignInBox token={token} next={here} back={reply} error={error ? "Google sign-in didn’t work. Try again, or get a code by email." : undefined} />
+        <SignInBox from={{ token }} next={here} back={reply} error={error ? "Google sign-in didn’t work. Try again, or get a code by email." : undefined} />
       </Frame>
     );
   }

@@ -76,7 +76,7 @@ export default function FriendSettings({ slug, access, families }: { slug: strin
       </Section>
 
       {on.signIn && (
-        <Section className="mt-5" title="Who has signed in" subtitle="The first person to sign in from a family’s link joins at once. Anyone after that waits for a yes from their family or from you. Two people for each family.">
+        <Section className="mt-5" title="Who has signed in" subtitle="The first person to sign in from a family’s link joins at once. Anyone after that waits for a yes from their family or from you. Two people for each family. The one link for a group is on Invitations.">
           <div className="space-y-3">
             {say && (
               <p role="status" className="alert alert-success font-semibold">
@@ -140,7 +140,7 @@ export default function FriendSettings({ slug, access, families }: { slug: strin
       {removing && (
         <Modal title={`Remove ${removing.name}?`} onClose={() => setRemoving(null)} width="max-w-md">
           <ModalBody>
-            <p>They can’t see this event any more. What {removing.family} replied, paid and owes stays as it is.</p>
+            <p>They can’t see this event any more, and their email is removed from {removing.family}. What {removing.family} replied, paid and owes stays as it is.</p>
           </ModalBody>
           <ModalFooter>
             <button type="button" className="btn btn-secondary sm:ml-auto" onClick={() => setRemoving(null)}>

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getStore } from "@/lib/store";
 import { isPlausibleToken } from "@/lib/token";
+import { MAX_HEADS } from "@/lib/validate";
 import { cardFont } from "../../cardFont";
 import { paletteEFonts } from "../../fonts";
 import GuestFlow from "./GuestFlow";
@@ -16,10 +17,10 @@ export default async function GuestPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ s?: string; l?: string }>;
+  searchParams: Promise<{ s?: string; l?: string; n?: string }>;
 }) {
   const { token } = await params;
-  const { s, l } = await searchParams;
+  const { s, l, n } = await searchParams;
   const view = isPlausibleToken(token) ? await getStore().getHouseholdByToken(token) : null;
 
   if (!view) notFound(); // the bilingual "link isn't valid" page, with a 404 (not-found.tsx)
@@ -37,11 +38,14 @@ export default async function GuestPage({
   // A link or an old choice saying "not English" means the event's second language.
   const second = view.event.secondLang;
   const initialLang = !second ? "en" : pick === "en" ? "en" : pick ? second : undefined;
+  // How many, already said after signing in from a group link: where the form starts.
+  const said = /^\d{1,2}$/.test(n ?? "") ? Math.min(Math.max(Number(n), 1), MAX_HEADS) : null;
   return (
     <div className={shell}>
       <GuestFlow
         token={token}
-        view={view}
+        view={said ? { ...view, household: { ...view.household, softCap: said } } : view}
+        coming={!!said}
         closed={closed}
         source={s === "q" ? "qr" : "link"}
         initialLang={initialLang}
