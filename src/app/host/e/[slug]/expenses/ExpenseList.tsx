@@ -48,7 +48,6 @@ const SORT_LABEL: Record<SortKey, string> = {
 const STATUS_ORDER: Record<Status, number> = { unpaid: 0, part: 1, paid: 2 };
 const BADGE: Record<Status, string> = { paid: "badge-yes", part: "badge-partly", unpaid: "badge-no" };
 
-const phoneText = (p: string | null) => (p ? (p.startsWith("+91") ? `+91 ${displayPhone(p)}` : p) : null);
 const paidByText = (e: Expense) => {
   const by = paidBy(e);
   return by === null ? null : by === "both" ? "both sides" : `by ${SIDE_NAME[by]}`;
@@ -272,7 +271,7 @@ export function ExpenseList({ slug, expenses, functions, initial, today }: { slu
                     <button type="button" onClick={() => open(e.id)} className="text-left font-semibold text-kumkum underline-offset-2 hover:underline">
                       {e.title}
                     </button>
-                    {(e.vendor || e.vendorPhone) && <div className="text-[0.8125rem] text-ink-soft">{[e.vendor, phoneText(e.vendorPhone)].filter(Boolean).join(" · ")}</div>}
+                    {(e.vendor || e.vendorPhone) && <div className="text-[0.8125rem] text-ink-soft">{[e.vendor, displayPhone(e.vendorPhone)].filter(Boolean).join(" · ")}</div>}
                   </td>
                   <td className="text-left!">{nameOf(e)}</td>
                   <td>{CATEGORY_LABEL[e.category]}</td>

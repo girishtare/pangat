@@ -74,9 +74,15 @@ describe("messages", () => {
     expect(guestLink("https://pangat.example", "tok123", "qr", "en")).toBe("https://pangat.example/r/tok123?s=q&l=en");
   });
 
-  it("shows Indian mobiles as people write them", () => {
-    expect(displayPhone("+919876543210")).toBe("98765 43210");
-    expect(displayPhone("+447700900123")).toBe("+447700900123");
+  it("shows mobiles with their country code, as people write them", () => {
+    expect(displayPhone("+919876543210")).toBe("+91 98765 43210");
+    expect(displayPhone("+971527116808")).toBe("+971 52 711 6808");
+    expect(displayPhone("+358504810188")).toBe("+358 50 481 0188");
+    expect(displayPhone("+14155550123")).toBe("+1 415 555 0123");
+    expect(displayPhone("+6591234567")).toBe("+65 9123 4567");
+    expect(displayPhone("+4915112345678")).toBe("+49 151 123 456 78");
+    expect(displayPhone("+998901234567")).toBe("+998901234567");
+    expect(displayPhone("98765")).toBe("98765");
     expect(displayPhone(null)).toBeNull();
   });
 
