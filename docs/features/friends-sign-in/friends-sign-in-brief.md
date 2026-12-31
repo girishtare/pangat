@@ -9,7 +9,7 @@ Approved by the owner, 31 December 2026. Design: https://claude.ai/artifact/Hrr9
 3. **The first sign-in comes from the family's own link** (`/join/<token>`), which ties the login to that family. After that `/sign-in` or `/host` is enough. The first person of a family joins at once; anyone later waits for a yes from someone already in, or from the owner. Two people per family; one family per event. Someone removed or turned down needs a yes to come back.
 4. **Three pages**: Event (`/e/<slug>`), Who's coming (`/guests`) and Costs (`/costs`).
 5. **Other families' phone numbers and emails never reach a guest's browser.** `forFriend` (`src/lib/friends.ts`) trims the costs; a UPI ID goes only to someone who owes that person.
-6. **A friend adds what their own family paid.** Whose it is comes from who is signed in, never from the browser. It counts at once. They change or remove only their own, and no longer once the host has changed how it was paid or split. The host can change or remove anything.
+6. **A friend adds what their own family paid.** Whose it is comes from who is signed in, never from the browser. It counts at once. They change or remove only their own, and no longer once the host has changed how it was paid, or split it in a way friends can't choose. A share or a number of people the host set stays as the host set it. The host can change or remove anything.
 7. **"I've paid" is a claim** (`shared_claims`). Nothing moves until the person owed, or the host, says it arrived.
 8. **Every change to the costs is listed** (`shared_changes`), for friends and host alike.
 9. **The owner can switch off** signing in, Who's coming, Costs, or adding, in Event settings. Who's coming off also hides the counts per day. The switches start on.

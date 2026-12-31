@@ -9,7 +9,14 @@ import {
   isCollecting,
   shareOut,
   stillDue,
-  weigh,
+  usualCount,
+  draftShares,
+  keptChanges,
+  perHead,
+  reshare,
+  shareProblem,
+  shareSummary,
+  withReplies,
   whoPaysWhom,
   wholeRupees,
   type Person,
@@ -26,7 +33,7 @@ const PEOPLE = [person("amit", 2, 2), person("farah", 2, 2), person("kavita", 2,
 const ALL = PEOPLE.map((p) => p.id);
 
 function expense(id: string, amount: number, split: SharedSplit, who: string[], paid: [string, number][]): SharedExpense {
-  const w = weigh(split, who, PEOPLE);
+  const w = who.map((id) => usualCount(split, PEOPLE.find((p) => p.id === id)));
   const s = shareOut(rs(amount), w);
   return {
     id, version: 1, title: id, vendor: null, functionId: null, category: "other", amount: rs(amount), pricing: null, split, dueDate: null, billPath: null, notes: null, addedBy: null, createdAt: "",
@@ -182,4 +189,59 @@ it("reads whole rupees only", () => {
   expect(exactGap(rs(1000), [rs(500)])).toBe("₹500 still to share out");
   expect(exactGap(rs(1000), [rs(1500)])).toBe("₹500 too much");
   expect(exactGap(rs(1000), [rs(1000)])).toBeNull();
+});
+
+describe("split equally, with changes on one expense", () => {
+  // The approved design's own figures.
+  const FIVE = [person("amit", 4, 2), person("farah", 3, 3), person("kavita", 2, 0), person("neha", 1, 1), person("rohit", 4, 3)];
+  const who = FIVE.map((p) => p.id);
+  const of = (split: SharedSplit, o: { heads?: Record<string, number>; set?: Record<string, string>; who?: string[]; amount?: number } = {}) =>
+    draftShares({ split, who: o.who ?? who, heads: o.heads ?? {}, set: o.set ?? {}, exact: {} }, rs(o.amount ?? 8400), FIVE);
+  const pays = (s: { share: number }[]) => s.map((x) => x.share / 100);
+
+  it("counts everyone the same, or every family", () => {
+    expect(pays(of("size"))).toEqual([2400, 1800, 1200, 600, 2400]);
+    expect(shareSummary("size", rs(8400), of("size"))).toBe("₹600 a person, 14 people.");
+    expect(pays(of("equal"))).toEqual([1680, 1680, 1680, 1680, 1680]);
+    expect(shareSummary("equal", rs(8400), of("equal"))).toBe("₹1,680 a family, 5 families.");
+    expect(shareSummary("veg", rs(8400), of("veg"))).toBe("About ₹933 each, 9 non-veg eaters.");
+  });
+  it("shares the rest when one share is typed over", () => {
+    const s = of("size", { set: { rohit: "3,000" } });
+    expect(pays(s)).toEqual([2160, 1620, 1080, 540, 3000]);
+    expect(shareSummary("size", rs(8400), s)).toBe("The other 10 people pay ₹540 each.");
+    expect(perHead("size", rs(8400), s)).toEqual({ each: "₹540", heads: 10 });
+    expect(keptChanges("size", { split: "size", shares: s }).set).toEqual({ rohit: "3000" });
+    expect(keptChanges("equal", { split: "size", shares: s })).toEqual({ heads: {}, set: {} });
+  });
+  it("counts a family differently for this expense only", () => {
+    expect(pays(of("size", { heads: { rohit: 8 } }))).toEqual([1867, 1400, 933, 467, 3733]);
+    expect(pays(of("veg", { heads: { kavita: 1, rohit: 0 }, amount: 700 }))).toEqual([200, 300, 100, 100, 0]);
+  });
+  it("says why it doesn't add up", () => {
+    const wrong = (split: SharedSplit, o: Parameters<typeof of>[1]) => shareProblem(split, rs(8400), of(split, o));
+    expect(wrong("size", { set: { rohit: "6000", farah: "3000" } })).toBe("₹600 too much. Lower a share.");
+    expect(wrong("size", { who: ["rohit"], set: { rohit: "0" } })).toBe("₹8,400 still to share out.");
+    expect(wrong("veg", { who: ["kavita"] })).toBe("Nobody ticked eats non-veg.");
+    expect(wrong("size", { who: [] })).toBe("Tick at least one family.");
+    expect(wrong("size", { set: { rohit: "8400" } })).toBeNull();
+  });
+  it("keeps set shares when the amount changes, while they fit", () => {
+    const s = of("size", { set: { rohit: "3,000" } });
+    expect(pays(reshare(rs(4000), s, "size"))).toEqual([400, 300, 200, 100, 3000]);
+    const less = reshare(rs(2800), s, "size");
+    expect(total(pays(less))).toBe(2800);
+    expect(less.every((x) => x.set)).toBe(true);
+  });
+  it("lets the others cover someone who drops out", () => {
+    const book: SharedBook = { ...EMPTY_BOOK, splitting: true, people: FIVE, expenses: [{ ...expense("dinner", 8400, "size", [], [["amit", 8400]]), shares: of("size", { set: { rohit: "3000" } }) }] };
+    expect(pays(drop(book, "neha", "back").d.changes[0].shares)).toEqual([2400, 1800, 1200, 3000]);
+    expect(pays(drop(book, "rohit", "back").d.changes[0].shares)).toEqual([3360, 2520, 1680, 840]);
+  });
+  it("follows the reply unless the host chose the size", () => {
+    const kin = { ...person("rohit", 1), householdId: "h" };
+    const book = (p: Person) => withReplies({ ...EMPTY_BOOK, people: [person("amit", 1), p] }, [{ id: "h", name: "Rohit", mobile: null, coming: true, size: 4, nonveg: 3 }], "Amit").people[1].size;
+    expect(book(kin)).toBe(4);
+    expect(book({ ...kin, sizeOwn: true })).toBe(1);
+  });
 });

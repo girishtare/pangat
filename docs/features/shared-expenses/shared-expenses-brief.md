@@ -33,7 +33,9 @@ Designs: canvas "Pangat beyond weddings" (private to the owner). Page [Shared ex
 
 **2. Add an expense.**
 - What, amount, who paid, date, how to split, and who is in it.
-- Splits: By family size, Non-veg only, Equally, Exact amounts. Everyone is ticked to start. The first expense starts at By family size; after that each new one starts at the split used last in this event.
+- Splits: Equally per person, Equally per family, Non-veg only, Exact amounts, Don't split. Everyone is ticked to start, and every new expense starts at **Equally per person** (owner, 31 Dec; before that, the split used last).
+- **Changing who pays what** (owner, 31 Dec; design: https://claude.ai/artifact/RvMHgCJg1dDUqLPRP7L3a5). Each share is a box: type over one and the others share the rest. − / + changes a family's number of people for this expense only, with "Reply says 3" or "Usually 2" beside it. Undo per family, or Undo all changes. Changing the kind of split clears typed shares. It can't be saved while it doesn't add up. A typed share stays when the amount changes later.
+- The organiser can change all of any expense, a friend's too. Friends see the numbers and shares but can't type them, and what the organiser set ("Set by Amit") stays when they change their own expense.
 - **Non-veg only** shares the cost by how many in each family eat non-veg, taken from their replies. A family with none pays nothing. It is offered only when the event asks about food.
 - Exact amounts must add up. Until they do, Save is off and the page says "₹500 still to share out" or "₹500 too much".
 - "Paid in full" is the default. "Part paid" takes one or more payments, each with its own payer, and a due date for the rest. *Not drawn.*
@@ -99,7 +101,7 @@ Payments: Suresh to Amit 9,700; Rohit to Farah 4,700; Rohit to Amit 2,950; Neha 
 
 ## Awkward cases
 
-- **A family size changes.** Expenses already saved keep their shares; new ones use the new size. If the family changes its reply, the owner sees "Replied 3, counted as 2" with Update. Nothing changes by itself.
+- **A family size changes.** Expenses already saved keep their shares; new ones use the new size. The size follows the family's reply, unless the owner chose one in Who's sharing (`shared_people.size_own`); the same size is used for a per-person advance.
 - **Someone joins late.** They are not added to earlier expenses.
 - **Removing a person** is refused while they are in any expense, payment or settlement.
 - **Deleting a family** keeps the person and their money, without the guest list connection.

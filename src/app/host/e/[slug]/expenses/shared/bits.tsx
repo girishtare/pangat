@@ -40,14 +40,14 @@ export function ChatButton({ href, label, name, onOpen }: { href: string; label:
   );
 }
 
-export function Counter({ value, least, most, onChange, less, more }: { value: number; least: number; most: number; onChange: (n: number) => void; less: string; more: string }) {
+export function Counter({ value, least, most, onChange, less, more, text }: { value: number; text?: string; least: number; most: number; onChange: (n: number) => void; less: string; more: string }) {
   const button = "h-11 w-11 shrink-0 rounded-xl border-2 border-line bg-card text-xl font-semibold leading-none text-kumkum disabled:opacity-40";
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <button type="button" className={button} aria-label={less} disabled={value <= least} onClick={() => onChange(value - 1)}>
         −
       </button>
-      <span className="min-w-7 text-center font-semibold tabular-nums">{value}</span>
+      <span className={`text-center font-semibold tabular-nums ${text ? "min-w-[4.875rem] whitespace-nowrap" : "min-w-7"}`}>{text ?? value}</span>
       <button type="button" className={button} aria-label={more} disabled={value >= most} onClick={() => onChange(value + 1)}>
         +
       </button>

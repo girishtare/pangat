@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { formatRupees as rs, GST_RATES, METHOD_LABEL, METHODS, pctText, pricingLines, readPricing, rupeesInput, type PricingText } from "@/lib/expenses";
 import {
   draftShares,
-  exactGap,
+  keptChanges,
   SHARED_CATEGORIES,
   SHARED_CATEGORY_LABEL,
   SHARED_SPLITS,
@@ -12,13 +12,16 @@ import {
   SPLIT_NAME,
   wholeRupees,
   type ExpenseDraft,
+  type Family,
   type SharedExpense,
   type SharedSplit,
 } from "@/lib/sharedExpenses";
+import { dayMonth } from "@/lib/when";
 import Modal, { ModalBody, ModalFooter } from "../../../../../ui/Modal";
 import { BillBox, uploadBill } from "../BillBox";
 import { deleteSharedExpenseAction, saveSharedExpenseAction } from "../sharedActions";
-import { Choices, Rows, tick, useRun, type Page } from "./bits";
+import { Choices, useRun, type Page } from "./bits";
+import ShareRows, { asTyped, rowsProblem, without, type Changes } from "./ShareRows";
 
 type Payment = ExpenseDraft["payments"][number] & { key: number; /** Follows the amount until it is typed over. */ auto?: boolean };
 
@@ -37,6 +40,7 @@ function startPricing(e?: SharedExpense): PricingText {
   };
 }
 
+const addedOn = (at: string) => dayMonth(new Date(Date.parse(at) + 330 * 60_000).toISOString().slice(0, 10));
 const optional = <span className="font-normal text-ink-soft">(optional)</span>;
 
 /** On a trip: household id to "Fri 2, Sat 4" where a family's days differ (null where they don't). Null on other kinds. */
@@ -49,11 +53,12 @@ export default function ExpenseDialog({
   asksVeg,
   today,
   functions,
+  families,
   familyDays,
   expense,
   onClose,
   onDone,
-}: Page & { functions: { id: string; name: string }[]; familyDays: FamilyDays; expense?: SharedExpense; onClose: () => void; onDone: (m: string) => void }) {
+}: Page & { functions: { id: string; name: string }[]; families: Family[]; familyDays: FamilyDays; expense?: SharedExpense; onClose: () => void; onDone: (m: string) => void }) {
   const host = book.people.find((p) => p.host)!;
   const sharing = book.people.filter((p) => p.sharing);
   const key = useRef(0);
@@ -67,10 +72,16 @@ export default function ExpenseDialog({
     expense ? expense.payments.map((p) => payment({ ...p, amount: rupeesInput(p.amount) })) : [payment({ by: host.id, amount: "", paidOn: today, method: "upi", auto: true })],
   );
   const [dueDate, setDueDate] = useState(expense?.dueDate ?? "");
-  const [split, setSplit] = useState<SharedSplit>(expense?.split ?? (book.splitting ? (book.lastSplit === "veg" && !asksVeg ? "size" : book.lastSplit) : "none"));
+  const [split, setSplit] = useState<SharedSplit>(expense?.split ?? (book.splitting ? "size" : "none"));
   const [who, setWho] = useState(() => (expense?.shares.length ? expense.shares.map((s) => s.person) : sharing.map((p) => p.id)));
-  const [recount, setRecount] = useState(false);
-  const [exact, setExact] = useState<Record<string, string>>(() => (expense?.split === "exact" ? Object.fromEntries(expense.shares.map((s) => [s.person, rupeesInput(s.share)])) : {}));
+  // What is changed on this expense alone. People and non-veg eaters are counted apart.
+  const [byKind, setByKind] = useState<Record<string, Changes>>(() => {
+    if (!expense) return {};
+    const { heads } = keptChanges(expense.split, expense);
+    return { [expense.split]: { heads, set: asTyped(expense.shares.filter((s) => s.set || expense.split === "exact")) } };
+  });
+  const changes = byKind[split] ?? { heads: {}, set: {} };
+  const change = (c: Changes) => (setError(null), setByKind({ ...byKind, [split]: c }));
   const [more, setMore] = useState(false);
   const [vendor, setVendor] = useState(expense?.vendor ?? "");
   const [functionId, setFunctionId] = useState(expense?.functionId ?? "");
@@ -95,16 +106,13 @@ export default function ExpenseDialog({
   // Everyone sharing now, and anyone who already pays or has a share here.
   const list = book.people.filter((p) => p.sharing || who.includes(p.id));
   const payers = book.people.filter((p) => p.sharing || payments.some((x) => x.by === p.id));
-  const shares = draftShares({ split, who, recount, exact }, total, book.people, expense);
-  const gap = split === "exact" && total ? exactGap(total, shares.map((s) => s.share)) : null;
+  const shares = draftShares({ split, who, heads: changes.heads, set: changes.set, exact: changes.set }, total, book.people);
+  const wrong = book.splitting ? rowsProblem(split, total, shares, changes.set) : null;
   const nameOf = (id: string) => (id === host.id ? "You" : (book.people.find((p) => p.id === id)?.name ?? ""));
 
-  const heads = shares.reduce((n, s) => n + s.weight, 0);
   // Days never change a share (owner, 31 Dec): say so where someone might expect it.
-  const hint =
-    familyDays && split === "size" && total && heads
-      ? `About ${rs(Math.round(total / heads / 100) * 100)} a person. Days don’t change the share: untick anyone who shouldn’t pay.`
-      : SPLIT_HINT[split];
+  const hint = SPLIT_HINT[split] + (familyDays && split === "size" ? " Days don’t change the share: untick anyone who shouldn’t pay." : "");
+  const adder = expense?.addedBy && book.people.find((p) => p.id === expense.addedBy)?.name;
 
   const save = () => {
     const draft: ExpenseDraft = {
@@ -116,8 +124,10 @@ export default function ExpenseDialog({
       dueDate,
       split,
       who,
-      recount,
-      exact,
+      // As counted on the page, so a reply that changes meanwhile doesn't change what is saved.
+      heads: Object.fromEntries(shares.map((s) => [s.person, s.weight])),
+      set: split === "exact" ? {} : changes.set,
+      exact: split === "exact" ? changes.set : {},
       vendor,
       functionId,
       category,
@@ -133,7 +143,7 @@ export default function ExpenseDialog({
   };
 
   return (
-    <Modal title={expense ? "Edit expense" : "Add an expense"} onClose={onClose}>
+    <Modal title={expense ? "Edit expense" : "Add an expense"} onClose={onClose} width="max-w-[45rem]">
       <form
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
@@ -142,6 +152,14 @@ export default function ExpenseDialog({
         }}
       >
         <ModalBody>
+          {adder && (
+            <p className="wrap-names rounded-[14px] bg-sand-soft px-3.5 py-3">
+              <strong className="font-semibold">
+                {adder} added this on {addedOn(expense!.createdAt)}.
+              </strong>{" "}
+              You can change all of it. Everyone sees what you changed.
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
             <label>
               <span className="label">What was it for?</span>
@@ -221,8 +239,10 @@ export default function ExpenseDialog({
                 options={SHARED_SPLITS.filter((k) => k !== "veg" || asksVeg || expense?.split === "veg").map((k) => [k, SPLIT_NAME[k]] as const)}
                 value={split}
                 onPick={(k) => {
+                  if (k === split) return;
+                  // Another kind starts from equal again; exact amounts from the shares as they stand.
+                  setByKind({ ...byKind, [k]: { heads: byKind[k]?.heads ?? {}, set: k === "exact" ? asTyped(shares) : {} } });
                   setSplit(k);
-                  setRecount(true);
                   setError(null);
                   if (!who.length) setWho(sharing.map((p) => p.id));
                 }}
@@ -230,57 +250,22 @@ export default function ExpenseDialog({
                 <p className="mt-2 text-sm text-ink-soft">{hint}</p>
               </Choices>
               {split !== "none" && (
-                <div>
-                  <Rows label="Who is in it">
-                    {list.map((p) => {
-                      const part = shares.find((s) => s.person === p.id);
-                      return (
-                        <div key={p.id} className="flex min-h-13 items-center gap-3 px-3 py-1">
-                          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-                            <input
-                              type="checkbox"
-                              className={tick}
-                              checked={!!part}
-                              onChange={() => {
-                                setError(null);
-                                // Kept in list order, which decides who takes a spare rupee.
-                                setWho(list.filter((x) => (x.id === p.id ? !part : who.includes(x.id))).map((x) => x.id));
-                              }}
-                            />
-                            <span className="min-w-0">
-                              <span className="wrap-names font-semibold">{p.host && p.name !== "You" ? `${p.name} (you)` : p.name}</span>
-                              {p.householdId && familyDays?.[p.householdId] && <span className="block text-[0.8125rem] text-ink-soft">{familyDays[p.householdId]}</span>}
-                            </span>
-                            {part && (split === "size" || split === "veg") && (
-                              <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">
-                                {part.weight} {split === "veg" ? "non-veg" : part.weight === 1 ? "person" : "people"}
-                              </span>
-                            )}
-                          </label>
-                          {!part ? (
-                            <span className="text-sm text-ink-soft">Not in this</span>
-                          ) : split === "exact" ? (
-                            <input
-                              className="input w-28 shrink-0 text-right"
-                              inputMode="numeric"
-                              aria-label={`${p.name} pays`}
-                              placeholder="₹0"
-                              value={exact[p.id] ?? ""}
-                              onChange={(e) => (setError(null), setExact({ ...exact, [p.id]: e.target.value }))}
-                            />
-                          ) : (
-                            <span className="whitespace-nowrap font-semibold tabular-nums">{rs(part.share)}</span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </Rows>
-                  {gap && (
-                    <p role="status" className="mt-2 font-semibold text-haldi-deep">
-                      {gap}
-                    </p>
-                  )}
-                </div>
+                <ShareRows
+                  split={split}
+                  total={total}
+                  list={list}
+                  shares={shares}
+                  changes={changes}
+                  families={families}
+                  familyDays={familyDays}
+                  onTick={(id) => {
+                    const on = who.includes(id);
+                    change({ heads: without(changes.heads, id), set: without(changes.set, id) });
+                    // Kept in list order, which decides who takes a spare rupee.
+                    setWho(list.filter((x) => (x.id === id ? !on : who.includes(x.id))).map((x) => x.id));
+                  }}
+                  onChange={change}
+                />
               )}
             </>
           )}
@@ -385,8 +370,8 @@ export default function ExpenseDialog({
               <button type="button" onClick={onClose} className="btn btn-secondary sm:ml-auto">
                 Cancel
               </button>
-              <button type="submit" disabled={busy} className="btn btn-primary">
-                {busy ? "Saving…" : "Save expense"}
+              <button type="submit" disabled={busy || !!wrong} className="btn btn-primary">
+                {busy ? "Saving…" : expense ? "Save changes" : "Save expense"}
               </button>
             </>
           )}

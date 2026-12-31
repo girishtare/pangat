@@ -13,21 +13,21 @@ import { dayMonth } from "./when";
 export const SHARED_SPLITS = ["size", "equal", "veg", "exact", "none"] as const;
 export type SharedSplit = (typeof SHARED_SPLITS)[number];
 export const SPLIT_NAME: Record<SharedSplit, string> = {
-  size: "By family size",
+  size: "Equally per person",
   equal: "Equally per family",
   veg: "Non-veg only",
   exact: "Exact amounts",
   none: "Don’t split",
 };
 export const SPLIT_HINT: Record<SharedSplit, string> = {
-  size: "A family of 4 pays twice what a family of 2 pays.",
+  size: "Everyone counts the same, so a family of 4 pays for 4.",
   equal: "Every family pays the same, whatever its size.",
-  veg: "Shared by how many in each family eat non-veg, from their replies.",
+  veg: "Shared by how many in each family eat non-veg.",
   exact: "Type what each family pays.",
   none: "Whoever paid keeps this cost. It counts in the event’s total, and nobody else is asked for it.",
 };
 /** In the list. */
-export const SPLIT_SHORT: Record<SharedSplit, string> = { ...SPLIT_NAME, equal: "Equally", none: "Not split" };
+export const SPLIT_SHORT: Record<SharedSplit, string> = { ...SPLIT_NAME, none: "Not split" };
 
 export const SHARED_CATEGORIES = ["food", "venue", "travel", "decor", "other"] as const;
 export type SharedCategory = (typeof SHARED_CATEGORIES)[number];
@@ -51,8 +51,9 @@ export interface Person {
   contactId: string | null;
   name: string;
   mobile: string | null;
-  /** How many people they pay for. */
+  /** How many people they pay for: what their reply says, unless the host chose it (`sizeOwn`). */
   size: number;
+  sizeOwn?: boolean;
   /** How many of those eat non-veg. */
   nonveg: number;
   /** Ticked in Who's sharing: in every new expense to start with. */
@@ -77,6 +78,16 @@ export interface SharedPayment {
   method: Method;
 }
 
+/** One family's part of an expense, kept as saved. */
+export interface Share {
+  person: string;
+  /** The family size or non-veg count used then; 1 for each family, 0 with exact amounts. */
+  weight: number;
+  share: number;
+  /** The host typed it over; the others share the rest. */
+  set?: boolean;
+}
+
 export interface SharedExpense {
   id: string;
   version: number;
@@ -95,8 +106,7 @@ export interface SharedExpense {
   /** The family that added it from their own sign-in; null: the host. */
   addedBy: string | null;
   payments: SharedPayment[];
-  /** Who is in it, kept as saved: `weight` is the family size or non-veg count used then. */
-  shares: { person: string; weight: number; share: number }[];
+  shares: Share[];
 }
 
 export interface Advance {
@@ -143,8 +153,6 @@ export interface Ask {
 
 export interface SharedBook {
   splitting: boolean;
-  /** The split a new expense starts with. */
-  lastSplit: SharedSplit;
   ask: Ask | null;
   /** The host's own choice; null: settling up opens by itself the day after the event. */
   settling: boolean | null;
@@ -159,7 +167,7 @@ export interface SharedBook {
   seenAt: string | null;
 }
 
-export const EMPTY_BOOK: SharedBook = { splitting: false, lastSplit: "size", ask: null, settling: null, people: [], expenses: [], advances: [], settlements: [], claims: [], changes: [], seenAt: null };
+export const EMPTY_BOOK: SharedBook = { splitting: false, ask: null, settling: null, people: [], expenses: [], advances: [], settlements: [], claims: [], changes: [], seenAt: null };
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -191,16 +199,24 @@ export function shareOut(amount: number, weights: number[]): number[] {
 export const paidOf = (e: Pick<SharedExpense, "payments">): number => sum(e.payments.map((p) => p.amount));
 export const dueOf = (e: Pick<SharedExpense, "payments" | "amount">): number => e.amount - paidOf(e);
 
-/**
- * Each family's weight in an expense: how it was counted when it was saved
- * (`before`), or its size or non-veg count today for someone new to it.
- */
-export function weigh(split: SharedSplit, who: string[], people: Person[], before: SharedExpense["shares"] = []): number[] {
-  return who.map((id) => {
-    if (split === "equal") return 1;
-    const p = people.find((x) => x.id === id);
-    return before.find((s) => s.person === id)?.weight ?? (split === "veg" ? p?.nonveg : p?.size) ?? 0;
-  });
+/** How many of a family count in this kind of split, before the host changes it on one expense. */
+export const usualCount = (split: SharedSplit, p?: Pick<Person, "size" | "nonveg">): number => (split === "equal" ? 1 : ((split === "veg" ? p?.nonveg : p?.size) ?? 0));
+
+/** `amount` shared by weight between those without a set share, after the set ones. Adds up only if the set ones leave room. */
+export function shareRest(amount: number, parts: { weight: number; set: number | null }[]): number[] {
+  const left = amount - sum(parts.map((p) => p.set ?? 0));
+  const rest = shareOut(Math.max(0, left), parts.map((p) => (p.set === null ? p.weight : 0)));
+  return parts.map((p, i) => p.set ?? rest[i]);
+}
+
+/** Saved shares for a new amount, or for fewer families. Set shares stay as they are where they still fit; otherwise all change in proportion. */
+export function reshare(amount: number, shares: Share[], split: SharedSplit): Share[] {
+  if (split !== "exact") {
+    const out = shareRest(amount, shares.map((s) => ({ weight: s.weight, set: s.set ? s.share : null })));
+    if (sum(out) === amount) return shares.map((s, i) => ({ ...s, share: out[i] }));
+  }
+  const out = shareOut(amount, shares.map((s) => s.share));
+  return shares.map((s, i) => ({ ...s, share: out[i], set: split !== "exact" }));
 }
 
 /** An amount in whole rupees, from what was typed; null when it isn't one. Blank is null too. */
@@ -213,6 +229,35 @@ export function wholeRupees(raw: unknown): number | null {
 export function exactGap(amount: number, shares: number[]): string | null {
   const gap = amount - sum(shares);
   return gap === 0 ? null : gap > 0 ? `${formatRupees(gap)} still to share out` : `${formatRupees(-gap)} too much`;
+}
+
+/** Why these shares can't be saved, or null. */
+export function shareProblem(split: SharedSplit, amount: number, shares: Share[]): string | null {
+  if (split === "none") return null;
+  if (!shares.length) return "Tick at least one family.";
+  const gap = exactGap(amount, shares.map((s) => s.share));
+  if (!gap) return null;
+  if (split === "veg" && shares.every((s) => !s.set && s.weight === 0)) return "Nobody ticked eats non-veg.";
+  return amount < sum(shares.map((s) => s.share)) ? `${gap}. Lower a share.` : `${gap}.`;
+}
+
+/** What each person or family pays of what the set shares leave: "₹600", "about ₹543"; null when nobody shares by weight. */
+export function perHead(split: SharedSplit, amount: number, shares: Share[]): { each: string; heads: number } | null {
+  if (split === "none" || split === "exact") return null;
+  const heads = sum(shares.map((s) => (s.set ? 0 : s.weight)));
+  const left = amount - sum(shares.map((s) => (s.set ? s.share : 0)));
+  if (!heads || left < 0) return null;
+  return { each: `${left % (heads * 100) ? "about " : ""}${formatRupees(Math.round(left / heads / 100) * 100)}`, heads };
+}
+
+/** Under the shares: "₹600 a person, 14 people.", "The other 10 people pay ₹540 each." */
+export function shareSummary(split: SharedSplit, amount: number, shares: Share[]): string {
+  const per = perHead(split, amount, shares);
+  if (!per) return `It adds up to ${formatRupees(amount)}.`;
+  const [one, more] = split === "equal" ? ["family", "families"] : split === "veg" ? ["non-veg eater", "non-veg eaters"] : ["person", "people"];
+  const who = `${per.heads} ${per.heads === 1 ? one : more}`;
+  if (shares.some((s) => s.set)) return `The other ${who} ${per.heads === 1 ? `pays ${per.each}.` : `pay ${per.each} each.`}`;
+  return `${per.each.replace(/^a/, "A")}${split === "equal" ? " a family" : split === "veg" ? " each" : " a person"}, ${who}.`;
 }
 
 /* ---------- Who owes whom ---------- */
@@ -366,7 +411,7 @@ export const sharesOf = (book: SharedBook, id: string) =>
 
 export interface DropOut {
   /** Expenses to save again without them. */
-  changes: { id: string; version: number; shares: SharedExpense["shares"] }[];
+  changes: { id: string; version: number; shares: Share[] }[];
   kept: number;
   /** What they end up paying. */
   share: number;
@@ -383,15 +428,14 @@ export function dropOut(book: SharedBook, id: string, pick: OutPick, still: stri
   const changes = mine
     .filter((m) => !stays.has(m.expense.id))
     .map(({ expense: e }) => {
-      let rest = e.shares.filter((s) => s.person !== id);
-      // Exact amounts are kept in proportion, so they still add up.
-      let shares = shareOut(e.amount, rest.map((s) => (e.split === "exact" ? s.share : s.weight)));
-      if (sum(shares) === 0) {
+      const rest = e.shares.filter((s) => s.person !== id);
+      let shares = reshare(e.amount, rest, e.split);
+      if (sum(shares.map((s) => s.share)) === 0) {
         // They were the only one paying for it: everyone still sharing covers it, by family size.
-        rest = sharing.map((p) => ({ person: p.id, weight: p.size, share: 0 }));
-        shares = shareOut(e.amount, rest.map((s) => s.weight));
+        const parts = shareOut(e.amount, sharing.map((p) => p.size));
+        shares = sharing.map((p, i) => ({ person: p.id, weight: e.split === "exact" ? 0 : p.size, share: parts[i] }));
       }
-      return { id: e.id, version: e.version, shares: rest.map((s, i) => ({ ...s, weight: e.split === "exact" ? 0 : s.weight, share: shares[i] })) };
+      return { id: e.id, version: e.version, shares };
     });
   const kept = pick === "keep" ? Math.max(0, put) : 0;
   return { changes, kept, share: pick === "keep" ? kept : sum(mine.filter((m) => stays.has(m.expense.id)).map((m) => m.share)) };
@@ -418,14 +462,13 @@ export const NEW_HOST = "host";
 
 /**
  * The book as the page and the server use it: the host is always in it, first,
- * and non-veg counts follow the families' latest replies. (Sizes don't: they
- * are the host's to change.)
+ * and counts follow the families' latest replies. A size the host chose stays.
  */
 export function withReplies(book: SharedBook, families: Family[], hostName: string): SharedBook {
   const reply = new Map(families.filter((f) => f.coming).map((f) => [f.id, f]));
   const people = book.people.map((p) => {
     const f = p.householdId ? reply.get(p.householdId) : undefined;
-    return p.host ? { ...p, name: hostName } : f ? { ...p, nonveg: f.nonveg } : p;
+    return p.host ? { ...p, name: hostName } : f ? { ...p, nonveg: f.nonveg, size: p.sizeOwn ? p.size : f.size } : p;
   });
   if (!people.some((p) => p.host)) {
     people.push({
@@ -448,8 +491,11 @@ export interface ExpenseDraft {
   split: string;
   /** Who is in it, in list order. */
   who: string[];
-  /** The split was picked again, so everyone is counted as they are today. */
-  recount: boolean;
+  /** How many each family counts as on this expense; anyone left out counts as usual. */
+  heads: Record<string, number>;
+  /** Shares the host typed over; the others share the rest. */
+  set: Record<string, string>;
+  /** What each family pays, with exact amounts. */
   exact: Record<string, string>;
   vendor: string;
   functionId: string;
@@ -462,7 +508,7 @@ export interface ExpenseRow {
   amount: number;
   pricing: Pricing | null;
   split: SharedSplit;
-  shares: SharedExpense["shares"];
+  shares: Share[];
   payments: SharedPayment[];
   dueDate: string | null;
   vendor: string | null;
@@ -472,13 +518,22 @@ export interface ExpenseRow {
 }
 
 /** Each family's part of `amount`, as the pop-up shows it and the server saves it. */
-export function draftShares(d: Pick<ExpenseDraft, "split" | "who" | "recount" | "exact">, amount: number, people: Person[], saved?: SharedExpense): SharedExpense["shares"] {
+export function draftShares(d: Pick<ExpenseDraft, "split" | "who" | "heads" | "set" | "exact">, amount: number, people: Person[]): Share[] {
   const split = d.split as SharedSplit;
   if (split === "none") return [];
   if (split === "exact") return d.who.map((person) => ({ person, weight: 0, share: wholeRupees(d.exact[person]) ?? 0 }));
-  const weights = weigh(split, d.who, people, !d.recount && saved?.split === split ? saved.shares : []);
-  const shares = shareOut(amount, weights);
-  return d.who.map((person, i) => ({ person, weight: weights[i], share: shares[i] }));
+  const parts = d.who.map((id) => ({
+    weight: (split === "equal" ? null : d.heads[id]) ?? usualCount(split, people.find((p) => p.id === id)),
+    set: d.set[id]?.trim() ? (wholeRupees(d.set[id]) ?? 0) : null,
+  }));
+  const shares = shareRest(amount, parts);
+  return d.who.map((person, i) => ({ person, weight: parts[i].weight, share: shares[i], set: parts[i].set !== null }));
+}
+
+/** What the host changed on a saved expense, as the forms hold it; nothing once another split is picked. */
+export function keptChanges(split: string, saved?: Pick<SharedExpense, "split" | "shares">): Pick<ExpenseDraft, "heads" | "set"> {
+  const shares = saved && saved.split === split && split !== "exact" ? saved.shares : [];
+  return { heads: Object.fromEntries(shares.map((s) => [s.person, s.weight])), set: Object.fromEntries(shares.filter((s) => s.set).map((s) => [s.person, String(s.share / 100)])) };
 }
 
 /** Checks what was typed. `saved`: the expense being edited. */
@@ -506,21 +561,22 @@ export function readExpense(d: ExpenseDraft, book: SharedBook, saved: SharedExpe
   if (over > 0) return no(`The payments come to ${formatRupees(over)} more than the amount.`);
 
   let split = d.split as SharedSplit;
-  let shares: SharedExpense["shares"];
+  let shares: Share[];
   if (!book.splitting) {
     // The pop-up asks nothing about splitting while it is off: an expense shared before keeps its split.
     split = saved?.split ?? "none";
-    const parts = shareOut(amount, (saved?.shares ?? []).map((s) => (split === "exact" ? s.share : s.weight)));
-    shares = (saved?.shares ?? []).map((s, i) => ({ ...s, share: parts[i] }));
+    shares = amount === saved?.amount ? saved.shares : reshare(amount, saved?.shares ?? [], split);
   } else {
     if (!SHARED_SPLITS.includes(split)) return no("Choose how to split it.");
     if (new Set(d.who).size !== d.who.length || d.who.some((id) => !known.has(id))) return no("Who is in it wasn’t readable. Reload the page and try again.");
-    if (split !== "none" && !d.who.length) return no("Tick at least one family.");
     if (split === "exact" && d.who.some((id) => d.exact[id]?.trim() && wholeRupees(d.exact[id]) === null)) return no("Enter what each family pays in whole rupees.");
-    shares = draftShares(d, amount, book.people, saved);
-    if (split === "veg" && shares.every((s) => s.weight === 0)) return no("Nobody ticked eats non-veg.");
-    const gap = split === "exact" ? exactGap(amount, shares.map((s) => s.share)) : null;
-    if (gap) return no(`${gap}.`);
+    if ((split === "size" || split === "veg") && d.who.some((id) => d.heads[id] !== undefined && !(Number.isInteger(d.heads[id]) && d.heads[id] >= (split === "veg" ? 0 : 1) && d.heads[id] <= MAX_FAMILY))) {
+      return no("How many people each family counts as wasn’t readable. Reload the page and try again.");
+    }
+    if (split !== "exact" && d.who.some((id) => d.set[id]?.trim() && wholeRupees(d.set[id]) === null)) return no("Enter each share in whole rupees.");
+    shares = draftShares(d, amount, book.people);
+    const wrong = shareProblem(split, amount, shares);
+    if (wrong) return no(wrong);
   }
 
   const vendor = d.vendor.trim() || null;

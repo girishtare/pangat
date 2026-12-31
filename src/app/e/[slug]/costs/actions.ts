@@ -68,6 +68,8 @@ export async function saveFriendExpense(slug: string, sent: FriendExpense): Prom
     if (!saved && !c.me.sharing) return `You’re not sharing these costs. Ask ${c.hostName} to add you.`;
     if (String(sent.title).trim().length > MAX_FRIEND_TITLE) return `Keep what it was to ${MAX_FRIEND_TITLE} characters.`;
     if (sent.split !== "size" && sent.split !== "equal") return "Choose who shares it.";
+    const set = saved?.shares.filter((s) => s.set).map((s) => s.person) ?? [];
+    if (set.length && (sent.split !== saved!.split || set.some((id) => !sent.who?.includes(id)))) return `${c.hostName} has set some of these shares, so only ${c.hostName} can change who shares it.`;
     const may = new Set([...c.book.people.filter((p) => p.sharing).map((p) => p.id), ...(saved?.shares ?? []).map((s) => s.person)]);
     if (!Array.isArray(sent.who) || sent.who.some((id) => !may.has(id))) return STALE;
     // In the page's order, so the shares come out as it showed them.
