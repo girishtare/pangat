@@ -34,18 +34,24 @@ export async function hostClient(): Promise<SupabaseClient | null> {
  * a secret key it accepts the visitor's own address in sb-forwarded-for
  * ("IP address forwarding", docs/auth-setup.md). Same cookies, so checking a
  * code signs the person in. Never read data with this client.
+ *
+ * `use` "send" writes no cookies: an action that sets one makes the browser
+ * refresh the page, and after a new release that is a full reload, which threw
+ * people off the code screen. A typed code needs nothing from the sending.
  */
-export async function codeClient(): Promise<SupabaseClient | null> {
+export async function codeClient(use: "send" | "check"): Promise<SupabaseClient | null> {
   const cfg = supabaseConfig();
   if (!cfg?.publishableKey) return null;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim();
-  if (!ip || !cfg.serviceRoleKey.startsWith("sb_secret_")) return hostClient();
+  const own = ip && cfg.serviceRoleKey.startsWith("sb_secret_") ? ip : null;
   const store = await cookies();
-  return createServerClient(cfg.url, cfg.serviceRoleKey, {
-    global: { headers: { "sb-forwarded-for": ip } },
+  return createServerClient(cfg.url, own ? cfg.serviceRoleKey : cfg.publishableKey, {
+    ...(own && { global: { headers: { "sb-forwarded-for": own } } }),
     cookies: {
       getAll: () => store.getAll(),
-      setAll: (list) => list.forEach(({ name, value, options }) => store.set(name, value, options)),
+      setAll: (list) => {
+        if (use === "check") for (const { name, value, options } of list) store.set(name, value, options);
+      },
     },
   });
 }
