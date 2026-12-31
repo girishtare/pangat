@@ -150,7 +150,7 @@ export default function AddHouseholdForm({
                 maxLength={120}
                 aria-label={`Name in ${second.name} (optional)`}
                 className="input"
-                placeholder="श्री. अ. जोशी सहपरिवार"
+                placeholder={second.code === "hi" ? "श्री अ. जोशी सपरिवार" : "श्री. अ. जोशी सहपरिवार"}
                 onInput={(e) => e.isTrusted && s.canUndo && s.forgetUndo()}
               />
             </label>
@@ -189,7 +189,7 @@ export default function AddHouseholdForm({
                 maxLength={80}
                 aria-label={`Location in ${second.name}`}
                 className="input"
-                placeholder="उदा. बोरिवली, मुंबई"
+                placeholder={second.code === "hi" ? "जैसे बोरीवली, मुंबई" : "उदा. बोरिवली, मुंबई"}
                 onInput={(e) => e.isTrusted && s.canUndo && s.forgetUndo()}
               />
               {!isOwner && <span className="hint mt-1 block">Only the owner can save a new {second.name} place.</span>}
