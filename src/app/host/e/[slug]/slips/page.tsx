@@ -8,6 +8,7 @@ import { chunk, displayPhone, guestLink } from "@/lib/outreach";
 import { QrCode } from "../../../../ui/QrCode";
 import { publicBaseUrl } from "@/lib/site";
 import { listGuests, type GuestRow, type SlipLang } from "@/lib/store/supabase";
+import { slipNameSizes } from "@/lib/slipNames";
 import { slipDate } from "@/lib/when";
 import type { Side } from "@/lib/types";
 import { Alert, EmptyState, PageHeader, PageTabs } from "../../../../ui/kit";
@@ -78,6 +79,7 @@ function Slip({
   // The family's name: Marathi on top when Marathi is printed and known; English only on English slips.
   const mainName = mr && g.nameMr ? g.nameMr : g.nameEn;
   const subName = lang === "both" && g.nameMr ? g.nameEn : null;
+  const sizes = slipNameSizes(mainName, subName, lang === "both");
   return (
     <div className="slip">
       <div className="slip-inner">
@@ -89,13 +91,13 @@ function Slip({
             {lang === "mr" ? "पंगत" : "Pangat"}
           </span>
         </div>
-        <div className="mt-[2mm] flex min-h-0 flex-1 gap-[3mm]">
+        <div className="mt-[2mm] flex min-h-0 flex-1 gap-[3mm] overflow-hidden">
           <div className="min-w-0 flex-1">
-            <div lang={mainName === g.nameMr ? "mr" : "en"} className="wrap-names font-display text-kumkum" style={{ fontSize: "12.5pt", lineHeight: 1.2 }}>
+            <div lang={mainName === g.nameMr ? "mr" : "en"} className="wrap-names font-display text-kumkum" style={{ fontSize: `${sizes.main}pt`, lineHeight: 1.2 }}>
               {mainName}
             </div>
             {subName && (
-              <div className="wrap-names" style={{ fontSize: "8.5pt", lineHeight: 1.25 }}>
+              <div className="wrap-names" style={{ fontSize: `${sizes.sub}pt`, lineHeight: 1.25 }}>
                 {subName}
               </div>
             )}

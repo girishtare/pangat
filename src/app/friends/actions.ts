@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNext } from "@/lib/auth";
-import { letInEmail, MAX_NAME, readCode } from "@/lib/friends";
+import { letInEmail, MAX_NAME, mid, readCode } from "@/lib/friends";
 import { friendGate } from "@/lib/guest";
 import { signedInUser } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
@@ -12,7 +12,7 @@ import { isLinkCode } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
 import { isDemo } from "@/lib/store";
 import { countGroupCode, groupTarget, isSavedEmail } from "@/lib/store/group";
-import { countCode, joinFamily, joinTarget, letIn, listMembers, putOut } from "@/lib/store/friends";
+import { countCode, joinFamily, joinTarget, letIn, listMembers, putOut, wantsCode } from "@/lib/store/friends";
 import { codeClient, hostClient } from "@/lib/supabase/session";
 import { isPlausibleToken } from "@/lib/token";
 
@@ -64,6 +64,7 @@ export async function sendCode(from: SignInFrom, address: string): Promise<Answe
     }
     const supabase = await codeClient("send");
     if (!supabase) return no(NOT_NOW);
+    await wantsCode(email.data);
     const { error } = await supabase.auth.signInWithOtp({ email: email.data, options: { shouldCreateUser: from !== null || (await isSavedEmail(email.data)), data: { friend: true } } });
     if (!error || (from === null && (error.code === "otp_disabled" || error.code === "user_not_found"))) return { ok: true };
     console.error("code not sent", error.status, error.code);
@@ -112,7 +113,7 @@ export async function joinAs(token: string, typed: string): Promise<Answer> {
     const target = isPlausibleToken(token) ? await joinTarget(token) : null;
     if (!target?.event.access.signIn || target.event.ownerId === who.userId) return no("Sign-in is off for this event.");
     const status = await joinFamily(target.event.id, target.householdId, who.userId, name, who.email);
-    if (status === "full") return no(`Several people are already waiting to join this family. Ask ${target.event.hostName} first.`);
+    if (status === "full") return no(`Several people are already waiting to join this family. Ask ${mid(target.event.hostName)} first.`);
     if (status === "asking" || status === "other") {
       revalidatePath(`/join/${token}`);
       return { ok: true };

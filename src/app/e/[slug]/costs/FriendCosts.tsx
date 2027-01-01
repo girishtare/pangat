@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { formatRupees as rs } from "@/lib/expenses";
-import { addsUp, canChange, MAX_FRIEND_TITLE, type SumLine } from "@/lib/friends";
+import { addsUp, canChange, MAX_FRIEND_TITLE, mid, type SumLine } from "@/lib/friends";
 import { advanceFrom, askOf, balances, chatLink, draftShares, keptChanges, paidOf, perHead, shareProblem, shareSummary, whoPaysWhom, wholeRupees, type SharedBook, type SharedExpense, type Transfer } from "@/lib/sharedExpenses";
 import { dayMonth, shortDay, shortTime } from "@/lib/when";
 import { box, danger, field, fieldLabel, H1, H2, outline, primary, Problem, quiet, small } from "../../../friends/kit";
@@ -106,7 +106,7 @@ export default function FriendCosts(props: Props) {
     if (claim) {
       return (
         <>
-          <h1 className={H1}>Waiting for {to}</h1>
+          <h1 className={H1}>Waiting for {mid(to)}</h1>
           <p>
             You marked {rs(claim.amount)} as paid. {to} checks that it arrived, then everyone’s balances change.
           </p>
@@ -132,12 +132,12 @@ export default function FriendCosts(props: Props) {
             {!mine
               ? "What it cost"
               : advances
-                ? asked > sent ? `Please send ${host.name} ${rs(asked - sent)}` : sent ? `You’ve sent ${rs(sent)}` : "Nothing to send yet"
+                ? asked > sent ? `Please send ${mid(host.name)} ${rs(asked - sent)}` : sent ? `You’ve sent ${rs(sent)}` : "Nothing to send yet"
                 : mine.balance < 0 ? `You owe ${rs(-mine.balance)}` : mine.balance > 0 ? `You get back ${rs(mine.balance)}` : "You’re all square"}
           </h1>
           <p className="mt-1.5">
             {!mine
-              ? `You’re not sharing these costs, so you can look but not add. Ask ${host.name} to add you if that’s wrong.`
+              ? `You’re not sharing these costs, so you can look but not add. Ask ${mid(host.name)} to add you if that’s wrong.`
               : advances
                 ? asked > sent
                   ? [ask!.by || ask!.why ? `${[ask!.by && `By ${dayMonth(ask!.by)}`, ask!.why].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "", ask!.mode === "person" ? `${rs(ask!.rate ?? 0)} a person, and there ${self!.size === 1 ? "is 1" : `are ${self!.size}`} of you.` : ""].filter(Boolean).join(" ")
@@ -434,7 +434,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
                 <span className="wrap-names min-w-0">
                   <strong className="font-semibold">{name(s.person)}</strong> {e.split === "size" && <span className={`whitespace-nowrap ${small}`}>{many(s.weight, "person", "people")}</span>}
                   {e.split === "veg" && <span className={`whitespace-nowrap ${small}`}>{s.weight} non-veg</span>}
-                  {s.set && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {host.name}</span>}
+                  {s.set && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {mid(host.name)}</span>}
                 </span>
                 <strong className="whitespace-nowrap font-semibold tabular-nums">{rs(s.share)}</strong>
               </li>
@@ -447,7 +447,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
           See the bill
         </a>
       )}
-      <p className={small}>Added by {adder === "You" ? "you" : adder}</p>
+      <p className={small}>Added by {mid(adder === "You" ? "you" : adder)}</p>
       {canAdd && canChange(e, me) ? (
         <>
           <button type="button" className={outline} onClick={() => go({ is: "form", id: e.id })}>
@@ -461,11 +461,11 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
         <>
           <p>
             {e.addedBy === me && canAdd
-              ? `Only ${host.name} can change this, because ${host.name} has changed how it was paid or split.`
+              ? `Only ${mid(host.name)} can change this, because ${mid(host.name)} has changed how it was paid or split.`
               : `${canAdd ? "You can change only what you added. " : ""}${host.name}, the organiser, can change everything.`}
           </p>
           <a href={chatLink(host.phone, `Hi ${host.name}, about ${e.title} (${rs(e.amount)}) for ${eventName}: `)} target="_blank" rel="noopener noreferrer" className={outline}>
-            Ask {host.name} on WhatsApp
+            Ask {mid(host.name)} on WhatsApp
           </a>
         </>
       )}
@@ -508,7 +508,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
     if (!title.trim()) return setProblem("Say what it was for.");
     if (!paise) return setProblem("Type the amount in rupees.");
     if (!who.length) return setProblem("Tick at least one family.");
-    if (wrong) return setProblem(`${wrong} Ask ${host.name}, who set some of the shares.`);
+    if (wrong) return setProblem(`${wrong} Ask ${mid(host.name)}, who set some of the shares.`);
     run(() => saveFriendExpense(slug, { id: expense?.id ?? null, version: expense?.version ?? 0, title, amount, split, who }), (id) => attach(id!));
   };
 
@@ -557,7 +557,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
                     <input type="checkbox" className="h-6 w-6 shrink-0 accent-kumkum" checked={at >= 0} disabled={isSet(p.id)} onChange={() => setOut(at >= 0 ? [...out, p.id] : out.filter((x) => x !== p.id))} />
                     <span className="wrap-names min-w-0 flex-1">
                       <strong className="font-semibold">{name(p.id)}</strong> <span className={`whitespace-nowrap ${small}`}>{many(size, "person", "people")}</span>
-                      {isSet(p.id) && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {host.name}</span>}
+                      {isSet(p.id) && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {mid(host.name)}</span>}
                     </span>
                     <strong className="whitespace-nowrap font-semibold tabular-nums">{at >= 0 && paise ? rs(shares[at].share) : ""}</strong>
                   </label>
@@ -596,7 +596,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
             Leave the photo out
           </button>
         ) : (
-          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it. Is a number of people wrong, or should someone pay more or less? Ask {host.name}, who can change it.</p>
+          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it. Is a number of people wrong, or should someone pay more or less? Ask {mid(host.name)}, who can change it.</p>
         )}
       </form>
     </>
@@ -610,7 +610,7 @@ function Pay({ slug, eventName, host, busy, error, run, back, t, to, upi }: Ui &
     <>
       {back}
       <h1 className={H1}>
-        Pay {to} {rs(t.amount)}
+        Pay {mid(to)} {rs(t.amount)}
       </h1>
       <section className={`${box} flex flex-col gap-3`}>
         {upi ? (
@@ -627,7 +627,7 @@ function Pay({ slug, eventName, host, busy, error, run, back, t, to, upi }: Ui &
           <>
             <p>{to} hasn’t added a UPI ID here. Ask them how they’d like to be paid.</p>
             <a href={chatLink(to === host.name ? host.phone : null, `Hi ${to}, I owe you ${rs(t.amount)} for ${eventName}. What’s your UPI ID?`)} target="_blank" rel="noopener noreferrer" className={outline}>
-              Ask {to} on WhatsApp
+              Ask {mid(to)} on WhatsApp
             </a>
           </>
         )}

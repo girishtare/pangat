@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isFunctionIcon } from "@/lib/functionIcons";
 import { z } from "zod";
-import { istInputToIso, isValidDate } from "@/lib/events";
+import { istInputToIso, isoToIstInput, isValidDate } from "@/lib/events";
 import { normaliseMobile } from "@/lib/guestlist";
 import { hostGate, type HostContext } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
@@ -112,6 +112,9 @@ export async function saveEvent(slug: string, _prev: FormState, fd: FormData): P
     .safeParse({ yes: fd.get("yesShowRate"), pending: fd.get("pendingShowRate") });
   if (!nameEn || nameEn.length > 120) return { ok: false, message: "Enter the event's name (up to 120 characters)." };
   if (!cutoffAt) return { ok: false, message: "Choose when replies close." };
+  // By India date: replies may close on the day of the last function, not after it.
+  const lastDay = who.host.functions.map((f) => isoToIstInput(f.startsAt).slice(0, 10)).sort().at(-1);
+  if (lastDay && isoToIstInput(cutoffAt).slice(0, 10) > lastDay) return { ok: false, message: "Replies must close before the event is over. Choose an earlier date." };
   if (!rates.success) return { ok: false, message: "Show rates must be whole percentages from 0 to 100." };
   const bride = normaliseMobile(text(fd.get("contactBride")));
   const groom = normaliseMobile(text(fd.get("contactGroom")));
@@ -237,14 +240,16 @@ export async function inviteHost(slug: string, _prev: InviteState, fd: FormData)
   const whatsapp = whatsappLink(
     phone,
     `Hello ${fullName}, I've added you as a co-owner of ${eventName} on Pangat${isParty(who.host) ? "" : `, for ${sideWords(side)}`}. ` +
-      `Sign in at ${signIn} with ${email.data}${r.invited ? " (check your email to set a password, or use Google)" : ""}.`,
+      (r.invited
+        ? `Pangat has emailed ${email.data} a link to set a password. No email? Get a code at ${base}/sign-in, or use Google there, with the same address.`
+        : `Sign in at ${signIn} with ${email.data}.`),
   );
   revalidatePath("/host", "layout");
   if (r.invited) {
     return {
       ok: true,
       whatsapp,
-      message: `Invited ${fullName}. Pangat has emailed ${email.data} a link to set a password (check Spam or Promotions if it doesn't arrive); they can also sign in with Google using this address.`,
+      message: `Invited ${fullName}. Pangat has emailed ${email.data} a link to set a password (check Spam or Promotions if it doesn't arrive). They can also sign in with Google or a code by email at ${base}/sign-in, using this address.`,
     };
   }
   // They already have an account, so Supabase sends nothing: we send a note ourselves.
@@ -351,7 +356,7 @@ export async function resendHostInvite(slug: string, userId: string, _prev: Form
     }[r.error];
     return { ok: false, message };
   }
-  return done("Sent a fresh invitation link.");
+  return done(`Sent a fresh invitation link. If it doesn't arrive, they can get a code by email at ${base}/sign-in.`);
 }
 
 /* ---------- Deleting the event ---------- */
@@ -385,6 +390,7 @@ export async function cardUploadStart(
   if (!l || !sd) return { ok: false, message: "Choose a side, and English or Marathi." };
   const ext = CARD_TYPES[type];
   if (!ext) return { ok: false, message: "Please choose a PDF, or a JPG, PNG or WebP image." };
+  if (size === 0) return { ok: false, message: "That file is empty. Choose another one." };
   if (!(size > 0 && size <= CARD_MAX_BYTES)) return { ok: false, message: "The card must be under 20 MB." };
   const t = await cardUploadTarget(who.host.event.id, sd, l, ext);
   return { ok: true, url: t.url, path: t.path };

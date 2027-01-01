@@ -48,6 +48,31 @@ export async function toEvent(e: any): Promise<FriendEvent> {
   };
 }
 
+/* ---------- Signing in ---------- */
+
+/**
+ * Someone invited as a co-owner, or who signed up with a password, and hasn't
+ * confirmed their email gets Supabase's "Confirm sign up" email, which shows a
+ * code only to a login marked as a friend's (supabase/templates/confirm.html).
+ * Marks it, or they'd get a link while we ask for a code. Supabase doesn't
+ * save the mark itself for a login that exists. Never stops the code going.
+ */
+export async function wantsCode(email: string): Promise<void> {
+  try {
+    const db = admin();
+    const { data: id, error } = await db.rpc("user_id_by_email", { p_email: email });
+    if (error) throw error;
+    if (!id) return;
+    const { data, error: readError } = await db.auth.admin.getUserById(id as string);
+    if (readError) throw readError;
+    if (data.user.email_confirmed_at || data.user.user_metadata?.friend) return;
+    const { error: markError } = await db.auth.admin.updateUserById(id as string, { user_metadata: { friend: true } });
+    if (markError) throw markError;
+  } catch (err) {
+    console.error("code email not prepared", err);
+  }
+}
+
 /* ---------- Joining ---------- */
 
 export interface JoinTarget {

@@ -12,6 +12,7 @@ const MAX = 20 * 1024 * 1024;
 /** Checks a chosen file before anything is sent. Null = fine. */
 export function billFileProblem(f: File): string | null {
   if (!TYPES.includes(f.type)) return "Please choose a PDF, or a JPG, PNG or WebP image.";
+  if (f.size === 0) return "That file is empty. Choose another one.";
   if (f.size > MAX) return "The bill must be under 20 MB.";
   return null;
 }

@@ -117,10 +117,11 @@ export async function logChange(eventId: string, by: Actor, what: string): Promi
   if (error) console.error("change not listed", error.message);
 }
 
-/** What to call the owner in messages: the name on People helping (kept in step with Event settings). */
+/** What to call the owner in messages: the name on People helping (kept in step with Event settings). Never any part of their email. */
 export async function loadOwnerName(eventId: string, userId: string): Promise<string> {
   const { data } = await admin().from("helpers").select("full_name").eq("event_id", eventId).eq("host_user_id", userId).maybeSingle();
-  return ((data?.full_name as string | null) ?? "").split("@")[0].trim() || "You";
+  const name = ((data?.full_name as string | null) ?? "").trim();
+  return !name || name.includes("@") ? "You" : name;
 }
 
 /** Runs one of 0040's functions. "stale": something it relied on has changed. */

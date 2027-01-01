@@ -140,11 +140,14 @@ export async function loadGroupLink(eventId: string): Promise<{ code: string; op
 }
 
 /** A new code: the old link stops working at once. Also opens a closed link. */
-export async function replaceGroupLink(eventId: string): Promise<void> {
+/** Makes a new link; the old one stops working. Returns the new code. */
+export async function replaceGroupLink(eventId: string): Promise<string> {
   let code = "";
   while (code.length < 10) code += randomBytes(15).toString("base64").replace(/[^A-Za-z0-9]/g, "");
-  const { error } = await admin().from("events").update({ group_code: code.slice(0, 10), group_open: true }).eq("id", eventId);
+  code = code.slice(0, 10);
+  const { error } = await admin().from("events").update({ group_code: code, group_open: true }).eq("id", eventId);
   if (error) throw new Error(`replacing the group link failed: ${error.message}`);
+  return code;
 }
 
 export async function closeGroupLink(eventId: string): Promise<void> {
