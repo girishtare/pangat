@@ -148,6 +148,12 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - A friend's family keeps its name, reply and part in the shared costs. The login, contacts and groups go, and the email is removed from every guest list and contact list, also other hosts'.
     - Migration 0045 (additive: `delete_account_data`, service role only; SQL proof in `supabase/tests/0045_delete_account.sql`, always rolls back). Never delete a login any other way: owned events and contacts would be left behind or block it.
 
+17. Android app (owner, 1 Jan 2027: "lets build the app. name can be changed later"; rules in `docs/features/android-app/android-app-brief.md`). A Capacitor app in `mobile/` with its own screens, sharing `src/lib`; it reads `/api/app` (Bearer token, no cookies). **The first version only reads**; changes open the website.
+    - Name, id, web address and version: only in `mobile/app.config.json`. **No Google Play registration or upload until the owner has settled the name.**
+    - Installed apps can't be updated from here: in `src/lib/appApi.ts` add fields, never rename or remove them, or raise `MIN_APP`.
+    - Whatever a friend's answer carries must already be on their pages (`forFriend`, the host's switches).
+    - GitHub builds the file unsigned (`.github/workflows/android.yml`); the signing key is never in the repository. `mobile/` is left out of Vercel and of the website's type check.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

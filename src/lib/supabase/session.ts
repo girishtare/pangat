@@ -38,8 +38,9 @@ export async function hostClient(): Promise<SupabaseClient | null> {
  * `use` "send" writes no cookies: an action that sets one makes the browser
  * refresh the page, and after a new release that is a full reload, which threw
  * people off the code screen. A typed code needs nothing from the sending.
+ * "app" writes none either: the Android app keeps its own session.
  */
-export async function codeClient(use: "send" | "check"): Promise<SupabaseClient | null> {
+export async function codeClient(use: "send" | "check" | "app"): Promise<SupabaseClient | null> {
   const cfg = supabaseConfig();
   if (!cfg?.publishableKey) return null;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim();

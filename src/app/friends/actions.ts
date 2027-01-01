@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { safeNext } from "@/lib/auth";
-import { letInEmail, MAX_NAME, mid, readCode } from "@/lib/friends";
+import { emailOf, NOT_NOW, verifyCode } from "@/lib/codes";
+import { letInEmail, MAX_NAME, mid } from "@/lib/friends";
 import { friendGate } from "@/lib/guest";
 import { signedInUser } from "@/lib/host";
 import { sendCardMail } from "@/lib/mail";
@@ -23,8 +23,6 @@ export type Answer = { ok: true } | { ok: false; error: string };
 /** The link someone signs in from; null: none. */
 export type SignInFrom = { token: string } | { group: string } | null;
 const no = (error: string): Answer => ({ ok: false, error });
-const NOT_NOW = "Sign-in isn’t working right now. Please try again in a few minutes.";
-const emailOf = (v: unknown) => z.string().trim().toLowerCase().pipe(z.email().max(254)).safeParse(v);
 
 /** Google, coming back to `next` (their family's link, or the event they opened). */
 export async function googleTo(next: string): Promise<void> {
@@ -78,20 +76,8 @@ export async function sendCode(from: SignInFrom, address: string): Promise<Answe
 
 /** Checks the code; the right one signs this browser in. */
 export async function checkCode(address: string, digits: string): Promise<Answer> {
-  const email = emailOf(address);
-  const token = readCode(digits);
-  if (!email.success) return no("Check the email address.");
-  if (!token) return no("Type the whole code from the email.");
-  const supabase = await codeClient("check");
-  if (!supabase) return no(NOT_NOW);
-  const { error } = await supabase.auth.verifyOtp({ email: email.data, token, type: "email" });
-  if (!error) return { ok: true };
-  if (error.code === "over_request_rate_limit") return no("Too many tries just now. Wait a few minutes and try again.");
-  if (error.status && error.status >= 500) {
-    console.error("code check failed", error.status, error.code);
-    return no(NOT_NOW);
-  }
-  return no("That code isn’t right, or it’s too old. Check it, or send a new one.");
+  const r = await verifyCode("check", address, digits);
+  return r.ok ? { ok: true } : r;
 }
 
 /** Signs out and comes back to the same page, to use another email. */

@@ -1,0 +1,133 @@
+import { ArrowLeft, WifiOff } from "lucide-react";
+import type { ReactNode } from "react";
+import { todayIst } from "@lib/todo";
+import { shortStamp, shortTime } from "@lib/when";
+import type { Loaded } from "./api";
+
+export const n = (v: number) => v.toLocaleString("en-IN");
+export const many = (v: number, one: string, more: string) => `${n(v)} ${v === 1 ? one : more}`;
+/** Only web addresses become links, whatever was typed on the website. */
+export const safeUrl = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
+
+export function Head({ title, back, right, tabs }: { title: string; back?: () => void; right?: ReactNode; tabs?: ReactNode }) {
+  return (
+    <header className="head">
+      <div className="bar">
+        {back && (
+          <button type="button" className="icon" aria-label="Back" onClick={back}>
+            <ArrowLeft size={24} aria-hidden />
+          </button>
+        )}
+        <h1>{title}</h1>
+        {right}
+      </div>
+      {tabs}
+    </header>
+  );
+}
+
+export function Tabs<T extends string>({ items, current, pick }: { items: [T, string][]; current: T; pick: (t: T) => void }) {
+  return (
+    <nav className="tabs" aria-label="Event">
+      {items.map(([key, label]) => (
+        <button key={key} type="button" className="tab" aria-current={key === current ? "page" : undefined} onClick={() => pick(key)}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function Chips<T extends string>({ label, items, current, pick }: { label: string; items: [T, string][]; current: T; pick: (t: T) => void }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {items.map(([key, text]) => (
+        <button key={key} type="button" className="chip" aria-pressed={key === current} onClick={() => pick(key)}>
+          <span>{text}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="sect">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Row({ lead, title, sub, end, onClick, href, low }: { lead?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; onClick?: () => void; href?: string; low?: boolean }) {
+  const inside = (
+    <>
+      {lead}
+      <span className="grow">
+        <span style={{ display: "block" }}>{title}</span>
+        {sub && <span className="small soft" style={{ display: "block" }}>{sub}</span>}
+      </span>
+      {end && <span className="end">{end}</span>}
+    </>
+  );
+  const cls = `row${low ? " low" : ""}`;
+  if (href) return <a className={cls} href={href}>{inside}</a>;
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick}>
+      {inside}
+    </button>
+  ) : (
+    <div className={cls}>{inside}</div>
+  );
+}
+
+export const Avatar = ({ name, on = true }: { name: string; on?: boolean }) => (
+  <span className={`avatar${on ? " on" : ""}`} aria-hidden>
+    {[...name.trim()][0]?.toUpperCase() ?? "?"}
+  </span>
+);
+
+const when = (at: string) => (todayIst(Date.parse(at)) === todayIst() ? shortTime(at) : shortStamp(at));
+
+/** Above a page whose last refresh failed: what they see is from earlier. */
+export function Stale({ from }: { from: Loaded<unknown> }) {
+  if (!from.at || !from.problem) return null;
+  return (
+    <div className="note" role="status">
+      <WifiOff size={20} aria-hidden />
+      <p>
+        {from.problem === "none" ? "You’re offline." : "This couldn’t be updated just now."} This is what was saved at {when(from.at)}.
+      </p>
+    </div>
+  );
+}
+
+/** At the foot of a page: how fresh it is, and a way to look again. */
+export function Updated({ from }: { from: Loaded<unknown> }) {
+  if (!from.at) return null;
+  return (
+    <p className="small soft" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      Updated {when(from.at)}
+      <button type="button" className="btn text" disabled={from.busy} onClick={from.again}>
+        {from.busy ? "Updating" : "Update now"}
+      </button>
+    </p>
+  );
+}
+
+/** Nothing to show yet: loading, or why not. */
+export function Nothing({ from }: { from: Loaded<unknown> }) {
+  if (from.busy && !from.problem) return <p className="soft" role="status">Loading…</p>;
+  return (
+    <div className="card pad" role="alert">
+      <p>{from.problem === "gone" ? from.message : from.problem === "none" ? "You’re offline, and this hasn’t been opened on this phone before." : "This couldn’t be loaded just now."}</p>
+      {from.problem !== "gone" && (
+        <p style={{ paddingTop: 12 }}>
+          <button type="button" className="btn tonal" disabled={from.busy} onClick={from.again}>
+            Try again
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}

@@ -2,13 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { listMyEvents, signedInUser, type MyEvent } from "@/lib/host";
 import { sideName } from "@/lib/sides";
-import { forecast } from "@/lib/forecast";
+import { expectedLine } from "@/lib/expectedLine";
 import { KIND_NAME } from "@/lib/newEvent";
 import { loadDashboard } from "@/lib/store/supabase";
-import type { DashboardData } from "@/lib/types";
 import { getStore } from "@/lib/store";
 import { joinSavedEvents } from "@/lib/store/group";
-import { fullestDay, tripRange } from "@/lib/trip";
+import { tripRange } from "@/lib/trip";
 import { dayMonthYear } from "@/lib/when";
 import { invitedEvents, type InvitedEvent } from "./invited";
 import { ArrowRight, CalendarDays, PartyPopper, Plus } from "lucide-react";
@@ -16,23 +15,6 @@ import Dashboard from "./Dashboard";
 import AccountHeader from "./AccountHeader";
 
 export const dynamic = "force-dynamic";
-
-/** "25 expected", "19 expected for lunch"; nothing until there are guests. */
-function expectedLine(kind: string, data: DashboardData | null): string | null {
-  if (!data || data.facts.length === 0 || data.functions.length === 0) return null;
-  const rates = { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate };
-  const per = data.functions.map((fn) => ({ fn, expected: forecast(data.facts.filter((x) => x.functionId === fn.id), rates).expected }));
-  if (kind === "trip") {
-    const day = fullestDay(per.map(({ fn, expected }) => ({ startsAt: fn.startsAt, expected })));
-    return `${day.expected.toLocaleString("en-IN")} expected on ${day.when}`;
-  }
-  const wedding = per.find(({ fn }) => /^wedding$/i.test(fn.name.en.trim()));
-  const fed = per.filter(({ fn }) => fn.catered);
-  const top = wedding ?? (fed.length ? fed : per).reduce((a, b) => (b.expected > a.expected ? b : a));
-  const n = `${top.expected.toLocaleString("en-IN")} expected`;
-  if (wedding) return `${n} at the wedding`;
-  return per.length === 1 ? n : `${n} for ${top.fn.name.en.toLowerCase()}`;
-}
 
 export default async function HostHome({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const who = await signedInUser();
