@@ -266,12 +266,12 @@ export default async function GuestList({
         {guests.length > 0 && noMobile === 0 ? (
           <CountCard ok label={guests.length === 1 ? "It has a mobile" : `All ${n(guests.length)} have a mobile`} sub="Each can get its WhatsApp link" />
         ) : (
-          <CountCard value={n(noMobile)} label="have no mobile" sub="They can only reply by QR or phone" />
+          <CountCard value={n(noMobile)} label={noMobile === 1 ? "has no mobile" : "have no mobile"} sub="They can only reply by QR or phone" />
         )}
         {!host.event.secondLang ? null : guests.length > 0 && noMarathi === 0 ? (
           <CountCard ok label={guests.length === 1 ? "It has a Marathi name" : `All ${n(guests.length)} have a Marathi name`} sub="Their slips show it" />
         ) : (
-          <CountCard value={n(noMarathi)} label="have no Marathi name" sub="Their slip shows the English name" />
+          <CountCard value={n(noMarathi)} label={noMarathi === 1 ? "has no Marathi name" : "have no Marathi name"} sub="Their slip shows the English name" />
         )}
         {guests.length > 0 && notSent === 0 ? (
           <CountCard

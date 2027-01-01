@@ -263,3 +263,6 @@ export function letInEmail(o: { name: string; event: string; family: string; url
     siteUrl: new URL(o.url).origin,
   };
 }
+
+/** The host's name inside a sentence: "Ask the host" when they haven't given one. */
+export const mid = (name: string) => (name === "The host" ? "the host" : name);

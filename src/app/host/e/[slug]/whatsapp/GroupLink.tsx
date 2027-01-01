@@ -25,6 +25,7 @@ export interface GroupLinkProps {
 
 const card = "card min-w-0 p-[18px] sm:p-[22px]";
 const H = "font-display text-[1.25rem] text-ink";
+const codeOf = (url: string) => url.slice(url.lastIndexOf("/") + 1);
 const plain = "btn btn-quiet min-h-11 px-2";
 
 /** One link for the group, who signed in from it, and who has joined. The owner's. Design: 31 Dec. */
@@ -32,6 +33,11 @@ export default function GroupLink(p: GroupLinkProps) {
   const { slug, families, waiting, joined } = p;
   const [said, setSaid] = useState<{ at: "link" | "check" | "joined"; ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState<"new" | "close" | { id: string; name: string; family: string } | null>(null);
+  // A replaced link shows at once: the page's own copy comes a moment later,
+  // and until then Copy and Send would still hand out the dead one.
+  const [fresh, setFresh] = useState<{ was: string; code: string } | null>(null);
+  const now = (s: string) => (fresh && p.url === fresh.was ? s.replaceAll(codeOf(p.url), fresh.code) : s);
+  const [url, sendUrl] = [now(p.url), now(p.send)];
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, start] = useTransition();
 
@@ -40,6 +46,7 @@ export default function GroupLink(p: GroupLinkProps) {
     start(async () => {
       const r = await work().catch(() => ({ ok: false as const, error: "That didn’t save. Check your connection and try again." }));
       setAsk(null);
+      if (r.ok && r.code) setFresh({ was: p.url, code: r.code });
       const text = r.ok ? r.message : r.error;
       if (text) setSaid({ at, ok: r.ok, text });
     });
@@ -52,7 +59,7 @@ export default function GroupLink(p: GroupLinkProps) {
     );
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(p.url);
+      await navigator.clipboard.writeText(url);
       setSaid({ at: "link", ok: true, text: "Link copied." });
     } catch {
       setSaid({ at: "link", ok: false, text: "Your browser didn’t allow copying. Press and hold the link to copy it." });
@@ -113,11 +120,11 @@ export default function GroupLink(p: GroupLinkProps) {
               <br />
               Sign in to see it and reply:
               <br />
-              <span className="text-leaf underline [overflow-wrap:anywhere]">{p.url}</span>
+              <span className="text-leaf underline [overflow-wrap:anywhere]">{url}</span>
             </div>
             {status("link")}
             <div className="flex flex-wrap gap-2">
-              <a href={p.send} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
+              <a href={sendUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
                 <WhatsAppIcon className="h-5 w-5" />
                 Send on WhatsApp
               </a>

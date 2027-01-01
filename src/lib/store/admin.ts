@@ -859,6 +859,7 @@ export interface LookupHousehold {
   mobile: string | null;
   token: string;
   linkCode: string | null;
+  slipLang: "both" | "en" | "mr";
 }
 
 export interface LookupRequest {
@@ -869,10 +870,10 @@ export interface LookupRequest {
   matched: LookupHousehold | null;
 }
 
-const HH_COLS = "id, side, name_en, name_mr, mobile, token, link_code";
+const HH_COLS = "id, side, name_en, name_mr, mobile, token, link_code, slip_lang";
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 const toLookupHousehold = (r: any): LookupHousehold | null =>
-  r ? { id: r.id, side: r.side, nameEn: r.name_en, nameMr: r.name_mr, mobile: r.mobile, token: r.token, linkCode: r.link_code ?? null } : null;
+  r ? { id: r.id, side: r.side, nameEn: r.name_en, nameMr: r.name_mr, mobile: r.mobile, token: r.token, linkCode: r.link_code ?? null, slipLang: r.slip_lang === "en" || r.slip_lang === "mr" ? r.slip_lang : "both" } : null;
 
 export async function listPendingLookups(eventId: string): Promise<LookupRequest[]> {
   const { data, error } = await admin()

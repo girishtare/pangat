@@ -12,7 +12,8 @@ import { newShortCode, newToken } from "@/lib/token";
 
 // The group link, who signed in from it, and guests' details: the event's owner only.
 
-export type Answer = { ok: true; message: string } | { ok: false; error: string };
+/** `code`: the new group link's. */
+export type Answer = { ok: true; message: string; code?: string } | { ok: false; error: string };
 
 async function asOwner(slug: string, work: (host: HostContext) => Promise<Answer>): Promise<Answer> {
   const gate = await hostGate(slug);
@@ -32,8 +33,8 @@ async function asOwner(slug: string, work: (host: HostContext) => Promise<Answer
 
 export async function newLinkAction(slug: string): Promise<Answer> {
   return asOwner(slug, async (host) => {
-    await replaceGroupLink(host.event.id);
-    return { ok: true, message: "New link ready. The old one no longer works, so send this one to the group." };
+    const code = await replaceGroupLink(host.event.id);
+    return { ok: true, code, message: "New link ready. The old one no longer works, so send this one to the group." };
   });
 }
 

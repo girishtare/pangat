@@ -222,7 +222,7 @@ export default async function WhatsApp({
               {sentCount.toLocaleString("en-IN")} sent · {repliedOut.toLocaleString("en-IN")} replied
               {kind === "reminder"
                 ? ` (reminders go to households waiting) · ${notOnWa.toLocaleString("en-IN")} not on WhatsApp (card only or no mobile), left out`
-                : `, left out · ${allNoMobile.toLocaleString("en-IN")} have no mobile`}
+                : `, left out · ${allNoMobile.toLocaleString("en-IN")} ${allNoMobile === 1 ? "has" : "have"} no mobile`}
             </p>
           </div>
           <nav aria-label="Which households" className={switchBox}>

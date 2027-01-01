@@ -241,6 +241,7 @@ export async function billUploadStart(
   if ("error" in who) return { ok: false, message: who.error };
   const ext = BILL_TYPES[type];
   if (!ext) return { ok: false, message: "Please choose a PDF, or a JPG, PNG or WebP image." };
+  if (size === 0) return { ok: false, message: "That file is empty. Choose another one." };
   if (!(size > 0 && size <= BILL_MAX_BYTES)) return { ok: false, message: "The bill must be under 20 MB." };
   if (!(await hasExpense(billTable(who.host.event.kind), who.host.event.id, expenseId))) return { ok: false, message: "That expense is no longer there. Reload the page." };
   const t = await billUploadTarget(who.host.event.id, expenseId, ext);

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { arrivedText, canChange, expenseChange, friendDraft, MAX_FRIEND_TITLE, removedText, type FriendAccess, type FriendExpense } from "@/lib/friends";
+import { arrivedText, canChange, expenseChange, friendDraft, MAX_FRIEND_TITLE, mid, removedText, type FriendAccess, type FriendExpense } from "@/lib/friends";
 import { costsFor, friendGate } from "@/lib/guest";
 import { advanceFrom, askOf, balances, readExpense, whoPaysWhom, type Person, type SharedBook } from "@/lib/sharedExpenses";
 import { BILL_MAX_BYTES, BILL_TYPES, billExists, billUploadTarget, setBill } from "@/lib/store/expenses";
@@ -38,7 +38,7 @@ async function asFriend(slug: string, work: (c: Ctx) => Promise<string | Result 
     const { book, me: id, advances } = await costsFor(friend);
     const me = book.people.find((p) => p.id === id);
     if (!book.splitting) return { ok: false, error: `${event.hostName} isn’t splitting the costs at the moment.` };
-    if (!me) return { ok: false, error: `You’re not sharing these costs. Ask ${event.hostName} to add you.` };
+    if (!me) return { ok: false, error: `You’re not sharing these costs. Ask ${mid(event.hostName)} to add you.` };
     const r = await work({ eventId: event.id, userId, hostName: event.hostName, access: event.access, book, me, advances, by: { name: friend.name, person: me.id } });
     if (typeof r === "string") return { ok: false, error: r };
     revalidatePath(`/e/${slug}/costs`);
@@ -65,11 +65,11 @@ export async function saveFriendExpense(slug: string, sent: FriendExpense): Prom
     if (!c.access.add) return `${c.hostName} has switched adding off.`;
     const saved = sent.id === null ? undefined : own(c, sent.id, sent.version);
     if (typeof saved === "string") return saved;
-    if (!saved && !c.me.sharing) return `You’re not sharing these costs. Ask ${c.hostName} to add you.`;
+    if (!saved && !c.me.sharing) return `You’re not sharing these costs. Ask ${mid(c.hostName)} to add you.`;
     if (String(sent.title).trim().length > MAX_FRIEND_TITLE) return `Keep what it was to ${MAX_FRIEND_TITLE} characters.`;
     if (sent.split !== "size" && sent.split !== "equal") return "Choose who shares it.";
     const set = saved?.shares.filter((s) => s.set).map((s) => s.person) ?? [];
-    if (set.length && (sent.split !== saved!.split || set.some((id) => !sent.who?.includes(id)))) return `${c.hostName} has set some of these shares, so only ${c.hostName} can change who shares it.`;
+    if (set.length && (sent.split !== saved!.split || set.some((id) => !sent.who?.includes(id)))) return `${c.hostName} has set some of these shares, so only ${mid(c.hostName)} can change who shares it.`;
     const may = new Set([...c.book.people.filter((p) => p.sharing).map((p) => p.id), ...(saved?.shares ?? []).map((s) => s.person)]);
     if (!Array.isArray(sent.who) || sent.who.some((id) => !may.has(id))) return STALE;
     // In the page's order, so the shares come out as it showed them.
@@ -96,6 +96,7 @@ type Upload = { ok: true; url: string; path: string } | { ok: false; message: st
 export async function friendBillStart(slug: string, id: string, size: number, type: string): Promise<Upload> {
   const ext = Object.hasOwn(BILL_TYPES, type) ? BILL_TYPES[type] : null;
   if (!ext) return { ok: false, message: "Please choose a PDF, or a JPG, PNG or WebP image." };
+  if (size === 0) return { ok: false, message: "That file is empty. Choose another one." };
   if (!(size > 0 && size <= BILL_MAX_BYTES)) return { ok: false, message: "The bill must be under 20 MB." };
   let target: { url: string; path: string } | null = null;
   const r = await asFriend(slug, async (c) => {

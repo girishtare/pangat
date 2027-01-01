@@ -4,6 +4,7 @@ import { signedInUser } from "@/lib/host";
 import { mailConfigured } from "@/lib/mail";
 import { chatLink } from "@/lib/sharedExpenses";
 import { isDemo } from "@/lib/store";
+import { mid } from "@/lib/friends";
 import { joinTarget, membershipOf } from "@/lib/store/friends";
 import { hostClient } from "@/lib/supabase/session";
 import { isPlausibleToken } from "@/lib/token";
@@ -79,11 +80,11 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
       <Frame title={event.name} line={householdName}>
         <h1 className={H1}>Waiting for a yes</h1>
         <p>
-          {first ? `${first} has already joined for this family, so ${first} or ${event.hostName} needs` : `${event.hostName} needs`} to let you in, {m.name}.{" "}
+          {first ? `${first} has already joined for this family, so ${first} or ${mid(event.hostName)} needs` : `${event.hostName} needs`} to let you in, {m.name}.{" "}
           {mailConfigured() ? "You’ll get an email when they do." : "Open this page again once they have."}
         </p>
         <a href={chatLink(null, ask)} target="_blank" rel="noopener noreferrer" className={primary}>
-          Message {first ?? event.hostName} on WhatsApp
+          Message {first ?? mid(event.hostName)} on WhatsApp
         </a>
         <a href={here} className={outline}>
           Check again

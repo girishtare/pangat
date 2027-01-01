@@ -58,6 +58,8 @@ export default function AddHouseholdForm({
   const form = useRef<HTMLFormElement>(null);
   const then = useRef<"new" | "close">("new");
   const [saving, setSaving] = useState<"new" | "close" | null>(null);
+  /** The browser has stopped a later save itself, so the last answer no longer applies. */
+  const [stale, setStale] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const second = useSecondLang();
   const s = useMarathiSuggest();
@@ -73,6 +75,7 @@ export default function AddHouseholdForm({
     const submitter = (e.nativeEvent as SubmitEvent).submitter;
     then.current = submitter instanceof HTMLButtonElement && submitter.value === "close" ? "close" : "new";
     setSaving(then.current);
+    setStale(false);
     action(e);
   };
 
@@ -136,7 +139,7 @@ export default function AddHouseholdForm({
 
   return (
     <>
-      <form ref={form} onSubmit={onSubmit} className="mt-3 space-y-3">
+      <form ref={form} onSubmit={onSubmit} onInvalidCapture={() => setStale(true)} className="mt-3 space-y-3">
         <fieldset className={group}>
           <legend className={legend}>Name</legend>
           <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
@@ -305,7 +308,7 @@ export default function AddHouseholdForm({
         {/* Always in view at the bottom of the pop-up. "Add new" comes first, so Enter in a box picks it. */}
         <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-4 flex flex-col gap-2 border-t border-line bg-card px-5 py-3 sm:flex-row sm:items-center">
           <p role="status" aria-live="polite" className="min-w-0 flex-1 text-sm font-semibold">
-            {state && !state.ok ? (
+            {state && !state.ok && !stale ? (
               <span className="text-danger" role="alert">
                 {state.error}
                 {state.check?.rows.flatMap((r) => r.errors).map((e) => (
