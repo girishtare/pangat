@@ -171,7 +171,7 @@ export function displayPhone(mobile: string | null): string | null {
   const digits = local.replace(/\D/g, "");
   const code = COUNTRIES.find((c) => c.iso === iso)!.code;
   if (!digits || mobile.replace(/\D/g, "") !== code + digits) return mobile;
-  const cut = code === "91" ? [5] : ({ 7: [3], 8: [4], 9: [2, 5], 10: [3, 6] } as Record<number, number[]>)[digits.length] ?? [3, 6, 9];
+  const cut = code === "91" ? [5] : code === "44" && digits.length === 10 ? [4] : ({ 7: [3], 8: [4], 9: [2, 5], 10: [3, 6] } as Record<number, number[]>)[digits.length] ?? [3, 6, 9];
   const parts = [0, ...cut].map((from, k) => digits.slice(from, cut[k])).filter(Boolean);
   return `+${code} ${parts.join(" ")}`;
 }

@@ -56,7 +56,6 @@ export default function HostGuests({ e, open }: { e: AppHostEvent; open: (d: Det
       )}
       {e.edit && (
         <>
-          <div className="fab-space" />
           <button type="button" className="fab" onClick={() => open({ is: "add" })}>
             <Plus size={24} aria-hidden /> Add a family
           </button>

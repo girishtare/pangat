@@ -3,14 +3,14 @@
 :root {
   color-scheme: light;
   --bg: #f8faf8; --card: #fff; --sc: #eaeeea; --bar: #eef2ee; --box: #e2e7e3; --ink: #191c1b; --soft: #3f4941; --line: #d8dfd9; --edge: #6f7972;
-  --pri: #005230; --onpri: #fff; --pric: #ddede3; --onpric: #003d23; --sec: #7a4800; --secc: #fdecd8; --err: #ba1a1a;
+  --pri: #005230; --onpri: #fff; --pric: #ddede3; --onpric: #003d23; --sec: #7a4800; --secc: #fdecd8; --err: #ba1a1a; --onerr: #fff;
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 :root[data-look="dark"] {
   color-scheme: dark;
   --bg: #101412; --card: #1a1f1c; --sc: #2a312d; --bar: #1c211e; --box: #333a36; --ink: #e1e3df; --soft: #bfc9c0; --line: #333b36; --edge: #89938b;
-  --pri: #8fd6ad; --onpri: #00391f; --pric: #0f4a30; --onpric: #c4f0d5; --sec: #ffcf9a; --secc: #4a2f08; --err: #ffb4ab;
+  --pri: #8fd6ad; --onpri: #00391f; --pric: #0f4a30; --onpric: #c4f0d5; --sec: #ffcf9a; --secc: #4a2f08; --err: #ffb4ab; --onerr: #690005;
 }
 [hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +35,7 @@ button { border: 0; margin: 0; padding: 0; background: transparent; text-align: 
 .page { min-height: 100svh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
 .head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-top: var(--top); }
 .bar { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 0 4px; }
-.bar h1 { flex: 1; min-width: 0; font-size: 1.375rem; line-height: 1.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 12px; }
+.bar h1 { flex: 1; min-width: 0; font-size: 1.375rem; line-height: 1.75rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-left: 12px; }
 .bar button + h1 { padding-left: 4px; }
 .icon { width: 48px; height: 48px; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .icon:active, .row:active, .tab:active { background: var(--sc); }
@@ -113,11 +113,49 @@ textarea.field { min-height: 96px; padding: 14px 16px; resize: none; display: bl
 .foot p { flex: 1 0 100%; }
 .btn.bad { color: var(--err); }
 .fab { position: fixed; z-index: 2; right: max(16px, calc(50vw - 304px)); bottom: calc(16px + var(--bottom)); min-height: 56px; padding: 8px 20px 8px 16px; border-radius: 16px; display: inline-flex; align-items: center; gap: 12px; background: var(--pri); color: var(--onpri); font-size: 0.9375rem; font-weight: 500; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
-.fab-space { height: 48px; }
+/* The last line of the page stays clear of the button. */
+main:has(.fab) { padding-bottom: calc(64px + 2.5rem + var(--bottom)); }
 .error { color: var(--err); font-weight: 500; }
-.sumup { background: var(--bg); padding: 4px 16px 8px; border-top: 1px solid var(--line); }
-.sumup div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
-.sumup h3 { font-weight: 500; padding-top: 8px; }
+
+/* Costs */
+select.field { appearance: none; padding-right: 40px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%); background-size: 6px 6px; background-position: right 22px center, right 16px center; background-repeat: no-repeat; }
+input[type="date"].field { min-width: 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: 16px 12px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.apart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.ask { font-size: 1.375rem; line-height: 1.75rem; }
+.amount { font-size: 1.75rem; line-height: 2.25rem; }
+.figure { text-align: center; padding: 16px 0; }
+.figure .num { font-size: 1.75rem; line-height: 2.25rem; }
+.meter { height: 8px; border-radius: 4px; background: var(--card); margin: 8px 0; overflow: hidden; }
+.meter div { height: 100%; background: var(--pri); }
+.pick { cursor: pointer; position: relative; }
+.pick:focus-within { outline: 3px solid var(--sec); outline-offset: 2px; }
+.btn.start { align-self: flex-start; padding-left: 0; text-align: left; }
+.lined + .lined { border-top: 1px solid var(--line); }
+.lined > .row + .row { border-top: 0; }
+.line-btn { min-height: 48px; }
+.sharer { flex-wrap: wrap; gap: 4px 8px; }
+.sharer > .tick { flex: 1 1 5.5rem; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 12px; }
+.part { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
+.part .btn { padding: 8px; }
+.count { display: inline-flex; align-items: center; }
+.count .icon { color: var(--pri); }
+.count .icon:disabled { opacity: 0.4; }
+.count b { min-width: 1.5rem; text-align: center; }
+.field.pays { width: 6rem; min-height: 48px; padding: 8px 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.field.pays.set { border: 2px solid var(--sec); background: var(--secc); }
+.todo { flex-wrap: wrap; gap: 4px 12px; }
+.todo .grow { flex: 1 1 7rem; }
+.minis { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.btn.mini { padding: 8px 16px; }
+.sumline { color: var(--pri); font-weight: 500; }
+.note.block { display: block; }
+.note.block .acts { padding-top: 12px; }
+.note .btn.line { color: inherit; border-color: currentcolor; }
+.quote { background: var(--sc); border-radius: 12px; padding: 12px 16px; font-size: 0.875rem; line-height: 1.25rem; }
+.snack { position: fixed; z-index: 3; left: max(16px, calc(50vw - 304px)); right: max(16px, calc(50vw - 304px)); bottom: calc(88px + var(--bottom)); padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
+.snack.bad { background: var(--err); color: var(--onerr); }
 
 .welcome { padding: calc(64px + var(--top)) 24px calc(24px + var(--bottom)); min-height: 100svh; gap: 16px; }
 .welcome h1 { font-size: 1.75rem; line-height: 2.25rem; }

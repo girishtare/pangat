@@ -6,14 +6,14 @@ Design (Girish approved building it on 1 Jan 2027): https://claude.ai/artifact/P
 
 - A [Capacitor](https://capacitorjs.com/docs) app in `mobile/`: its own screens (React), shown by Android's own browser engine inside the app. It isn't the website in a frame.
 - It uses the website's sums and wording from `src/lib` (imported as `@lib/…`), so the app and the website can't show different figures.
-- It reads from and writes to `/api/app` on the website. It never talks to Supabase itself and holds no keys.
+- It reads from and writes to `/api/app` on the website and holds no keys. The one thing it sends to Supabase itself is a bill's file, through a one-time link (`files` in `mobile/app.config.json` is the only other address it may reach).
 - Why not the others: a Kotlin app means writing and fixing everything twice; wrapping the website gives the website's look and nothing offline.
 
 ## What it does
 
-Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Since 0.5 it also changes replies and the guest list (below). Anything else that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
+Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Since 0.5 it also changes replies and the guest list, since 0.6 expenses, bills, advances, payments and settling up (below). Anything else that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
 
-Not built: changing expenses, advances, invitations or settings, clearing a reply, changing anything in a wedding, adding from Contacts, the phone or Excel, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), bills, a wedding's Plan pages, Marathi and Hindi.
+Not built: changing invitations or settings, costs in Excel, clearing a reply, changing anything in a wedding, adding from Contacts, the phone or Excel, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), a wedding's Plan pages, Marathi and Hindi.
 
 ## Making changes (0.5; owner, 1 Jan 2027: "B", replies and the guest list first)
 
@@ -22,6 +22,14 @@ Not built: changing expenses, advances, invitations or settings, clearing a repl
 - **Nobody's reply is silently overwritten.** A reply is sent with the `updated_at` of each part as the phone saw it. If that has moved on, nothing is saved, and the app shows what it says now with Keep that reply / Save mine instead (`saveRepliesIfSame`). A family's details are merged field by field: two hosts changing different things both keep theirs, the same thing to different values asks (`src/lib/appForms.ts`).
 - **No connection: nothing is saved and nothing is kept to send later**, as by then it could undo what someone else said. What was typed stays on the screen. If only the answer got lost, saving again is safe: nothing is added or saved twice.
 - The website's own pages still save over whatever is there, as before.
+
+## Costs (0.6; owner, 1 Jan 2027: "Yes, build them next")
+
+- Every kind of event but a wedding, like the guest list. The owner can do everything the website can except Excel; a friend pays, adds what their family paid, and changes or deletes only their own.
+- The rules are in `src/lib/costChanges.ts`, which the website's pages and the app (`src/lib/appCosts.ts`) both call; what the form works out as you type is in `src/lib/costForm.ts`, used by both forms.
+- **Nobody's change is silently overwritten.** An expense goes with its `version`; who's sharing is merged row by row and box by box; an advance goes with what was asked before (`src/lib/appCostForms.ts`). A save whose answer got lost can be sent again without doubling anything.
+- A bill: the app asks `/api/app/events/<slug>/bill` for a one-time link and sends the file to storage. A photo is made smaller first (2,000 px). A new expense is saved first, then its bill; if only the bill fails, the app says so. The phone's camera app takes the photo, so the app has no camera permission; the original in the app's own folder is deleted at the next start.
+- Paying opens the phone's UPI app with the amount filled in. Pangat never knows whether it was paid: the friend says so and the host confirms.
 
 ## Name, icon, address
 
@@ -32,7 +40,7 @@ Not built: changing expenses, advances, invitations or settings, clearing a repl
 
 ## /api/app
 
-- `code`, `verify`, `refresh`, `signout`, `events`, `events/<slug>`, `events/<slug>/change`. Types in `src/lib/appApi.ts`, shared by both ends.
+- `code`, `verify`, `refresh`, `signout`, `events`, `events/<slug>`, `events/<slug>/change`, `events/<slug>/bill`. Types in `src/lib/appApi.ts`, shared by both ends.
 - Signing in is by a token the app keeps (`Authorization: Bearer`), never a cookie. Supabase is asked about it on every request.
 - Hosts read as themselves, so row-level security applies. A friend's answer carries only what their pages on the website show: the host's switches and `forFriend` apply, and costs stay out until the host splits them.
 - Installed apps can't be changed from here. Add fields; don't rename or remove them. If that can't be avoided, raise `MIN_APP`, and older apps ask for an update.

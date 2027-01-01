@@ -609,6 +609,17 @@ export interface SharerDraft {
   sharing: boolean;
 }
 
+/** Ask for an advance, as typed. */
+export interface AskDraft {
+  mode: AskMode;
+  rate: string;
+  by: string;
+  why: string;
+  upi: string;
+  /** Who is asked, with their own amount for "Different amounts". */
+  people: { id: string; amount: string }[];
+}
+
 /* ---------- WhatsApp ---------- */
 
 const upiLine = (upi: string | null) => (upi ? ` UPI: ${upi}` : "");
@@ -620,6 +631,11 @@ export function askMessage(o: { name: string; amount: number; host: string; even
 
 export function settleMessage(o: { name: string; amount: number; to: string; event: string; upi: string | null }): string {
   return `Hi ${o.name}, to settle up for ${o.event}, please pay ${formatRupees(o.amount)} to ${o.to}.${upiLine(o.upi)}`;
+}
+
+/** One message for the group: who pays whom. No UPI IDs: those are only for whoever owes that person. */
+export function settleAllMessage(o: { event: string; lines: { from: string; to: string; amount: number }[]; seeIt: boolean }): string {
+  return `To settle up for ${o.event}:\n${o.lines.map((l) => `${l.from} pays ${l.to} ${formatRupees(l.amount)}`).join("\n")}${o.seeIt ? "\nSign in to Pangat to see how it adds up." : ""}`;
 }
 
 export const squareMessage = (event: string) => `${event}: all the costs are settled. Nobody owes anybody. Thank you!`;

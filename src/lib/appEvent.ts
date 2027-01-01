@@ -12,7 +12,7 @@ import { publicBaseUrl } from "./site";
 import { getStore } from "./store";
 import { loadNudges } from "./store/admin";
 import { loadExpenses } from "./store/expenses";
-import { headsPerFunction, listMembers, whoIsComing, type FriendContext } from "./store/friends";
+import { headsPerFunction, listMembers, loadAccess, whoIsComing, type FriendContext } from "./store/friends";
 import { loadBook, loadFamilies, loadOwnerName } from "./store/sharedExpenses";
 import { listGuests, loadDashboard } from "./store/supabase";
 import { todayIst } from "./todo";
@@ -22,7 +22,7 @@ import { todayIst } from "./todo";
 /** As the host, else as a friend; null when they can't see it. */
 export const appEvent = async (who: Who, slug: string): Promise<AppEvent | null> => (await asHost(who, slug)) ?? (await asGuest(who, slug));
 
-/** The app changes the guest list of every kind of event but weddings. */
+/** The app changes the guest list and the costs of every kind of event but weddings. */
 export const canEdit = (kind: string) => kind !== "wedding";
 
 type Who = Extract<SignedIn, { ok: true }>;
@@ -76,10 +76,15 @@ async function hostCosts(host: HostContext): Promise<AppHostEvent["costs"]> {
   const { event } = host;
   if (!host.canManage || !pageShown(event, "expenses")) return null;
   if (event.kind === "wedding") return { is: "wedding", ...(await loadExpenses(host.client, event.id)) };
-  const [saved, families, name] = await Promise.all([loadBook(host.client, event.id), loadFamilies(host.client, event.id), loadOwnerName(event.id, host.userId)]);
+  const [saved, families, name, access] = await Promise.all([
+    loadBook(host.client, event.id),
+    loadFamilies(host.client, event.id),
+    loadOwnerName(event.id, host.userId),
+    hasFriends(event.kind) ? loadAccess(event.id) : null,
+  ]);
   const book = withReplies(saved, families, name);
   const last = host.functions.map((f) => todayIst(Date.parse(f.startsAt))).sort().at(-1) ?? null;
-  return { is: "shared", book, advances: isCollecting(book, last, todayIst()) };
+  return { is: "shared", book, advances: isCollecting(book, last, todayIst()), edit: { families, friendsSee: !!access?.signIn && access.costs } };
 }
 
 /** What the friend's pages show, and nothing more: the host's switches and forFriend apply. */
@@ -117,5 +122,5 @@ async function friendCosts(friend: FriendContext): Promise<AppGuestEvent["costs"
   const { book, me, advances } = await costsFor(friend);
   // Until the host splits the costs, friends see none of them.
   if (!book.splitting) return { book: EMPTY_BOOK, me: null, advances: false };
-  return { book: forFriend(book, me), me, advances };
+  return { book: forFriend(book, me), me, advances, canAdd: friend.event.access.add };
 }

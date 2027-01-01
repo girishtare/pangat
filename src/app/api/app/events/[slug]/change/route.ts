@@ -1,12 +1,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { AppChange, AppChanged, AppFamilyForm } from "@/lib/appApi";
+import type { AppChange, AppChanged, AppCostChange, AppFamilyForm } from "@/lib/appApi";
+import { friendCost, hostCost } from "@/lib/appCosts";
 import { appEvent, canEdit } from "@/lib/appEvent";
 import { familyForm, mergeForm } from "@/lib/appForms";
 import { answer, asUser, refuse } from "@/lib/appRoute";
 import { addFamily, householdFor, recordAnswers, removeFamily, saveDetails, type Done } from "@/lib/guestChanges";
+import { refused, type Outcome } from "@/lib/costChanges";
 import { friendOf } from "@/lib/guest";
 import { hostOf, type HostContext, type SignedIn } from "@/lib/host";
+import { NEW_HOST } from "@/lib/sharedExpenses";
 import { getStore } from "@/lib/store";
 import { saveRepliesIfSame } from "@/lib/store/supabase";
 import { answersSchema, normalise } from "@/lib/validate";
@@ -17,15 +20,56 @@ const id = z.uuid();
 const line = z.string().max(1000);
 const seen = z.record(z.string(), z.string().max(60));
 const form = z.object({ name: line, nameMr: line, mobile: line, email: line, place: line, lang: z.enum(["both", "en", "mr"]), count: line, notes: line, groupId: line, functionIds: z.array(id).max(20) });
+/** Someone in the book; the host's stand-in has no id of its own until the first save. */
+const person = z.union([id, z.literal(NEW_HOST)]);
+const count = z.int().min(0);
+const again = z.boolean().optional();
+const who = z.array(person).max(1000);
+const typed = z.record(person, line);
+const sharing = { size: count, nonveg: count, sharing: z.boolean() };
 const change = z.discriminatedUnion("do", [
   z.object({ do: z.literal("reply"), answers: answersSchema, seen }),
   z.object({ do: z.literal("reply-for"), id, answers: answersSchema, seen }),
   z.object({ do: z.literal("add"), now: form }),
   z.object({ do: z.literal("edit"), id, was: form, now: form }),
   z.object({ do: z.literal("delete"), id }),
+  z.object({
+    do: z.literal("cost"),
+    splitting: z.boolean(),
+    again,
+    cost: z.object({
+      id: id.nullable(), version: count, title: line, split: line, dueDate: line, vendor: line, functionId: line, category: line, notes: line,
+      pricing: z.object({ price: line, discount: line, discountKind: line, gst: line, gstOther: line, gstMode: line }),
+      payments: z.array(z.object({ by: person, amount: line, paidOn: line, method: line })).max(100),
+      who, heads: z.record(person, count), set: typed, exact: typed,
+    }),
+  }),
+  z.object({ do: z.literal("cost-delete"), id, version: count }),
+  z.object({
+    do: z.literal("sharers"),
+    start: z.boolean(),
+    shareOld: z.boolean(),
+    rows: z.array(z.object({ id: person.optional(), householdId: id.optional(), name: line.optional(), mobile: line.optional(), ...sharing, was: z.object(sharing).nullable() })).max(1000),
+  }),
+  z.object({ do: z.literal("stop-splitting") }),
+  z.object({ do: z.literal("take-out"), person, pick: z.enum(["back", "keep", "some"]), still: z.array(id).max(2000), put: z.int(), share: z.int() }),
+  z.object({ do: z.literal("ask"), seen: z.string().max(50_000), ask: z.object({ mode: z.enum(["person", "family", "own"]), rate: line, by: line, why: line, upi: line, people: z.array(z.object({ id: person, amount: line })).max(1000) }) }),
+  z.object({ do: z.literal("ask-sent"), person }),
+  z.object({ do: z.literal("advance"), person, amount: line, paidOn: line, method: line, had: count }),
+  z.object({ do: z.literal("advance-undo"), person, had: count }),
+  z.object({ do: z.literal("settling"), on: z.boolean() }),
+  z.object({ do: z.literal("paid"), from: person, to: person, amount: count }),
+  z.object({ do: z.literal("paid-undo"), id }),
+  z.object({ do: z.literal("my-cost"), again, cost: z.object({ id: id.nullable(), version: count, title: line, amount: line, split: line, who }) }),
+  z.object({ do: z.literal("my-cost-delete"), id, version: count }),
+  z.object({ do: z.literal("i-paid"), to: person, amount: count, kind: z.enum(["settle", "advance"]), method: z.enum(["upi", "cash"]) }),
+  z.object({ do: z.literal("i-paid-undo"), id }),
+  z.object({ do: z.literal("arrived"), id, yes: z.boolean() }),
+  z.object({ do: z.literal("upi"), upi: line }),
+  z.object({ do: z.literal("bill"), id, path: line.nullable() }),
 ]) satisfies z.ZodType<AppChange>;
 
-type Result = Done & { changed?: true };
+type Result = Done & { changed?: true; id?: string };
 const no = (message: string, changed?: true): Result => ({ ok: false, message, ...(changed && { changed }) });
 
 /** One change from the app, by the website's own rules. Answers with the event as it is afterwards. */
@@ -39,15 +83,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (result.ok) revalidatePath("/host", "layout");
     // Saved is saved: failing to read the event back must not look like a failed save.
     const event = result.ok || result.changed ? await appEvent(who, slug).catch((err) => (console.error("event not read after a change", err), null)) : null;
-    return answer((result.ok ? { ok: true, event } : { ok: false, error: result.message, ...(result.changed && { changed: true, event }) }) satisfies AppChanged);
+    return answer((result.ok ? { ok: true, ...(result.id && { id: result.id }), event } : { ok: false, error: result.message, ...(result.changed && { changed: true, event }) }) satisfies AppChanged);
   });
 }
+
+type Guests = Exclude<AppChange, AppCostChange>;
+const isGuests = (c: AppChange): c is Guests => ["reply", "reply-for", "add", "edit", "delete"].includes(c.do);
+
+const inWords = (r: Outcome): Result =>
+  refused(r) ? (typeof r === "string" ? no(r) : no("This changed a moment ago, so nothing was saved. Look at it as it is now, then try again.", true)) : { ok: true, message: "", ...(r?.id && { id: r.id }) };
 
 async function make(who: Extract<SignedIn, { ok: true }>, slug: string, c: AppChange): Promise<Result | null> {
   if (c.do === "reply") return ownReply(who, slug, c);
   const gate = await hostOf(who, slug);
+  if (!gate.ok && !isGuests(c)) {
+    const friend = await friendOf(who, slug);
+    return friend && inWords(await friendCost(friend, who.userId, c));
+  }
   if (!gate.ok) return null;
   const { host } = gate;
+  if (!isGuests(c)) return inWords(await hostCost(host, c));
   if (!canEdit(host.event.kind)) return no("Weddings are changed on the website for now.");
   if (c.do === "add") {
     const r = await addFamily(host, toFields(host, c.now, "add"));

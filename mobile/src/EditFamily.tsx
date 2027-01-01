@@ -1,28 +1,20 @@
 import { Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { AppChange, AppFamily, AppFamilyForm, AppHostEvent } from "@lib/appApi";
 import { SECOND_LANGUAGES } from "@lib/languages";
 import { displayPhone } from "@lib/outreach";
 import { change } from "./api";
 import type { FormPage } from "./Reply";
-import { Chips, Head, Section, Stepper } from "./ui";
+import { Box, Chips, Clash, Head, Section, Stepper, Sure } from "./ui";
 
 // Adding a family and editing one. The website does the checking.
 
-const START = "+91 ";
+export const START = "+91 ";
 /** As typed, without the spaces; only the country code is no number at all. */
-const phone = (typed: string) => {
+export const phone = (typed: string) => {
   const v = typed.replace(/[^\d+]/g, "");
-  return v.replace(/\+/g, "").length < 4 ? "" : v;
+  return v === "+" || v === START.trim() ? "" : v;
 };
-
-const Box = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) => (
-  <label>
-    <span className="label">{label}</span>
-    {children}
-    {hint && <span className="hint">{hint}</span>}
-  </label>
-);
 
 /** Only asked where there is a choice: groups at a birthday or housewarming, functions when there are several. */
 function Choices({ e, f, set, locked = [] }: { e: AppHostEvent; f: AppFamilyForm; set: (p: Partial<AppFamilyForm>) => void; locked?: string[] }) {
@@ -184,18 +176,15 @@ export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: Ap
         {replied.length ? (
           <p className="small soft">They have replied, so they can’t be deleted. Mark them as not coming instead.</p>
         ) : sure ? (
-          <div className="card pad" role="alertdialog" aria-label="Delete family?">
-            <p style={{ fontWeight: 500 }}>Delete {family.name} from the guest list?</p>
-            <p className="soft">Their link stops working for good. To correct a name or a mobile, edit it here instead.</p>
-            <div className="acts" style={{ paddingTop: 12 }}>
-              <button type="button" className="btn line" disabled={busy} onClick={() => setSure(false)}>
-                Keep them
-              </button>
-              <button type="button" className="btn line bad" disabled={busy} onClick={() => run({ do: "delete", id: family.id }, `Deleted ${family.name}.`, 2)}>
-                Delete family
-              </button>
-            </div>
-          </div>
+          <Sure
+            title={`Delete ${family.name} from the guest list?`}
+            text="Their link stops working for good. To correct a name or a mobile, edit it here instead."
+            keep="Keep them"
+            yes={busy ? "Deleting" : "Delete family"}
+            busy={busy}
+            onKeep={() => setSure(false)}
+            onYes={() => run({ do: "delete", id: family.id }, `Deleted ${family.name}.`, 2)}
+          />
         ) : (
           <p>
             <button type="button" className="btn text bad" onClick={() => setSure(true)}>
@@ -207,17 +196,10 @@ export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: Ap
       <div className="foot">
         {error && <p className="error" role="alert">{error}</p>}
         {theirs ? (
-          <>
-            <button type="button" className="btn line" disabled={busy} onClick={() => (setWas(theirs), setForm(shown(theirs)), setTheirs(null), setError(null))}>
-              Show theirs
-            </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => save({ ...theirs, ...unchanged(was, f, theirs, shown(was).mobile) })}>
-              Save mine instead
-            </button>
-          </>
+          <Clash busy={busy} theirs={() => (setWas(theirs), setForm(shown(theirs)), setTheirs(null), setError(null))} mine={() => save({ ...theirs, ...unchanged(was, f, theirs, shown(was).mobile) })} />
         ) : (
           <button className="btn" disabled={busy}>
-            {busy ? "Saving" : "Save details"}
+            {busy && !sure ? "Saving" : "Save details"}
           </button>
         )}
       </div>
