@@ -11,9 +11,9 @@ Design (Girish approved building it on 1 Jan 2027): https://claude.ai/artifact/P
 
 ## The first version only reads
 
-Sign in with an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Anything that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
+Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Anything that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
 
-Not built: making changes, Google sign-in (Google refuses it inside an app's browser engine; it needs Google's Android sign-in), notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), bills, a wedding's Plan pages, Marathi and Hindi.
+Not built: making changes, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), bills, a wedding's Plan pages, Marathi and Hindi.
 
 ## Name, icon, address
 
@@ -28,6 +28,13 @@ Not built: making changes, Google sign-in (Google refuses it inside an app's bro
 - Signing in is by a token the app keeps (`Authorization: Bearer`), never a cookie. Supabase is asked about it on every request.
 - Hosts read as themselves, so row-level security applies. A friend's answer carries only what their pages on the website show: the host's switches and `forFriend` apply, and costs stay out until the host splits them.
 - Installed apps can't be changed from here. Add fields; don't rename or remove them. If that can't be avoided, raise `MIN_APP`, and older apps ask for an update.
+
+## Google sign-in
+
+Google refuses to run inside an app's own browser engine, so the app opens the phone's browser and comes back: the steps are in `src/lib/appGoogle.ts`. It uses the website's Google sign-in as it stands, with no Google or Supabase setting of its own. Supabase must keep `https://pangat-tau.vercel.app/**` among its redirect URLs.
+
+- The code that comes back is useless without a secret the app keeps (PKCE), and the link back names our app id as the only receiver.
+- `/api/app/back` reads the app id from `mobile/app.config.json`, which is why `.vercelignore` lets that one file through. Changing the id changes both ends; apps with the old id can then no longer sign in with Google.
 
 ## Kept on the phone
 

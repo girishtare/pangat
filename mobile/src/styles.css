@@ -76,6 +76,8 @@ main { flex: 1; padding: 16px 16px calc(32px + var(--bottom)); display: flex; fl
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border-radius: 24px; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 500; text-align: center; background: var(--pri); color: var(--onpri); }
 .btn.tonal { background: var(--pric); color: var(--onpric); }
 .btn.line { background: transparent; color: var(--pri); border: 1px solid var(--edge); }
+.btn.google { background: #fff; color: #1f1f1f; border: 1px solid #747775; }
+:root[data-look="dark"] .btn.google { background: #131314; color: #e3e3e3; border-color: #8e918f; }
 .btn.text { background: transparent; color: var(--pri); padding: 8px 12px; }
 .btn.card-btn { background: var(--card); color: var(--pri); }
 .btn.wide { width: 100%; }
