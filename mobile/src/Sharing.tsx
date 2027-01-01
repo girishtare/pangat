@@ -126,6 +126,7 @@ export function Sharing({ e, back, put, done, open }: Props & { open: (d: Detail
           })}
         </div>
         {book.splitting && <p className="small soft">Someone with money in it can’t be unticked. Tap Can’t come instead, and you decide what happens to their money.</p>}
+        {!rows.some((r) => r.householdId || !r.host) && <p>Nobody has replied yet. Families appear here once they do, or you can add people yourself.</p>}
         {adding ? (
           <Someone rows={rows} add={(r) => (setRows([...rows, r]), setAdding(false), setError(null))} close={() => setAdding(false)} />
         ) : (

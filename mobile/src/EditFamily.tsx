@@ -13,7 +13,7 @@ export const START = "+91 ";
 /** As typed, without the spaces; only the country code is no number at all. */
 export const phone = (typed: string) => {
   const v = typed.replace(/[^\d+]/g, "");
-  return v.replace(/\+/g, "").length < 4 ? "" : v;
+  return v === "+" || v === START.trim() ? "" : v;
 };
 
 /** Only asked where there is a choice: groups at a birthday or housewarming, functions when there are several. */

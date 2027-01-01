@@ -103,7 +103,7 @@ function AskFields({ e, start, back, put, done, restart }: Props & { start: Shar
         <Box label="Your UPI ID (optional)">
           <input className="field" name="upi" maxLength={100} inputMode="email" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} value={upi} onChange={(x) => edit(setUpi)(x.target.value)} />
         </Box>
-        {first && (
+        {first && amountOf(first) > 0 && (
           <div className="quote">
             <b className="small">The WhatsApp message</b>
             <p>{askMessage({ name: first.name, amount: amountOf(first), host: nameIn(book, host.id), event: e.name, ask: { by: by || null, why, upi: upi.trim() || null } })}</p>

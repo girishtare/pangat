@@ -482,7 +482,7 @@ function Balances({ book, me, moves, open }: { book: SharedBook; me: string | nu
 
 const paidAndShare = (x: Sums) => {
   const put = x.balance + x.share;
-  return `${put < 0 ? `Holds ${rs(-put)}` : `Paid ${rs(put)}`}, share ${rs(x.share)}`;
+  return put ? `${put < 0 ? `Holds ${rs(-put)}` : `Paid ${rs(put)}`}, share ${rs(x.share)}` : `Share ${rs(x.share)}`;
 };
 
 /** One family's balance, line by line. */
@@ -630,7 +630,7 @@ export function CostDetail({ e, book, x, open, put, done }: { e: AppEvent; book:
         (sure ? (
           <Sure title={`Delete ${x.title}?`} text={`${x.payments.length ? "Its payments go too. " : ""}${book.splitting && x.split !== "none" ? "Everyone’s share is worked out again, and Changes will say that you deleted it." : ""}`} keep="Keep it" yes={busy ? "Deleting" : "Delete it"} busy={busy} onKeep={() => setSure(false)} onYes={remove} />
         ) : (
-          <div className="acts">
+          <div className={host ? undefined : "acts"}>
             {!host && <button type="button" className="btn line" onClick={() => open({ is: "my-cost", x })}>Change it</button>}
             <button type="button" className={`btn text bad${host ? " start" : ""}`} onClick={() => setSure(true)}>
               <Trash2 size={20} aria-hidden /> Delete expense
