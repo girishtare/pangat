@@ -392,7 +392,7 @@ function SettleUp({ slug, book, eventName, b, total, busy, run, toast }: Act) {
           {todo.length > 0 ? (
             <>
               <h2 className={H2}>{many(todo.length, "payment", "payments")} to square up</h2>
-              <p className="mt-0.5 text-sm text-ink-soft">Do these and nobody owes anybody.</p>
+              <p className="mt-0.5 text-sm text-ink-soft">{todo.length === 1 ? "Do this" : "Do these"} and nobody owes anybody.</p>
               <ul className="mt-2 divide-y divide-line">
                 {todo.map((t) => {
                   const from = person(t.from);

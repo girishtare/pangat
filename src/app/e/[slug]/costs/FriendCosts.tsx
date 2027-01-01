@@ -422,9 +422,10 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
           : e.payments.map((p) => `${who(p.by)} paid ${rs(p.amount)} on ${dayMonth(p.paidOn)}. `).join("")}
         {left > 0 && `${rs(left)} is still to be paid. `}
         {HOW[e.split]}
-        {per && `, ${per.each} each.`}
-        {e.split !== "exact" && e.split !== "none" && !per && "."}
+        {per && !set && `, ${per.each} each.`}
+        {e.split !== "exact" && e.split !== "none" && (!per || set > 0) && "."}
         {set > 0 && ` ${host.name} changed ${set === 1 ? "one share" : `${set} shares`}.`}
+        {per && set > 0 && ` ${shareSummary(e.split, e.amount, e.shares)}`}
       </p>
       {e.shares.length > 0 && (
         <section className={`${box} !py-1.5`}>

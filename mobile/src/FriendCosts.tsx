@@ -5,8 +5,8 @@ import { formatRupees as rs } from "@lib/expenses";
 import { MAX_FRIEND_TITLE, mid } from "@lib/friends";
 import { advanceFrom, askOf, balances, chatLink, draftShares, keptChanges, shareProblem, shareSummary, whoPaysWhom, wholeRupees, type SharedExpense } from "@lib/sharedExpenses";
 import { dayMonth } from "@lib/when";
-import { sendBill, useSaving } from "./api";
-import { PickBill, WaitingBill, type Chosen } from "./Bill";
+import { useSaving } from "./api";
+import { PickBill, useBill, WaitingBill } from "./Bill";
 import type { Act, Detail } from "./EventPages";
 import { Claims, Friends, UpiBox } from "./Money";
 import type { FormPage } from "./Reply";
@@ -202,8 +202,7 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
   const [amount, setAmount] = useState(x ? String(x.amount / 100) : "");
   const [split, setSplit] = useState<"size" | "equal">(x?.split === "equal" ? "equal" : "size");
   const [out, setOut] = useState<string[]>(() => (x ? people.filter((p) => !x.shares.some((s) => s.person === p.id)).map((p) => p.id) : []));
-  const [bill, setBill] = useState<Chosen | null>(null);
-  const [billProblem, setBillProblem] = useState<string | null>(null);
+  const bill = useBill();
   const [version, setVersion] = useState(x?.version ?? 0);
   const [theirs, setTheirs] = useState<SharedExpense | null>(null);
   const again = useRef(false);
@@ -217,7 +216,6 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
   const wrong = paise && who.length ? shareProblem(split, paise, shares) : null;
   const isSet = (id: string) => !!x?.shares.some((s) => s.person === id && s.set);
   const anySet = !!x?.shares.some((s) => s.set);
-  const pickBill = (b: Chosen | string) => (typeof b === "string" ? setBillProblem(b) : (setBillProblem(null), setBill(b)));
 
   const save = async (over = version) => {
     if (!title.trim()) return setError("Say what it was for.");
@@ -239,9 +237,9 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
     }
     let event = r.event;
     let said = `${title.trim()} ${x ? "saved" : "added"}. Everyone can see it.`;
-    if (bill && r.id) {
+    if (bill.bill && r.id) {
       setBusy(true);
-      const gone = await sendBill(e.slug, r.id, bill.file);
+      const gone = await bill.send(e.slug, r.id, bill.bill.file);
       if (gone.ok) event = gone.event;
       else said = `${title.trim()} is ${x ? "saved" : "added"}, but the bill isn’t. Open it to add the bill again.`;
     }
@@ -254,7 +252,7 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
         title={x ? "Change this expense" : "What did you pay for?"}
         back={back}
         right={
-          <PickBill camera className="icon" label="Take a photo of the bill" pick={pickBill}>
+          <PickBill camera className="icon" label="Take a photo of the bill" disabled={bill.waiting} wait={bill.wait} pick={bill.pick}>
             <Camera size={24} aria-hidden />
           </PickBill>
         }
@@ -284,7 +282,7 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
             })}
           </div>
         </Section>
-        <WaitingBill bill={bill} problem={billProblem} has={!!x?.billPath} set={setBill} pick={pickBill} />
+        <WaitingBill of={bill} has={!!x?.billPath} />
         <p className="small soft">Everyone who can see this event sees it. You can change or remove it later. Is a number of people wrong? Ask {host}, who can change it.</p>
       </main>
       <div className="foot">
@@ -292,8 +290,8 @@ function MyFields({ e, x, back, put, done, restart }: FormPage & { e: AppGuestEv
         {theirs ? (
           <Clash busy={busy} theirs={() => restart(theirs)} mine={() => (setVersion(theirs.version), save(theirs.version))} />
         ) : (
-          <button className="btn" disabled={busy}>
-            {busy ? "Saving" : x ? "Save changes" : "Add it"}
+          <button className="btn" disabled={busy || bill.waiting}>
+            {bill.waiting ? "Getting the bill ready" : bill.sending ? "Sending the bill" : busy ? "Saving" : x ? "Save changes" : "Add it"}
           </button>
         )}
       </div>

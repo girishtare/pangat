@@ -250,6 +250,13 @@ export function perHead(split: SharedSplit, amount: number, shares: Share[]): { 
   return { each: `${left % (heads * 100) ? "about " : ""}${formatRupees(Math.round(left / heads / 100) * 100)}`, heads };
 }
 
+/** After "Split equally per person": ", ₹600 each.", or what the others pay when some shares were typed in. */
+export function splitRest(split: SharedSplit, amount: number, shares: Share[]): string {
+  const per = perHead(split, amount, shares);
+  if (!per) return ".";
+  return shares.some((s) => s.set) ? `, with some amounts set by hand. ${shareSummary(split, amount, shares)}` : `, ${per.each} each.`;
+}
+
 /** Under the shares: "₹600 a person, 14 people.", "The other 10 people pay ₹540 each." */
 export function shareSummary(split: SharedSplit, amount: number, shares: Share[]): string {
   const per = perHead(split, amount, shares);

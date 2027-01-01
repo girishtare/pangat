@@ -15,7 +15,7 @@ import { CostDetail, HostMoney, SumUp, WeddingDetail } from "./Money";
 import { usePhoneBack } from "./phoneBack";
 import { OwnReply, ReplyFor } from "./Reply";
 import { Out, Sharing } from "./Sharing";
-import { Head, Nothing, Stale, Tabs, Updated } from "./ui";
+import { Head, Leave, Nothing, Stale, Tabs, Updated } from "./ui";
 
 /** A page opened from a tab, or from another: a family, an expense, or a form. Forms hold what they started from. */
 export type Detail =
@@ -58,7 +58,16 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
     // Newer browser engines return a promise here, which React would take for a clean-up function.
     window.scrollTo(0, detail ? 0 : top.current);
   }, [detail]);
-  usePhoneBack(close, detail !== null);
+  /** Something was typed or ticked in the open form: ask before it goes. */
+  const typed = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    typed.current = false;
+    setLeaving(false);
+  }, [detail]);
+  const leave = () => (typed.current ? setLeaving(true) : close());
+  usePhoneBack(leave, detail !== null);
+  usePhoneBack(() => setLeaving(false), leaving);
 
   /** The event as a change left it; without one, ask again. */
   const put = (event: AppEvent | null | undefined) => (event ? from.put({ event }) : from.again());
@@ -66,6 +75,8 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
   const done = (event: AppEvent | null, text: string, steps = 1) => {
     put(event);
     setStack((all) => all.slice(0, -steps));
+    // What was saved is said at the top of the page.
+    if (stack.length <= steps) top.current = 0;
     setSaid(text);
   };
 
@@ -83,6 +94,7 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
     run: async (c, text) => {
       setBusy(true);
       setSnack(null);
+      setSaid(null);
       const r = await change(slug, c);
       setBusy(false);
       // No clear answer: look at what the website has now.
@@ -112,28 +124,28 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
 
   const form =
     !e || !detail ? null : detail.is === "add" && e.as === "host" ? (
-      <AddFamily e={e} back={close} put={put} done={done} />
+      <AddFamily e={e} back={leave} put={put} done={done} />
     ) : detail.is === "edit" && e.as === "host" ? (
-      <EditFamily e={e} f={detail.f} back={close} put={put} done={done} />
+      <EditFamily e={e} f={detail.f} back={leave} put={put} done={done} />
     ) : detail.is === "reply-for" && e.as === "host" ? (
-      <ReplyFor e={e} f={detail.f} back={close} put={put} done={done} />
+      <ReplyFor e={e} f={detail.f} back={leave} put={put} done={done} />
     ) : detail.is === "reply" && e.as === "guest" ? (
-      <OwnReply e={e} back={close} put={put} done={done} />
+      <OwnReply e={e} back={leave} put={put} done={done} />
     ) : detail.is === "my-cost" && e.as === "guest" && e.costs ? (
-      <MyCost e={e} x={detail.x} back={close} put={put} done={done} />
+      <MyCost e={e} x={detail.x} back={leave} put={put} done={done} />
     ) : detail.is === "pay" && e.as === "guest" && e.costs ? (
-      <Pay e={e} to={detail.to} kind={detail.kind} back={close} put={put} done={done} />
+      <Pay e={e} to={detail.to} kind={detail.kind} back={leave} put={put} done={done} />
     ) : e.as === "host" && e.costs?.is === "shared" && e.costs.edit ? (
       detail.is === "cost" ? (
-        <CostForm e={e} x={detail.x} back={close} put={put} done={done} />
+        <CostForm e={e} x={detail.x} back={leave} put={put} done={done} />
       ) : detail.is === "sharers" ? (
-        <Sharing e={e} back={close} put={put} done={done} open={open} />
+        <Sharing e={e} back={leave} put={put} done={done} open={open} />
       ) : detail.is === "out" ? (
-        <Out e={e} id={detail.id} back={close} put={put} done={done} />
+        <Out e={e} id={detail.id} back={leave} put={put} done={done} />
       ) : detail.is === "ask" ? (
-        <AskAdvance e={e} back={close} put={put} done={done} />
+        <AskAdvance e={e} back={leave} put={put} done={done} />
       ) : detail.is === "got" ? (
-        <Got e={e} id={detail.id} back={close} put={put} done={done} />
+        <Got e={e} id={detail.id} back={leave} put={put} done={done} />
       ) : null
     ) : null;
   const saidLine = said && (
@@ -143,7 +155,12 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
   );
 
   const inDetail =
-    form ??
+    (form && (
+      <div style={{ display: "contents" }} onChange={() => (typed.current = true)}>
+        {form}
+        {leaving && <Leave stay={() => setLeaving(false)} go={close} />}
+      </div>
+    )) ??
     (e && (family || expense || wedding || person) ? (
       <div className="page">
         <Head
