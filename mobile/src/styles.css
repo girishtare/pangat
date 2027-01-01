@@ -100,3 +100,5 @@ main { flex: 1; padding: 16px 16px calc(32px + var(--bottom)); display: flex; fl
 .welcome h1 { font-size: 1.75rem; line-height: 2.25rem; }
 .welcome .push { flex: 1; }
 .mark { width: 72px; height: 72px; border-radius: 16px; }
+/* The logo's maroon needs a light background. */
+:root[data-look="dark"] .mark { box-sizing: border-box; padding: 8px; background: #f8faf8; }
