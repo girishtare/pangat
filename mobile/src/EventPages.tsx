@@ -47,8 +47,8 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
     if (lost) setDetail(null);
   }, [lost]);
 
-  if (e && detail && !lost) {
-    return (
+  const inDetail =
+    e && detail && !lost ? (
       <div className="page">
         <Head title={(family ?? { name: (expense ?? wedding)!.title }).name} back={close} />
         <main>
@@ -58,8 +58,7 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
           {wedding && e.as === "host" && <WeddingDetail x={wedding} functions={e.functions} />}
         </main>
       </div>
-    );
-  }
+    ) : null;
 
   const tabs: [Tab, string][] = !e
     ? []
@@ -71,35 +70,39 @@ export default function EventPages({ slug, name, back }: { slug: string; name: s
   const url = e && web(e.as === "host" ? `/host/e/${slug}${page && `/${page}`}` : `/e/${slug}${now === "money" ? "/costs" : page && `/${page}`}`);
 
   return (
-    <div className="page">
-      <Head
-        title={e?.name ?? name}
-        back={back}
-        right={
-          url && (
-            <a className="icon" href={url} aria-label="Open this page on the website">
-              <ExternalLink size={24} aria-hidden />
-            </a>
-          )
-        }
-        tabs={tabs.length > 1 && <Tabs items={tabs} current={now} pick={pick} />}
-      />
-      <main>
-        <Stale from={from} />
-        {!e && <Nothing from={from} />}
-        {e?.as === "host" && now === "home" && <HostHome e={e} open={open} pick={pick} />}
-        {e?.as === "host" && now === "guests" && <HostGuests e={e} open={open} />}
-        {e?.as === "host" && now === "money" && <HostMoney e={e} open={open} />}
-        {e?.as === "guest" && now === "home" && <GuestEvent e={e} />}
-        {e?.as === "guest" && now === "guests" && <Coming e={e} />}
-        {e?.as === "guest" && now === "money" && <GuestCosts e={e} open={open} />}
-        {e && url && (
-          <p className="small soft">
-            To add or change something, <a href={url} style={{ textDecoration: "underline", color: "var(--pri)" }}>open this page on the website</a>.
-          </p>
-        )}
-        <Updated from={from} />
-      </main>
-    </div>
+    <>
+      {inDetail}
+      {/* Kept while a family or an expense is open, so Back finds the same list, search and place. */}
+      <div className="page" hidden={!!inDetail}>
+        <Head
+          title={e?.name ?? name}
+          back={back}
+          right={
+            url && (
+              <a className="icon" href={url} aria-label="Open this page on the website">
+                <ExternalLink size={24} aria-hidden />
+              </a>
+            )
+          }
+          tabs={tabs.length > 1 && <Tabs items={tabs} current={now} pick={pick} />}
+        />
+        <main>
+          <Stale from={from} />
+          {!e && <Nothing from={from} />}
+          {e?.as === "host" && now === "home" && <HostHome e={e} open={open} pick={pick} />}
+          {e?.as === "host" && now === "guests" && <HostGuests e={e} open={open} />}
+          {e?.as === "host" && now === "money" && <HostMoney e={e} open={open} />}
+          {e?.as === "guest" && now === "home" && <GuestEvent e={e} />}
+          {e?.as === "guest" && now === "guests" && <Coming e={e} />}
+          {e?.as === "guest" && now === "money" && <GuestCosts e={e} open={open} />}
+          {e && url && (
+            <p className="small soft">
+              To add or change something, <a href={url} style={{ textDecoration: "underline", color: "var(--pri)" }}>open this page on the website</a>.
+            </p>
+          )}
+          <Updated from={from} />
+        </main>
+      </div>
+    </>
   );
 }

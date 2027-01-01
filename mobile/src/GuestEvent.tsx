@@ -41,7 +41,7 @@ export default function GuestEvent({ e }: { e: AppGuestEvent }) {
               return (
                 <Row
                   key={f.id}
-                  lead={<span className="badge">{shortDay(f.startsAt).split(" ").slice(0, 2).join(" ")}</span>}
+                  lead={<span className="badge day">{shortDay(f.startsAt).split(" ").slice(0, 2).join(" ")}</span>}
                   title={trip ? (f.plan ?? f.name) : f.name}
                   sub={[trip ? null : shortWhen(f.startsAt).split(" · ")[1], !one && f.venue, e.heads && many(e.heads[f.id] ?? 0, "person", "people")].filter(Boolean).join(" · ")}
                   end={link && <span className="gets">Map</span>}

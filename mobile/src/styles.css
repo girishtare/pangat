@@ -12,10 +12,13 @@
   --bg: #101412; --card: #1a1f1c; --sc: #2a312d; --bar: #1c211e; --box: #333a36; --ink: #e1e3df; --soft: #bfc9c0; --line: #333b36; --edge: #89938b;
   --pri: #8fd6ad; --onpri: #00391f; --pric: #0f4a30; --onpric: #c4f0d5; --sec: #ffcf9a; --secc: #4a2f08; --err: #ffb4ab;
 }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
 body { margin: 0; color: var(--ink); background: var(--bg); font: 400 1rem/1.5rem Roboto, "Noto Sans Devanagari", system-ui, sans-serif; overflow-wrap: anywhere; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; font: inherit; }
+/* Behind the phone's own buttons, so that a page scrolling past doesn't show through them. */
+body::after { content: ""; position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--bottom); background: var(--bg); }
 ul { list-style: none; }
 b, strong { font-weight: 500; }
 button, a { font: inherit; color: inherit; text-decoration: none; }
@@ -66,6 +69,7 @@ main { flex: 1; padding: 16px 16px calc(32px + var(--bottom)); display: flex; fl
 .avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--sc); display: inline-flex; align-items: center; justify-content: center; font-weight: 500; flex-shrink: 0; font-size: min(1rem, 20px); }
 .avatar.on { background: var(--pric); color: var(--onpric); }
 .badge { display: inline-block; border-radius: 8px; padding: 4px 8px; font-size: 0.75rem; line-height: 1rem; font-weight: 500; background: var(--sc); }
+.badge.day { min-width: 4rem; text-align: center; }
 .badge.green { background: var(--pric); color: var(--onpric); }
 .badge.warn { background: var(--secc); color: var(--sec); }
 
