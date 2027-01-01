@@ -35,7 +35,7 @@ The sign-in and the last copy of each page, in the app's private storage. Not in
 
 ## Making the file to install
 
-1. GitHub builds it unsigned: the Android app action, on any pull request that changes `mobile/`, or by hand from the Actions tab.
+1. GitHub builds it unsigned: the Android app action, on any pull request that changes `mobile/`, or by hand from the Actions tab. The newest one is also on a draft release, "App, unsigned", which only people who can change the repository see. Never publish that release.
 2. Raise `versionCode` (and `versionName`) for every file given out.
 3. Sign it with the trial key. **The key is never in the repository.** It is in the Claude project's files (`android/`). Without it, people must uninstall before they can update.
 

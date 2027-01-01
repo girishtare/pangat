@@ -42,3 +42,23 @@ jobs:
           path: mobile/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
+
+  # The same file on a draft release, which only people who can change this
+  # repository see: the one place a Claude session can fetch it from to sign it.
+  draft:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-unsigned
+      - run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "App, unsigned") | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create app-unsigned *.apk --draft --title "App, unsigned" --notes "Made from ${{ github.sha }}. Not signed, so it can't be installed as it is."
