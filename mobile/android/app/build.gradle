@@ -1,0 +1,33 @@
+apply plugin: 'com.android.application'
+
+// Name, id and version: mobile/app.config.json is the only place they are written.
+def app = new groovy.json.JsonSlurper().parse(file('../../app.config.json'))
+
+android {
+    namespace = "app.shell"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId app.id
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode app.versionCode
+        versionName app.versionName
+        resValue "string", "app_name", app.name
+    }
+    buildFeatures {
+        resValues = true
+    }
+    buildTypes {
+        release {
+            // Signed afterwards, with a key that is never in the repository (docs/features/android-app).
+            minifyEnabled = false
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

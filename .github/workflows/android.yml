@@ -1,0 +1,64 @@
+name: Android app
+
+# Makes the app's file, unsigned. It can't be installed until it is signed
+# (docs/features/android-app), and nothing here goes to Google Play.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      - run: ./gradlew --no-daemon assembleRelease
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-unsigned
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # The same file on a draft release, which only people who can change this
+  # repository see: the one place a Claude session can fetch it from to sign it.
+  draft:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-unsigned
+      - run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "App, unsigned") | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create app-unsigned *.apk --draft --title "App, unsigned" --notes "Made from ${{ github.sha }}. Not signed, so it can't be installed as it is."

@@ -13,10 +13,14 @@ import { todayIst } from "./todo";
 export const friendGate = cache(async (slug: string): Promise<{ ok: true; userId: string; friend: FriendContext } | { ok: false; reason: "signed_out" | "not_in" }> => {
   const who = await signedInUser();
   if (!who.ok) return { ok: false, reason: "signed_out" };
-  // Not in yet: the host may have saved their email since.
-  const friend = (await friendContext(slug, who.userId)) ?? ((await joinSavedEvents(who.userId, who.email)) ? await friendContext(slug, who.userId, new AbortController().signal) : null);
+  const friend = await friendOf(who, slug);
   return friend ? { ok: true, userId: who.userId, friend } : { ok: false, reason: "not_in" };
 });
+
+/** Null: not in. Someone not in yet is let in when the host has saved their email since. */
+export async function friendOf(who: { userId: string; email: string }, slug: string): Promise<FriendContext | null> {
+  return (await friendContext(slug, who.userId)) ?? ((await joinSavedEvents(who.userId, who.email)) ? friendContext(slug, who.userId, new AbortController().signal) : null);
+}
 
 /** For pages: signed-out people sign in first; null = say they can't see this event. */
 export async function friendOrSignIn(slug: string, page = ""): Promise<FriendContext | null> {

@@ -95,7 +95,11 @@ export type HostGate =
  */
 export const hostGate = cache(async (slug: string): Promise<HostGate> => {
   const who = await signedInUser();
-  if (!who.ok) return who;
+  return who.ok ? hostOf(who, slug) : who;
+});
+
+/** The same for someone already known: the Android app signs in with a token, not a cookie. */
+export async function hostOf(who: Extract<SignedIn, { ok: true }>, slug: string): Promise<HostGate> {
   const { client } = who;
 
   const [access, evRes] = await Promise.all([
@@ -183,7 +187,7 @@ export const hostGate = cache(async (slug: string): Promise<HostGate> => {
       })),
     },
   };
-});
+}
 
 export interface MyEvent {
   slug: string;

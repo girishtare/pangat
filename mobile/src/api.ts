@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useState } from "react";
+import type { AppAnswer, AppEvent, AppEvents, AppSession } from "@lib/appApi";
+import app from "../app.config.json";
+
+// Talking to the website, and what is kept on the phone. Everything kept is in
+// the app's private storage, is left out of Android's backups, and is deleted
+// on signing out.
+
+export const web = (path = "") => app.web + path;
+
+/* ---------- Kept on the phone ---------- */
+
+interface Saved<T> {
+  at: string;
+  data: T;
+}
+const read = <T>(key: string): T | null => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // No room left: the page still works, it just won't be there offline.
+    localStorage.removeItem(key);
+  }
+};
+const EVENT = "event:";
+
+let session = read<AppSession>("session");
+let onSignedOut: (why: string | null) => void = () => {};
+export const signedInAs = () => session?.email ?? null;
+export const whenSignedOut = (f: typeof onSignedOut) => void (onSignedOut = f);
+
+function forget(why: string | null) {
+  session = null;
+  for (const k of Object.keys(localStorage)) if (k !== "look") localStorage.removeItem(k);
+  onSignedOut(why);
+}
+
+/* ---------- Requests ---------- */
+
+/** "none": no connection. "down": the website answered, but couldn't help. "gone": not theirs to see any more. */
+export class Failed extends Error {
+  constructor(readonly kind: "none" | "down" | "gone" | "out", message = "") {
+    super(message);
+  }
+}
+
+async function ask<T>(path: string, init: { body?: object; token?: string } = {}): Promise<AppAnswer<T>> {
+  let res: Response;
+  try {
+    res = await fetch(web(`/api/app/${path}`), {
+      method: init.body ? "POST" : "GET",
+      headers: { ...(init.body && { "content-type": "application/json" }), ...(init.token && { authorization: `Bearer ${init.token}` }) },
+      body: init.body && JSON.stringify(init.body),
+      credentials: "omit",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    throw new Failed("none");
+  }
+  const answer = (await res.json().catch(() => null)) as AppAnswer<T> | null;
+  if (res.status === 401) throw new Failed("out");
+  if (res.status === 404 && answer && !answer.ok) throw new Failed("gone", answer.error);
+  if (!answer || !res.ok) throw new Failed("down");
+  return answer;
+}
+
+let renewing: Promise<void> | null = null;
+/** One at a time: a refresh token works once. */
+function renew(): Promise<void> {
+  return (renewing ??= (async () => {
+    const mine = session;
+    if (!mine) throw new Failed("out");
+    const r = await ask<{ session: AppSession }>("refresh", { body: { refresh: mine.refresh } });
+    if (session !== mine) throw new Failed("out");
+    if (!r.ok) throw new Failed("down");
+    session = r.session;
+    write("session", session);
+  })().finally(() => (renewing = null)));
+}
+
+async function get<T>(path: string): Promise<T> {
+  const who = session?.email;
+  try {
+    if (!session) throw new Failed("out");
+    if (session.expiresAt - 60 < Date.now() / 1000) await renew();
+    let r: AppAnswer<T>;
+    try {
+      r = await ask<T>(path, { token: session.access });
+    } catch (err) {
+      if (!(err instanceof Failed) || err.kind !== "out") throw err;
+      await renew();
+      r = await ask<T>(path, { token: session.access });
+    }
+    // Signed out (or in as someone else) while it was loading: not for this screen.
+    if (session?.email !== who) throw new Failed("out");
+    if (!r.ok) throw new Failed("down");
+    return r;
+  } catch (err) {
+    if (err instanceof Failed && err.kind === "out" && session && session.email === who) forget("You’ve been signed out. Please sign in again.");
+    throw err;
+  }
+}
+
+/* ---------- Signing in and out ---------- */
+
+const plain = (err: unknown) => (err instanceof Failed && err.kind === "none" ? "No connection. Check it and try again." : "That didn’t work. Please try again in a few minutes.");
+
+export async function sendCode(email: string): Promise<string | null> {
+  try {
+    const r = await ask("code", { body: { email } });
+    return r.ok ? null : r.error;
+  } catch (err) {
+    return plain(err);
+  }
+}
+
+export async function signIn(email: string, code: string): Promise<string | null> {
+  try {
+    const r = await ask<{ session: AppSession }>("verify", { body: { email, code } });
+    if (!r.ok) return r.error;
+    session = r.session;
+    write("session", session);
+    return null;
+  } catch (err) {
+    return plain(err);
+  }
+}
+
+export function signOut() {
+  const token = session?.access;
+  forget(null);
+  // With no connection the token simply runs out within the hour.
+  if (token) ask("signout", { body: {}, token }).catch(() => {});
+}
+
+/* ---------- Pages: what was saved first, then what is new ---------- */
+
+export interface Loaded<T> {
+  data: T | null;
+  /** When `data` was fetched. */
+  at: string | null;
+  /** The last try failed; null while fresh or still loading. */
+  problem: Failed["kind"] | null;
+  message: string;
+  busy: boolean;
+  again: () => void;
+}
+
+function useLoad<T>(key: string, path: string, tidy?: (data: T) => void): Loaded<T> {
+  const [state, set] = useState<{ key: string; saved: Saved<T> | null; problem: Failed["kind"] | null; message: string; busy: boolean }>(() => ({ key, saved: read(key), problem: null, message: "", busy: true }));
+  const load = useCallback(async () => {
+    set((s) => ({ ...s, busy: true }));
+    try {
+      const data = await get<T>(path);
+      const saved = { at: new Date().toISOString(), data };
+      write(key, saved);
+      tidy?.(data);
+      set({ key, saved, problem: null, message: "", busy: false });
+    } catch (err) {
+      const f = err instanceof Failed ? err : new Failed("down");
+      if (f.kind === "gone") localStorage.removeItem(key);
+      set((s) => ({ ...s, saved: f.kind === "gone" ? null : s.saved, problem: f.kind, message: f.message, busy: false }));
+    }
+    // `key` and `path` name one page; `tidy` is a fixed function.
+  }, [key, path]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    load();
+    // Back in the app, or back online: look again.
+    const look = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", look);
+    window.addEventListener("online", look);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      window.removeEventListener("online", look);
+    };
+  }, [load]);
+  return { data: state.saved?.data ?? null, at: state.saved?.at ?? null, problem: state.problem, message: state.message, busy: state.busy, again: load };
+}
+
+export const useEvents = () =>
+  useLoad<AppEvents>("events", "events", (d) => {
+    // Nothing is kept about events they are no longer in.
+    for (const k of Object.keys(localStorage)) if (k.startsWith(EVENT) && !d.events.some((e) => k === EVENT + e.slug)) localStorage.removeItem(k);
+  });
+export const useEvent = (slug: string) => useLoad<{ event: AppEvent }>(EVENT + slug, `events/${encodeURIComponent(slug)}`);
+
+/* ---------- Look ---------- */
+
+export type Look = "phone" | "light" | "dark";
+export const savedLook = (): Look => read<Look>("look") ?? "phone";
+export const saveLook = (look: Look) => write("look", look);
