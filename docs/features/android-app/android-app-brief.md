@@ -6,14 +6,22 @@ Design (Girish approved building it on 1 Jan 2027): https://claude.ai/artifact/P
 
 - A [Capacitor](https://capacitorjs.com/docs) app in `mobile/`: its own screens (React), shown by Android's own browser engine inside the app. It isn't the website in a frame.
 - It uses the website's sums and wording from `src/lib` (imported as `@lib/…`), so the app and the website can't show different figures.
-- It reads from `/api/app` on the website. It never talks to Supabase itself and holds no keys.
+- It reads from and writes to `/api/app` on the website. It never talks to Supabase itself and holds no keys.
 - Why not the others: a Kotlin app means writing and fixing everything twice; wrapping the website gives the website's look and nothing offline.
 
-## The first version only reads
+## What it does
 
-Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Anything that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
+Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Since 0.5 it also changes replies and the guest list (below). Anything else that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
 
-Not built: making changes, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), bills, a wedding's Plan pages, Marathi and Hindi.
+Not built: changing expenses, advances, invitations or settings, clearing a reply, changing anything in a wedding, adding from Contacts, the phone or Excel, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), bills, a wedding's Plan pages, Marathi and Hindi.
+
+## Making changes (0.5; owner, 1 Jan 2027: "B", replies and the guest list first)
+
+- A friend: their own family's reply, until replies close. A host of any kind of event but a wedding: add, edit and delete a family, and reply for one.
+- Everything goes to `POST /api/app/events/<slug>/change` (`AppChange` in `src/lib/appApi.ts`) and answers with the event as it is afterwards. The host's rules are the website's own: both call `src/lib/guestChanges.ts`. Change a rule there, never in one place only.
+- **Nobody's reply is silently overwritten.** A reply is sent with the `updated_at` of each part as the phone saw it. If that has moved on, nothing is saved, and the app shows what it says now with Keep that reply / Save mine instead (`saveRepliesIfSame`). A family's details are merged field by field: two hosts changing different things both keep theirs, the same thing to different values asks (`src/lib/appForms.ts`).
+- **No connection: nothing is saved and nothing is kept to send later**, as by then it could undo what someone else said. What was typed stays on the screen. If only the answer got lost, saving again is safe: nothing is added or saved twice.
+- The website's own pages still save over whatever is there, as before.
 
 ## Name, icon, address
 
@@ -24,7 +32,7 @@ Not built: making changes, notifications and Updates, Contacts, Add to calendar,
 
 ## /api/app
 
-- `code`, `verify`, `refresh`, `signout`, `events`, `events/<slug>`. Types in `src/lib/appApi.ts`, shared by both ends.
+- `code`, `verify`, `refresh`, `signout`, `events`, `events/<slug>`, `events/<slug>/change`. Types in `src/lib/appApi.ts`, shared by both ends.
 - Signing in is by a token the app keeps (`Authorization: Bearer`), never a cookie. Supabase is asked about it on every request.
 - Hosts read as themselves, so row-level security applies. A friend's answer carries only what their pages on the website show: the host's switches and `forFriend` apply, and costs stay out until the host splits them.
 - Installed apps can't be changed from here. Add fields; don't rename or remove them. If that can't be avoided, raise `MIN_APP`, and older apps ask for an update.

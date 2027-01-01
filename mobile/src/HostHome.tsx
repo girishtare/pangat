@@ -35,7 +35,14 @@ export default function HostHome({ e, open, pick }: { e: AppHostEvent; open: (d:
     return (
       <div className="hero">
         <h2>Nobody on the list yet</h2>
-        <p>Add your guests on the website. Your headcount fills up here as they reply.</p>
+        <p>{e.edit ? "Add your guests" : "Add your guests on the website"}. Your headcount fills up here as they reply.</p>
+        {e.edit && (
+          <p style={{ paddingTop: 16 }}>
+            <button type="button" className="btn" onClick={() => open({ is: "add" })}>
+              Add a family
+            </button>
+          </p>
+        )}
       </div>
     );
   }

@@ -49,7 +49,7 @@ export default function Account({ email }: { email: string }) {
           </div>
         </Section>
         <p className="small soft">
-          Version {app.versionName}. For trying out: this version shows your events, and changes are made on the website.
+          Version {app.versionName}. For trying out: replies and guest lists can be changed here, everything else on the website.
         </p>
       </main>
     </>

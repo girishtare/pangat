@@ -4,19 +4,24 @@ import type { AppFamily, AppHostEvent } from "@lib/appApi";
 import { formatRupees as rs } from "@lib/expenses";
 import { displayPhone } from "@lib/outreach";
 import { balances, chatLink } from "@lib/sharedExpenses";
+import type { ResponseRecord } from "@lib/types";
+import { shortStamp } from "@lib/when";
+import type { Detail } from "./EventPages";
 import { asksVeg, invitedLine, replyOf } from "./families";
 import { many, n, Row, Section } from "./ui";
 
-export default function Family({ e, f, openMoney }: { e: AppHostEvent; f: AppFamily; openMoney: () => void }) {
+export default function Family({ e, f, open, openMoney }: { e: AppHostEvent; f: AppFamily; open: (d: Detail) => void; openMoney: () => void }) {
   const r = replyOf(e, f);
   const veg = asksVeg(e);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const book = e.costs?.is === "shared" && e.costs.book.splitting && !e.costs.advances ? e.costs.book : null;
   const person = book?.people.find((p) => p.householdId === f.id);
   const money = person && balances(book!).get(person.id);
+  const last = f.replies?.reduce<ResponseRecord | null>((a, b) => (a && a.updatedAt > b.updatedAt ? a : b), null);
   return (
     <>
       <section className="card pad">
+        {last && <p className="small soft">{`Reply, ${shortStamp(last.updatedAt)}${last.source === "on_behalf" ? ", entered by a host" : ""}`}</p>}
         <p style={{ fontSize: "1.375rem", lineHeight: "1.75rem" }}>{r.state === "coming" ? `${n(r.heads)} coming` : r.state === "no" ? "Can’t come" : "No reply yet"}</p>
         <p className="soft">
           {r.state === "coming" ? [veg && (r.nonveg ? `${n(r.nonveg)} non-veg` : "All veg"), r.partly && "one answer still missing"].filter(Boolean).join(", ") : r.state === "waiting" ? (r.partly ? "Replied in part" : invitedLine(f)) : null}
@@ -30,6 +35,13 @@ export default function Family({ e, f, openMoney }: { e: AppHostEvent; f: AppFam
               </li>
             ))}
           </ul>
+        )}
+        {f.form && f.functionIds.length > 0 && (
+          <p style={{ paddingTop: 16 }}>
+            <button type="button" className="btn line" onClick={() => open({ is: "reply-for", f })}>
+              {f.replies?.length ? "Change their reply" : "Enter their reply"}
+            </button>
+          </p>
         )}
       </section>
 

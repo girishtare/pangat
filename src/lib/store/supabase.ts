@@ -15,6 +15,7 @@ import type {
 import type { Helper, Task } from "../todo";
 import type { NormalisedAnswer } from "../validate";
 import { hasFriends } from "../friends";
+import { replyChanged, type SavedReply } from "../validate";
 import { onlyChangedReplies } from "./changed";
 import { toSecondCode } from "../languages";
 
@@ -129,6 +130,40 @@ export const supabaseStore = {
     return loadDashboard(db(), eventSlug);
   },
 };
+
+/** When each of a household's replies was last saved, as the person changing it saw them (function id → updated_at). */
+export type Seen = Record<string, string>;
+
+/**
+ * Saves a reply only if it is still the one `seen`: false when someone changed
+ * it meanwhile. Each row is written only while it is untouched, so two people
+ * saving at the same moment can't both win. Saving what is already there is
+ * fine, so an app that lost the answer can send it again.
+ */
+export async function saveRepliesIfSame(householdId: string, answers: NormalisedAnswer[], seen: Seen, by: { source: ResponseSource; updated_by?: string }): Promise<boolean> {
+  const { data, error } = await db().from("responses").select("function_id, status, heads, veg, nonveg, arrival_slot, updated_at").eq("household_id", householdId);
+  if (error) throw new Error(`responses lookup failed: ${error.message}`);
+  const saved = new Map((data ?? []).map((r) => [r.function_id as string, r as SavedReply & { updated_at: string }]));
+  const updated_at = new Date().toISOString();
+  const changed = answers
+    .map((a) => ({ household_id: householdId, function_id: a.functionId, status: a.status, heads: a.heads, veg: a.veg, nonveg: a.nonveg, arrival_slot: a.arrivalSlot, ...by, updated_at }))
+    .filter((r) => replyChanged(saved.get(r.function_id), r));
+  if (!changed.length) return true;
+  if (Object.keys(seen).length !== saved.size || [...saved].some(([id, r]) => seen[id] !== r.updated_at)) return false;
+  for (const row of changed) {
+    const was = saved.get(row.function_id);
+    if (!was) {
+      const { error: e } = await db().from("responses").insert(row);
+      if (e?.code === "23505") return false;
+      if (e) throw new Error(`saving reply failed: ${e.message}`);
+      continue;
+    }
+    const { data: done, error: e } = await db().from("responses").update(row).eq("household_id", householdId).eq("function_id", row.function_id).eq("updated_at", was.updated_at).select("function_id");
+    if (e) throw new Error(`saving reply failed: ${e.message}`);
+    if (!done.length) return false;
+  }
+  return true;
+}
 
 /** Dashboard data as `client` is allowed to see it (all of it for service role; one side for a host). */
 export async function loadDashboard(client: SupabaseClient, eventSlug: string): Promise<DashboardData | null> {
@@ -269,6 +304,8 @@ export interface GuestRow {
   replied: string[]; // function ids with a reply
   /** The most people in any one of their replies (0 when none): compared with the cap. */
   maxHeads: number;
+  /** Their whole reply; only when asked for. */
+  responses?: ResponseRecord[];
   /** The language its slip is printed in. */
   slipLang: SlipLang;
   /** How they are to be invited, and what has gone out (migration 0025). */
@@ -281,16 +318,16 @@ export type SlipLang = "both" | "en" | "mr";
 export type { InviteModes } from "../invites";
 
 /** Households as the signed-in host may see them (RLS: their side only). */
-export async function listGuests(client: SupabaseClient, eventId: string): Promise<GuestRow[]> {
+export async function listGuests(client: SupabaseClient, eventId: string, replies = false): Promise<GuestRow[]> {
   const { data, error } = await client
     .from("households")
-    .select("id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, emails, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(function_id, heads)")
+    .select(`id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, emails, created_at, slip_lang, invite_by_card, invite_by_wa, card_sent_at, wa_sent_at, print_requested_at, invites(function_id), responses(${replies ? "*" : "function_id, heads"})`)
     .eq("event_id", eventId)
     .order("side")
     .order("created_at")
     .range(0, 9999);
   if (error) throw new Error(`guest list lookup failed: ${error.message}`);
-  return (data ?? []).map((r: any) => ({
+  return ((data ?? []) as any[]).map((r) => ({
     id: r.id,
     side: r.side,
     groupId: r.group_id ?? null,
@@ -308,6 +345,7 @@ export async function listGuests(client: SupabaseClient, eventId: string): Promi
     functionIds: (r.invites ?? []).map((i: any) => i.function_id),
     replied: (r.responses ?? []).map((x: any) => x.function_id),
     maxHeads: Math.max(0, ...(r.responses ?? []).map((x: any) => Number(x.heads) || 0)),
+    ...(replies && { responses: (r.responses ?? []).map(toResponse) }),
     slipLang: r.slip_lang === "en" || r.slip_lang === "mr" ? r.slip_lang : "both",
     invite: { card: r.invite_by_card !== false, wa: !!r.invite_by_wa, cardSent: !!r.card_sent_at, waSent: !!r.wa_sent_at },
     printRequested: !!r.print_requested_at,

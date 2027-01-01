@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { AppHostEvent } from "@lib/appApi";
 import type { Detail } from "./EventPages";
@@ -53,6 +53,14 @@ export default function HostGuests({ e, open }: { e: AppHostEvent; open: (d: Det
         </div>
       ) : (
         <p className="soft">{e.families.length ? "No family matches that." : "Nobody on the list yet."}</p>
+      )}
+      {e.edit && (
+        <>
+          <div className="fab-space" />
+          <button type="button" className="fab" onClick={() => open({ is: "add" })}>
+            <Plus size={24} aria-hidden /> Add a family
+          </button>
+        </>
       )}
     </>
   );

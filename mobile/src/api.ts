@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import type { AppAnswer, AppEvent, AppEvents, AppSession } from "@lib/appApi";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AppAnswer, AppChange, AppChanged, AppEvent, AppEvents, AppSession } from "@lib/appApi";
 import app from "../app.config.json";
 
 // Talking to the website, and what is kept on the phone. Everything kept is in
@@ -85,26 +85,47 @@ function renew(): Promise<void> {
   })().finally(() => (renewing = null)));
 }
 
-async function get<T>(path: string): Promise<T> {
+/** As the person signed in, with a new token when the old one has run out. */
+async function call<T>(path: string, body?: object): Promise<AppAnswer<T>> {
   const who = session?.email;
   try {
     if (!session) throw new Failed("out");
     if (session.expiresAt - 60 < Date.now() / 1000) await renew();
     let r: AppAnswer<T>;
     try {
-      r = await ask<T>(path, { token: session.access });
+      r = await ask<T>(path, { body, token: session.access });
     } catch (err) {
       if (!(err instanceof Failed) || err.kind !== "out") throw err;
       await renew();
-      r = await ask<T>(path, { token: session.access });
+      r = await ask<T>(path, { body, token: session.access });
     }
     // Signed out (or in as someone else) while it was loading: not for this screen.
     if (session?.email !== who) throw new Failed("out");
-    if (!r.ok) throw new Failed("down");
     return r;
   } catch (err) {
     if (err instanceof Failed && err.kind === "out" && session && session.email === who) forget("You’ve been signed out. Please sign in again.");
     throw err;
+  }
+}
+
+async function get<T>(path: string): Promise<T> {
+  const r = await call<T>(path);
+  if (!r.ok) throw new Failed("down");
+  return r;
+}
+
+/**
+ * Sends one change. Nothing is kept to send later: by then it could undo what
+ * someone else has said. What was typed stays on the screen instead.
+ */
+export async function change(slug: string, c: AppChange): Promise<AppChanged> {
+  if (!navigator.onLine) return { ok: false, error: "No connection, so nothing was saved. What you entered is still here." };
+  try {
+    return (await call<{ event: AppEvent | null }>(`events/${encodeURIComponent(slug)}/change`, c)) as AppChanged;
+  } catch (err) {
+    if (err instanceof Failed && err.kind === "gone") return { ok: false, error: err.message };
+    // The change may have arrived and only the answer got lost.
+    return { ok: false, error: "We couldn’t tell whether that was saved. Check your connection and try again: nothing is saved twice." };
   }
 }
 
@@ -153,25 +174,37 @@ export interface Loaded<T> {
   message: string;
   busy: boolean;
   again: () => void;
+  /** What a change answered with: newer than anything still loading. */
+  put: (data: T) => void;
 }
 
 function useLoad<T>(key: string, path: string, tidy?: (data: T) => void): Loaded<T> {
   const [state, set] = useState<{ key: string; saved: Saved<T> | null; problem: Failed["kind"] | null; message: string; busy: boolean }>(() => ({ key, saved: read(key), problem: null, message: "", busy: true }));
+  const turn = useRef(0);
+  const keep = useCallback(
+    (data: T) => {
+      const saved = { at: new Date().toISOString(), data };
+      write(key, saved);
+      set({ key, saved, problem: null, message: "", busy: false });
+    },
+    [key],
+  );
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     set((s) => ({ ...s, busy: true }));
     try {
       const data = await get<T>(path);
-      const saved = { at: new Date().toISOString(), data };
-      write(key, saved);
+      if (mine !== turn.current) return;
+      keep(data);
       tidy?.(data);
-      set({ key, saved, problem: null, message: "", busy: false });
     } catch (err) {
+      if (mine !== turn.current) return;
       const f = err instanceof Failed ? err : new Failed("down");
       if (f.kind === "gone") localStorage.removeItem(key);
       set((s) => ({ ...s, saved: f.kind === "gone" ? null : s.saved, problem: f.kind, message: f.message, busy: false }));
     }
     // `key` and `path` name one page; `tidy` is a fixed function.
-  }, [key, path]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, path, keep]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     load();
     // Back in the app, or back online: look again.
@@ -183,7 +216,11 @@ function useLoad<T>(key: string, path: string, tidy?: (data: T) => void): Loaded
       window.removeEventListener("online", look);
     };
   }, [load]);
-  return { data: state.saved?.data ?? null, at: state.saved?.at ?? null, problem: state.problem, message: state.message, busy: state.busy, again: load };
+  const put = (data: T) => {
+    turn.current++;
+    keep(data);
+  };
+  return { data: state.saved?.data ?? null, at: state.saved?.at ?? null, problem: state.problem, message: state.message, busy: state.busy, again: load, put };
 }
 
 export const useEvents = () =>

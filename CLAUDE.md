@@ -148,7 +148,7 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - A friend's family keeps its name, reply and part in the shared costs. The login, contacts and groups go, and the email is removed from every guest list and contact list, also other hosts'.
     - Migration 0045 (additive: `delete_account_data`, service role only; SQL proof in `supabase/tests/0045_delete_account.sql`, always rolls back). Never delete a login any other way: owned events and contacts would be left behind or block it.
 
-17. Android app (owner, 1 Jan 2027: "lets build the app. name can be changed later"; rules in `docs/features/android-app/android-app-brief.md`). A Capacitor app in `mobile/` with its own screens, sharing `src/lib`; it reads `/api/app` (Bearer token, no cookies). **The first version only reads**; changes open the website.
+17. Android app (owner, 1 Jan 2027: "lets build the app. name can be changed later"; rules in `docs/features/android-app/android-app-brief.md`). A Capacitor app in `mobile/` with its own screens, sharing `src/lib`; it reads `/api/app` (Bearer token, no cookies). Since 0.5 it changes replies and the guest list (not weddings); other changes open the website. Host rules for both live in `src/lib/guestChanges.ts`; a reply or detail someone else changed meanwhile is never silently overwritten, and nothing is queued offline.
     - Name, id, web address and version: only in `mobile/app.config.json`. **No Google Play registration or upload until the owner has settled the name.**
     - Installed apps can't be updated from here: in `src/lib/appApi.ts` add fields, never rename or remove them, or raise `MIN_APP`.
     - Whatever a friend's answer carries must already be on their pages (`forFriend`, the host's switches).

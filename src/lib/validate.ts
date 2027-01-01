@@ -1,7 +1,7 @@
 import { z } from "zod";
-import type { ArrivalSlot, FunctionInfo } from "./types";
+import { MAX_HEADS, type ArrivalSlot, type FunctionInfo } from "./types";
 
-export const MAX_HEADS = 30;
+export { MAX_HEADS };
 
 const answerSchema = z.object({
   functionId: z.string().min(1),
@@ -11,10 +11,12 @@ const answerSchema = z.object({
   arrivalSlot: z.enum(["early", "on_time", "late"]).nullable(),
 });
 
+export const answersSchema = z.array(answerSchema).min(1).max(20);
+
 export const submissionSchema = z.object({
   token: z.string().min(8).max(64),
   source: z.enum(["qr", "link"]),
-  answers: z.array(answerSchema).min(1).max(20),
+  answers: answersSchema,
 });
 
 export type Submission = z.infer<typeof submissionSchema>;
