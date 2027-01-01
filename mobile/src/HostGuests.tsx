@@ -15,12 +15,17 @@ export default function HostGuests({ e, open }: { e: AppHostEvent; open: (d: Det
   const found = rows.filter(({ f }) => !text || [f.name, f.place, f.label].some((x) => x?.toLowerCase().includes(text)) || (digits.length > 2 && !!f.mobile?.includes(digits)));
   const list = found.filter(({ r }) => show === "all" || r.state === show);
   const count = (s: State) => found.filter(({ r }) => r.state === s).length;
+  const search = (words: string) => {
+    setQ(words);
+    // From the top of the new list, with the search box in view.
+    window.scrollTo(0, 0);
+  };
   return (
     <>
       <label className="find">
         <Search size={24} aria-hidden />
         <span className="sr">Search guests</span>
-        <input type="search" placeholder="Search guests" value={q} onChange={(x) => setQ(x.target.value)} />
+        <input type="search" placeholder="Search guests" value={q} onChange={(x) => search(x.target.value)} />
       </label>
       <Chips
         label="Show"
