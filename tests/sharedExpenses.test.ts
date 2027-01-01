@@ -16,6 +16,7 @@ import {
   reshare,
   shareProblem,
   shareSummary,
+  splitRest,
   withReplies,
   whoPaysWhom,
   wholeRupees,
@@ -211,6 +212,9 @@ describe("split equally, with changes on one expense", () => {
     expect(pays(s)).toEqual([2160, 1620, 1080, 540, 3000]);
     expect(shareSummary("size", rs(8400), s)).toBe("The other 10 people pay ₹540 each.");
     expect(perHead("size", rs(8400), s)).toEqual({ each: "₹540", heads: 10 });
+    expect(splitRest("size", rs(8400), s)).toBe(", with some amounts set by hand. The other 10 people pay ₹540 each.");
+    expect(splitRest("size", rs(8400), of("size"))).toBe(", ₹600 each.");
+    expect(splitRest("none", rs(8400), [])).toBe(".");
     expect(keptChanges("size", { split: "size", shares: s }).set).toEqual({ rohit: "3000" });
     expect(keptChanges("equal", { split: "size", shares: s })).toEqual({ heads: {}, set: {} });
   });

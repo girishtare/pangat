@@ -20,7 +20,7 @@ Not built: changing invitations or settings, costs in Excel, clearing a reply, c
 - A friend: their own family's reply, until replies close. A host of any kind of event but a wedding: add, edit and delete a family, and reply for one.
 - Everything goes to `POST /api/app/events/<slug>/change` (`AppChange` in `src/lib/appApi.ts`) and answers with the event as it is afterwards. The host's rules are the website's own: both call `src/lib/guestChanges.ts`. Change a rule there, never in one place only.
 - **Nobody's reply is silently overwritten.** A reply is sent with the `updated_at` of each part as the phone saw it. If that has moved on, nothing is saved, and the app shows what it says now with Keep that reply / Save mine instead (`saveRepliesIfSame`). A family's details are merged field by field: two hosts changing different things both keep theirs, the same thing to different values asks (`src/lib/appForms.ts`).
-- **No connection: nothing is saved and nothing is kept to send later**, as by then it could undo what someone else said. What was typed stays on the screen. If only the answer got lost, saving again is safe: nothing is added or saved twice.
+- **No connection: nothing is saved and nothing is kept to send later**, as by then it could undo what someone else said. What was typed stays on the screen. Going back from a form with something typed in it asks first. If only the answer got lost, saving again is safe: nothing is added or saved twice.
 - The website's own pages still save over whatever is there, as before.
 
 ## Costs (0.6; owner, 1 Jan 2027: "Yes, build them next")
@@ -28,7 +28,7 @@ Not built: changing invitations or settings, costs in Excel, clearing a reply, c
 - Every kind of event but a wedding, like the guest list. The owner can do everything the website can except Excel; a friend pays, adds what their family paid, and changes or deletes only their own.
 - The rules are in `src/lib/costChanges.ts`, which the website's pages and the app (`src/lib/appCosts.ts`) both call; what the form works out as you type is in `src/lib/costForm.ts`, used by both forms.
 - **Nobody's change is silently overwritten.** An expense goes with its `version`; who's sharing is merged row by row and box by box; an advance goes with what was asked before (`src/lib/appCostForms.ts`). A save whose answer got lost can be sent again without doubling anything.
-- A bill: the app asks `/api/app/events/<slug>/bill` for a one-time link and sends the file to storage. A photo is made smaller first (2,000 px). A new expense is saved first, then its bill; if only the bill fails, the app says so. The phone's camera app takes the photo, so the app has no camera permission; the original in the app's own folder is deleted at the next start.
+- A bill: the app asks `/api/app/events/<slug>/bill` for a one-time link and sends the file to storage. A photo is made smaller first (2,000 px). A new expense is saved first, then its bill; if only the bill fails, the app says so. The phone's camera app takes the photo, so the app has no camera permission; the original in the app's own folder is deleted at the next start. A cheap phone needs about ten seconds to get a large photo ready, so the form says so and Save waits for it.
 - Paying opens the phone's UPI app with the amount filled in. Pangat never knows whether it was paid: the friend says so and the host confirms.
 
 ## Name, icon, address

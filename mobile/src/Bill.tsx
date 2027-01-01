@@ -1,6 +1,6 @@
 import { Browser } from "@capacitor/browser";
 import { Camera, ChevronRight, Paperclip, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppEvent } from "@lib/appApi";
 import type { SharedExpense } from "@lib/sharedExpenses";
 import { billLink, change, sendBill } from "./api";
@@ -28,7 +28,7 @@ async function smaller(file: File): Promise<Blob> {
     on.fillRect(0, 0, canvas.width, canvas.height);
     on.drawImage(pic, 0, 0, canvas.width, canvas.height);
     pic.close();
-    return (await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85))) ?? file;
+    return (await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.75))) ?? file;
   } catch {
     return file;
   }
@@ -39,8 +39,32 @@ export interface Chosen {
   file: Blob;
 }
 
-/** A button that takes a photo (`camera`) or picks a file. `pick` gets the file ready to send, or why it can't be. */
-export function PickBill({ camera, className, label, disabled, children, pick }: { camera?: boolean; className: string; label?: string; disabled?: boolean; children: ReactNode; pick: (bill: Chosen | string) => void }) {
+/** The bill a form holds until the expense is saved. */
+export function useBill() {
+  const [bill, setBill] = useState<Chosen | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [sending, setSending] = useState(false);
+  return {
+    bill,
+    problem,
+    /** A phone can take ten seconds over a large photo. */
+    waiting,
+    sending,
+    wait: () => (setProblem(null), setWaiting(true)),
+    pick: (b: Chosen | string) => (setWaiting(false), typeof b === "string" ? setProblem(b) : setBill(b)),
+    clear: () => setBill(null),
+    send: async (slug: string, expense: string, file: Blob) => {
+      setSending(true);
+      const r = await sendBill(slug, expense, file);
+      setSending(false);
+      return r;
+    },
+  };
+}
+
+/** A button that takes a photo (`camera`) or picks a file. `wait` is called at once; `pick` gets the file ready to send, or why it can't be. */
+export function PickBill({ camera, className, label, disabled, children, wait, pick }: { camera?: boolean; className: string; label?: string; disabled?: boolean; children: ReactNode; wait: () => void; pick: (bill: Chosen | string) => void }) {
   return (
     <label className={`${className} pick`}>
       <input
@@ -54,6 +78,7 @@ export function PickBill({ camera, className, label, disabled, children, pick }:
           const f = x.target.files?.[0];
           x.target.value = "";
           if (!f) return;
+          wait();
           const file = await smaller(f);
           if (!TYPES.includes(file.type)) return pick("Please choose a PDF, or a JPG, PNG or WebP picture.");
           if (!file.size) return pick("That file is empty. Choose another one.");
@@ -67,24 +92,33 @@ export function PickBill({ camera, className, label, disabled, children, pick }:
 }
 
 /** In a form: the bill waits here until the expense is saved. */
-export function WaitingBill({ bill, problem, has, set, pick }: { bill: Chosen | null; problem: string | null; has: boolean; set: (b: null) => void; pick: (b: Chosen | string) => void }) {
+export function WaitingBill({ of: { bill, problem, waiting, wait, pick, clear }, has }: { of: ReturnType<typeof useBill>; has: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  // The camera button is at the top of the form, this is near its foot.
+  useEffect(() => {
+    if (waiting) box.current?.scrollIntoView({ block: "center" });
+  }, [waiting]);
   return (
-    <div>
-      {bill ? (
+    <div ref={box}>
+      {waiting ? (
+        <div className="card" role="status">
+          <Row lead={<Paperclip size={24} aria-hidden />} title="Getting the bill ready" sub="A large photo takes a few seconds" />
+        </div>
+      ) : bill ? (
         <div className="card">
           <Row
             lead={<Paperclip size={24} aria-hidden />}
             title={bill.name}
             sub={has ? "Replaces the bill when you save" : "Goes with it when you save"}
             end={
-              <button type="button" className="icon" aria-label="Leave the bill out" onClick={() => set(null)}>
+              <button type="button" className="icon" aria-label="Leave the bill out" onClick={clear}>
                 <Trash2 size={20} aria-hidden />
               </button>
             }
           />
         </div>
       ) : (
-        <PickBill className="btn text" pick={pick}>
+        <PickBill className="btn text" wait={wait} pick={pick}>
           <Paperclip size={20} aria-hidden /> {has ? "Replace the bill" : "Add a photo or PDF of the bill"}
         </PickBill>
       )}
@@ -95,7 +129,7 @@ export function WaitingBill({ bill, problem, has, set, pick }: { bill: Chosen | 
 
 /** On an expense's own page. `own`: they can add one or replace it; only the host takes one off. */
 export function BillSection({ slug, x, own, host, put }: { slug: string; x: SharedExpense; own: boolean; host: boolean; put: (e: AppEvent | null | undefined) => void }) {
-  const [busy, setBusy] = useState<"open" | "send" | "off" | null>(null);
+  const [busy, setBusy] = useState<"open" | "ready" | "send" | "off" | null>(null);
   const [said, setSaid] = useState<{ text: string; bad: boolean } | null>(null);
   const [sure, setSure] = useState(false);
   if (!x.billPath && !own) return null;
@@ -108,7 +142,7 @@ export function BillSection({ slug, x, own, host, put }: { slug: string; x: Shar
     else Browser.open({ url: r.url });
   };
   const send = async (b: Chosen | string) => {
-    if (typeof b === "string") return setSaid({ text: b, bad: true });
+    if (typeof b === "string") return setBusy(null), setSaid({ text: b, bad: true });
     setBusy("send");
     setSaid(null);
     const r = await sendBill(slug, x.id, b.file);
@@ -134,10 +168,10 @@ export function BillSection({ slug, x, own, host, put }: { slug: string; x: Shar
       )}
       {own && !sure && (
         <div className="acts">
-          <PickBill camera className="btn line" disabled={!!busy} pick={send}>
-            <Camera size={20} aria-hidden /> {busy === "send" ? "Sending" : x.billPath ? "New photo" : "Take a photo"}
+          <PickBill camera className="btn line" disabled={!!busy} wait={() => (setBusy("ready"), setSaid(null))} pick={send}>
+            <Camera size={20} aria-hidden /> {busy === "ready" ? "Getting ready" : busy === "send" ? "Sending" : x.billPath ? "New photo" : "Take a photo"}
           </PickBill>
-          <PickBill className="btn line" disabled={!!busy} pick={send}>
+          <PickBill className="btn line" disabled={!!busy} wait={() => (setBusy("ready"), setSaid(null))} pick={send}>
             <Paperclip size={20} aria-hidden /> Choose a file
           </PickBill>
           {x.billPath && host && (

@@ -4,7 +4,7 @@ import type { AppChange, AppEvent, AppFunction, AppHostEvent } from "@lib/appApi
 import { CATEGORY_LABEL, formatRupees as rs, METHOD_LABEL, splitLabel, summarise, type Expense } from "@lib/expenses";
 import { addsUp, canChange, mid, nameIn, type SumLine } from "@lib/friends";
 import {
-  advanceFrom, askMessage, askOf, balances, chatLink, collecting, perHead, settleAllMessage, settleMessage, squareMessage, whoPaysWhom,
+  advanceFrom, askMessage, askOf, balances, chatLink, collecting, settleAllMessage, settleMessage, splitRest, squareMessage, whoPaysWhom,
   type Balance as Sums, type SharedBook, type SharedExpense,
 } from "@lib/sharedExpenses";
 import { SIDE_NAME } from "@lib/sides";
@@ -207,7 +207,7 @@ function SettleUp({ e, book, b, act }: { e: AppHostEvent; book: SharedBook; b: M
     <>
       {moves.length ? (
         <Section title={`${many(moves.length, "payment", "payments")} to square up`}>
-          <p className="small soft">Do these and nobody owes anybody.</p>
+          <p className="small soft">{moves.length === 1 ? "Do this" : "Do these"} and nobody owes anybody.</p>
           <div className="card">
             {moves.map((t) => {
               const from = person(t.from);
@@ -561,7 +561,6 @@ export function CostDetail({ e, book, x, open, put, done }: { e: AppEvent; book:
   const hostName = host ? "You" : e.hostName;
   const who = (id: string) => (id === me ? "You" : (book.people.find((p) => p.id === id)?.name ?? "Someone"));
   const left = dueOf(x);
-  const per = perHead(x.split, x.amount, x.shares);
   const adder = x.addedBy ? who(x.addedBy) : hostName;
   const may = host ? e.costs?.is === "shared" && !!e.costs.edit : !!e.costs?.canAdd && canChange(x, me);
   const [sure, setSure] = useState(false);
@@ -580,7 +579,7 @@ export function CostDetail({ e, book, x, open, put, done }: { e: AppEvent; book:
           {x.payments.length === 1 && !left
             ? `${who(x.payments[0].by)} paid on ${dayMonth(x.payments[0].paidOn)}. `
             : x.payments.map((p) => `${who(p.by)} paid ${rs(p.amount)} on ${dayMonth(p.paidOn)}. `).join("")}
-          {book.splitting && `${HOW[x.split]}${per ? `, ${per.each} each` : ""}.`}
+          {book.splitting && HOW[x.split] + splitRest(x.split, x.amount, x.shares)}
         </p>
         {left > 0 && <p className="owes">{rs(left)} is still to be paid{x.dueDate ? `, by ${dayMonth(x.dueDate)}` : ""}.</p>}
       </section>

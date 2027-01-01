@@ -199,6 +199,13 @@ export function Sure({ title, text, keep, yes, busy, onKeep, onYes }: { title: s
   );
 }
 
+/** Back from a form with something typed in it. */
+export const Leave = ({ stay, go }: { stay: () => void; go: () => void }) => (
+  <div className="over" onClick={(x) => x.target === x.currentTarget && stay()}>
+    <Sure title="Leave without saving?" text="What you changed here isn’t saved." keep="Stay here" yes="Leave" busy={false} onKeep={stay} onYes={go} />
+  </div>
+);
+
 /** Someone else saved the same thing while this form was open: theirs, or this one over it. */
 export const Clash = ({ busy, theirs, mine }: { busy: boolean; theirs: () => void; mine: () => void }) => (
   <>

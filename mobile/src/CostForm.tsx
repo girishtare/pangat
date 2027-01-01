@@ -10,8 +10,8 @@ import {
 import { todayIst } from "@lib/todo";
 import { daysLine } from "@lib/trip";
 import { dayMonth } from "@lib/when";
-import { sendBill, useSaving } from "./api";
-import { PickBill, WaitingBill, type Chosen } from "./Bill";
+import { useSaving } from "./api";
+import { PickBill, useBill, WaitingBill } from "./Bill";
 import { asksVeg } from "./families";
 import { usePhoneBack } from "./phoneBack";
 import type { FormPage } from "./Reply";
@@ -68,8 +68,7 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
   const [functionId, setFunctionId] = useState(x?.functionId ?? "");
   const [category, setCategory] = useState<string>(x?.category ?? "other");
   const [notes, setNotes] = useState(x?.notes ?? "");
-  const [bill, setBill] = useState<Chosen | null>(null);
-  const [billProblem, setBillProblem] = useState<string | null>(null);
+  const bill = useBill();
   const [splitPage, setSplitPage] = useState(false);
   const [theirs, setTheirs] = useState<SharedExpense | null>(null);
   const again = useRef(false);
@@ -127,9 +126,9 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
     }
     let event = r.event;
     let said = `${title.trim()} saved.`;
-    if (bill && r.id) {
+    if (bill.bill && r.id) {
       setBusy(true);
-      const sent = await sendBill(e.slug, r.id, bill.file);
+      const sent = await bill.send(e.slug, r.id, bill.bill.file);
       if (sent.ok) event = sent.event;
       else said = `${title.trim()} is saved, but the bill isn’t. Open it to add the bill again.`;
     }
@@ -144,7 +143,6 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
     setError(null);
     if (!who.length) setWho(sharing.map((p) => p.id));
   };
-  const pickBill = (b: Chosen | string) => (typeof b === "string" ? setBillProblem(b) : (setBillProblem(null), setBill(b)));
   const splitting = (
     <SplitRows
       {...{ split, total, list, shares, changes }}
@@ -188,7 +186,7 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
         title={x ? "Edit expense" : "Add expense"}
         back={back}
         right={
-          <PickBill camera className="icon" label="Take a photo of the bill" pick={pickBill}>
+          <PickBill camera className="icon" label="Take a photo of the bill" disabled={bill.waiting} wait={bill.wait} pick={bill.pick}>
             <Camera size={24} aria-hidden />
           </PickBill>
         }
@@ -311,7 +309,7 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
             splitting
           ))}
 
-        <WaitingBill bill={bill} problem={billProblem} has={!!x?.billPath} set={setBill} pick={pickBill} />
+        <WaitingBill of={bill} has={!!x?.billPath} />
 
         <section className="sect">
           <button type="button" className="btn text start" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -378,8 +376,8 @@ function Fields({ e, x, back, put, done, restart }: Props & { x?: SharedExpense;
         {theirs ? (
           <Clash busy={busy} theirs={() => restart(theirs)} mine={() => (setVersion(theirs.version), save(theirs.version))} />
         ) : (
-          <button className="btn" disabled={busy || !!wrong}>
-            {busy ? "Saving" : x ? "Save changes" : "Save expense"}
+          <button className="btn" disabled={busy || bill.waiting || !!wrong}>
+            {bill.waiting ? "Getting the bill ready" : bill.sending ? "Sending the bill" : busy ? "Saving" : x ? "Save changes" : "Save expense"}
           </button>
         )}
       </div>
@@ -479,7 +477,7 @@ function SplitRows({
               Undo all changes
             </button>
           )}
-          {counted && changed && <p className="small soft">A number of people changed here is for this expense only.</p>}
+          {list.some(moved) && <p className="small soft">A number of people changed here is for this expense only.</p>}
         </Section>
       )}
     </>
