@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { formatRupees as rs, GST_RATES, METHOD_LABEL, METHODS, pctText, pricingLines, readPricing, rupeesInput, type PricingText } from "@/lib/expenses";
+import { asTyped, rowsProblem, startPricing, without, type Changes } from "@/lib/costForm";
+import { formatRupees as rs, GST_RATES, METHOD_LABEL, METHODS, pricingLines, readPricing, rupeesInput, type PricingText } from "@/lib/expenses";
 import {
   draftShares,
   keptChanges,
@@ -21,24 +22,9 @@ import Modal, { ModalBody, ModalFooter } from "../../../../../ui/Modal";
 import { BillBox, uploadBill } from "../BillBox";
 import { deleteSharedExpenseAction, saveSharedExpenseAction } from "../sharedActions";
 import { Choices, useRun, type Page } from "./bits";
-import ShareRows, { asTyped, rowsProblem, without, type Changes } from "./ShareRows";
+import ShareRows from "./ShareRows";
 
 type Payment = ExpenseDraft["payments"][number] & { key: number; /** Follows the amount until it is typed over. */ auto?: boolean };
-
-function startPricing(e?: SharedExpense): PricingText {
-  const p = e?.pricing;
-  const d = p?.discount;
-  const rate = p?.gstBp == null ? "" : pctText(p.gstBp);
-  const listed = rate === "" || (GST_RATES as readonly string[]).includes(rate);
-  return {
-    price: e ? rupeesInput(p?.price ?? e.amount) : "",
-    discount: !d ? "" : d.kind === "pct" ? pctText(d.bp) : rupeesInput(d.paise),
-    discountKind: d?.kind ?? "amount",
-    gst: listed ? rate : "other",
-    gstOther: listed ? "" : rate,
-    gstMode: p && !p.gstIncluded && p.gstBp !== null ? "extra" : "included",
-  };
-}
 
 const addedOn = (at: string) => dayMonth(new Date(Date.parse(at) + 330 * 60_000).toISOString().slice(0, 10));
 const optional = <span className="font-normal text-ink-soft">(optional)</span>;

@@ -2,24 +2,10 @@
 
 import { useState } from "react";
 import { rupeesInput } from "@/lib/expenses";
-import { MAX_FAMILY, shareProblem, shareSummary, usualCount, wholeRupees, type Family, type Person, type Share, type SharedSplit } from "@/lib/sharedExpenses";
+import { rowsProblem, without, type Changes } from "@/lib/costForm";
+import { MAX_FAMILY, shareSummary, usualCount, type Family, type Person, type Share, type SharedSplit } from "@/lib/sharedExpenses";
 import { Counter, many, Rows, tick } from "./bits";
 import type { FamilyDays } from "./ExpenseDialog";
-
-/** What the host changed on this one expense. Counts are kept apart for people and non-veg eaters. */
-export interface Changes {
-  heads: Record<string, number>;
-  /** Typed over; with exact amounts, every share. */
-  set: Record<string, string>;
-}
-
-export const without = <T,>(by: Record<string, T>, id: string) => Object.fromEntries(Object.entries(by).filter(([k]) => k !== id)) as Record<string, T>;
-
-/** Why it can't be saved yet, or null. */
-export function rowsProblem(split: SharedSplit, total: number, shares: Share[], set: Record<string, string>): string | null {
-  if (split === "none" || !total) return null;
-  return shares.some((s) => set[s.person]?.trim() && wholeRupees(set[s.person]) === null) ? "Enter each share in whole rupees." : shareProblem(split, total, shares);
-}
 
 /** Who pays what: every share can be typed over, and the others share the rest (owner, 31 Dec). */
 export default function ShareRows({
@@ -144,6 +130,3 @@ export default function ShareRows({
     </div>
   );
 }
-
-/** With exact amounts, the shares as they stand are the start. */
-export const asTyped = (shares: Share[]): Record<string, string> => Object.fromEntries(shares.map((s) => [s.person, s.share ? rupeesInput(s.share) : ""]));

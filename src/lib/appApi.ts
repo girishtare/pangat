@@ -4,8 +4,8 @@
 // them, or raise MIN_APP so older apps ask for an update.
 
 import type { Expense, Settlement } from "./expenses";
-import type { Coming } from "./friends";
-import type { SharedBook } from "./sharedExpenses";
+import type { Coming, FriendExpense } from "./friends";
+import type { AskDraft, ExpenseDraft, Family, OutPick, SharedBook } from "./sharedExpenses";
 import type { ArrivalSlot, HouseholdView, InviteFact, ResponseRecord, Side } from "./types";
 
 /** The oldest app that still understands these answers (versionCode in mobile/app.config.json). */
@@ -106,7 +106,15 @@ export interface AppHostEvent {
   /** Set when the host can change the guest list here; weddings are changed on the website. */
   edit?: { askArrival: boolean; secondLang: "mr" | "hi" | null; groups: { id: string; name: string }[]; emails: boolean };
   /** The owner's only; null for co-owners. */
-  costs: { is: "wedding"; expenses: Expense[]; settlements: Settlement[] } | { is: "shared"; book: SharedBook; advances: boolean } | null;
+  costs: { is: "wedding"; expenses: Expense[]; settlements: Settlement[] } | { is: "shared"; book: SharedBook; advances: boolean; edit?: AppCostEdit } | null;
+}
+
+/** What the cost forms need besides the book; left out by a website that can't save them yet. */
+export interface AppCostEdit {
+  /** Families that have replied, for Who's sharing. */
+  families: Family[];
+  /** Signed-in friends see the costs. */
+  friendsSee: boolean;
 }
 
 export interface AppGuestEvent {
@@ -128,7 +136,7 @@ export interface AppGuestEvent {
   coming: Coming[] | null;
   members: { name: string; asking: boolean; you: boolean }[];
   /** Null: the host keeps it private. */
-  costs: { book: SharedBook; me: string | null; advances: boolean } | null;
+  costs: { book: SharedBook; me: string | null; advances: boolean; /** They can add what they paid. */ canAdd?: boolean } | null;
 }
 
 export type AppEvent = AppHostEvent | AppGuestEvent;
@@ -153,7 +161,48 @@ export type AppChange =
   | { do: "reply-for"; id: string; answers: AppAnswerLine[]; seen: AppSeen }
   | { do: "add"; now: AppFamilyForm }
   | { do: "edit"; id: string; was: AppFamilyForm; now: AppFamilyForm }
-  | { do: "delete"; id: string };
+  | { do: "delete"; id: string }
+  | AppCostChange;
 
-/** `event`: as it is now; null when it couldn't be read. `changed`: not saved, as someone else changed it first. */
-export type AppChanged = { ok: true; event: AppEvent | null } | { ok: false; error: string; changed?: true; event?: AppEvent | null };
+/** How many they pay for, how many of those eat non-veg, and whether they share. */
+export interface AppSharing {
+  size: number;
+  nonveg: number;
+  sharing: boolean;
+}
+/** A row of Who's sharing that was touched: someone in the book, a family that replied, or a new name. */
+export interface AppSharer extends AppSharing {
+  id?: string;
+  householdId?: string;
+  name?: string;
+  mobile?: string;
+  was: AppSharing | null;
+}
+
+/** `again`: an earlier try got no answer, so it may be saved already. What the phone last saw goes along wherever saving over it would lose something. */
+export type AppCostChange =
+  // The event's owner
+  | { do: "cost"; splitting: boolean; cost: ExpenseDraft; again?: boolean }
+  | { do: "cost-delete"; id: string; version: number }
+  | { do: "sharers"; start: boolean; shareOld: boolean; rows: AppSharer[] }
+  | { do: "stop-splitting" }
+  | { do: "take-out"; person: string; pick: OutPick; still: string[]; put: number; share: number }
+  | { do: "ask"; ask: AskDraft; seen: string }
+  | { do: "ask-sent"; person: string }
+  | { do: "advance"; person: string; amount: string; paidOn: string; method: string; had: number }
+  | { do: "advance-undo"; person: string; had: number }
+  | { do: "settling"; on: boolean }
+  | { do: "paid"; from: string; to: string; amount: number }
+  | { do: "paid-undo"; id: string }
+  // A friend, for their own family
+  | { do: "my-cost"; cost: FriendExpense; again?: boolean }
+  | { do: "my-cost-delete"; id: string; version: number }
+  | { do: "i-paid"; to: string; amount: number; kind: "settle" | "advance"; method: "upi" | "cash" }
+  | { do: "i-paid-undo"; id: string }
+  // Either
+  | { do: "arrived"; id: string; yes: boolean }
+  | { do: "upi"; upi: string }
+  | { do: "bill"; id: string; path: string | null };
+
+/** `event`: as it is now; null when it couldn't be read. `id`: the expense just saved. `changed`: not saved, as someone else changed it first. */
+export type AppChanged = { ok: true; id?: string; event: AppEvent | null } | { ok: false; error: string; changed?: true; event?: AppEvent | null };
