@@ -115,6 +115,12 @@ export function AddFamily({ e, back, put, done }: FormPage & { e: AppHostEvent }
   );
 }
 
+/** The question opens near the foot of the form, so bring all of it above the Save button. */
+const show = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+};
+
 export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: AppHostEvent; f: AppFamily }) {
   const shown = (x: AppFamilyForm): AppFamilyForm => ({ ...x, mobile: displayPhone(x.mobile) || START });
   const [was, setWas] = useState(family.form!);
@@ -184,7 +190,7 @@ export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: Ap
         {replied.length ? (
           <p className="small soft">They have replied, so they can’t be deleted. Mark them as not coming instead.</p>
         ) : sure ? (
-          <div className="card pad" role="alertdialog" aria-label="Delete family?">
+          <div className="card pad" role="alertdialog" aria-label="Delete family?" tabIndex={-1} ref={show}>
             <p style={{ fontWeight: 500 }}>Delete {family.name} from the guest list?</p>
             <p className="soft">Their link stops working for good. To correct a name or a mobile, edit it here instead.</p>
             <div className="acts" style={{ paddingTop: 12 }}>
@@ -192,7 +198,7 @@ export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: Ap
                 Keep them
               </button>
               <button type="button" className="btn line bad" disabled={busy} onClick={() => run({ do: "delete", id: family.id }, `Deleted ${family.name}.`, 2)}>
-                Delete family
+                {busy ? "Deleting" : "Delete family"}
               </button>
             </div>
           </div>
@@ -217,7 +223,7 @@ export function EditFamily({ e, f: family, back, put, done }: FormPage & { e: Ap
           </>
         ) : (
           <button className="btn" disabled={busy}>
-            {busy ? "Saving" : "Save details"}
+            {busy && !sure ? "Saving" : "Save details"}
           </button>
         )}
       </div>

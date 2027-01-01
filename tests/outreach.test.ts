@@ -79,6 +79,7 @@ describe("messages", () => {
     expect(displayPhone("+971527116808")).toBe("+971 52 711 6808");
     expect(displayPhone("+358504810188")).toBe("+358 50 481 0188");
     expect(displayPhone("+14155550123")).toBe("+1 415 555 0123");
+    expect(displayPhone("+447700900123")).toBe("+44 7700 900123");
     expect(displayPhone("+6591234567")).toBe("+65 9123 4567");
     expect(displayPhone("+4915112345678")).toBe("+49 151 123 456 78");
     expect(displayPhone("+998901234567")).toBe("+998901234567");

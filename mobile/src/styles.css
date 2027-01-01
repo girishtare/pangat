@@ -113,7 +113,8 @@ textarea.field { min-height: 96px; padding: 14px 16px; resize: none; display: bl
 .foot p { flex: 1 0 100%; }
 .btn.bad { color: var(--err); }
 .fab { position: fixed; z-index: 2; right: max(16px, calc(50vw - 304px)); bottom: calc(16px + var(--bottom)); min-height: 56px; padding: 8px 20px 8px 16px; border-radius: 16px; display: inline-flex; align-items: center; gap: 12px; background: var(--pri); color: var(--onpri); font-size: 0.9375rem; font-weight: 500; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3); }
-.fab-space { height: 48px; }
+/* The last line of the page stays clear of the button. */
+main:has(.fab) { padding-bottom: calc(96px + var(--bottom)); }
 .error { color: var(--err); font-weight: 500; }
 .sumup { background: var(--bg); padding: 4px 16px 8px; border-top: 1px solid var(--line); }
 .sumup div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; }
