@@ -6,8 +6,7 @@
 import type { Expense, Settlement } from "./expenses";
 import type { Coming } from "./friends";
 import type { SharedBook } from "./sharedExpenses";
-import type { HouseholdView, InviteFact, ResponseRecord, Side } from "./types";
-import type { Submission } from "./validate";
+import type { ArrivalSlot, HouseholdView, InviteFact, ResponseRecord, Side } from "./types";
 
 /** The oldest app that still understands these answers (versionCode in mobile/app.config.json). */
 export const MIN_APP = 1;
@@ -139,10 +138,19 @@ export type AppEvent = AppHostEvent | AppGuestEvent;
 /** When each part of a reply was last saved, as this phone last saw it (function id → updatedAt). */
 export type AppSeen = Record<string, string>;
 
+/** The reply for one function, or one day of a trip. */
+export interface AppAnswerLine {
+  functionId: string;
+  coming: boolean;
+  heads: number;
+  veg: number;
+  arrivalSlot: ArrivalSlot | null;
+}
+
 /** Sent to /api/app/events/<slug>/change. Replies and edits say what they started from, so nobody else's change is lost. */
 export type AppChange =
-  | { do: "reply"; answers: Submission["answers"]; seen: AppSeen }
-  | { do: "reply-for"; id: string; answers: Submission["answers"]; seen: AppSeen }
+  | { do: "reply"; answers: AppAnswerLine[]; seen: AppSeen }
+  | { do: "reply-for"; id: string; answers: AppAnswerLine[]; seen: AppSeen }
   | { do: "add"; now: AppFamilyForm }
   | { do: "edit"; id: string; was: AppFamilyForm; now: AppFamilyForm }
   | { do: "delete"; id: string };
