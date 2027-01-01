@@ -142,6 +142,12 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - A saved email works from any sign-in, not only the group link (owner, 31 Dec): `joinSavedEvents` runs when Your events opens and when someone who isn't in opens `/e/<slug>`. Get-togethers and trips with guest sign-in on, never the person's own events, and only an email they have proved. Someone waiting is let in when a host adds a family with their email in any way (`admitWaitingLater`). `/sign-in` sends a first code to a saved email.
     - Migration 0043 (additive; SQL proof in `supabase/tests/0043_group_link.sql`, always rolls back). English only.
 
+16. Delete my account (owner, 1 Jan 2027: "lets build this first in our current app"). `/account/delete`, linked at the foot of Your events; signed out it explains what goes and asks for a sign-in (Google Play needs such a public page). The person types DELETE. Files: `src/app/account/delete`, `src/lib/store/account.ts`.
+    - Each event they own: passed to a co-owner who has **accepted** (the owner picks which, or deletes it instead); with nobody to take it over, it is deleted with its files. A page that is out of date is refused and nothing is deleted.
+    - The new owner sees both sides and all costs. In shared costs the old host becomes an ordinary person under their name, and advances they still hold are recorded as paid by the new host to them, so **nobody's balance changes**.
+    - A friend's family keeps its name, reply and part in the shared costs. The login, contacts and groups go, and the email is removed from every guest list and contact list, also other hosts'.
+    - Migration 0045 (additive: `delete_account_data`, service role only; SQL proof in `supabase/tests/0045_delete_account.sql`, always rolls back). Never delete a login any other way: owned events and contacts would be left behind or block it.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).
