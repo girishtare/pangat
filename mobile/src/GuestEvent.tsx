@@ -1,7 +1,8 @@
-import { MapPin } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import type { AppGuestEvent } from "@lib/appApi";
 import { formatRupees as rs } from "@lib/expenses";
 import { mid, whenLine } from "@lib/friends";
+import { displayPhone } from "@lib/outreach";
 import { advanceFrom, askOf, balances, whoPaysWhom } from "@lib/sharedExpenses";
 import { tripRange } from "@lib/trip";
 import { dayMonth, shortDay, shortWhen } from "@lib/when";
@@ -10,7 +11,7 @@ import type { Detail } from "./EventPages";
 import { Book } from "./Money";
 import { Avatar, many, n, Row, safeUrl, Section } from "./ui";
 
-export default function GuestEvent({ e }: { e: AppGuestEvent }) {
+export default function GuestEvent({ e, open }: { e: AppGuestEvent; open: (d: Detail) => void }) {
   const trip = e.kind === "trip";
   const parts = e.functions.map((f) => ({ name: trip ? shortDay(f.startsAt) : f.name, heads: e.reply.find((r) => r.functionId === f.id)?.heads ?? 0 }));
   const most = Math.max(0, ...parts.map((p) => p.heads));
@@ -20,16 +21,32 @@ export default function GuestEvent({ e }: { e: AppGuestEvent }) {
   const one = venues.size === 1 ? e.functions[0] : null;
   const map = one && safeUrl(one.mapUrl);
   const replied = e.reply.length > 0;
+  const closed = !!e.form && Date.now() > Date.parse(e.form.event.cutoffAt);
+  const phone = e.form?.contactPhone;
   return (
     <>
       <section className={`hero${replied ? "" : " warn"}`}>
         <p>{[!at.length ? null : trip ? tripRange(at) : at.length === 1 ? shortWhen(at[0]) : shortDay(at[0]), `with ${mid(e.hostName)}`].filter(Boolean).join(", ")}</p>
         <h2>{!replied ? "You haven’t replied yet" : most ? (most === 1 ? "1 of you is coming" : `${n(most)} of you are coming`) : "You said you can’t come"}</h2>
         {most > 0 && <p>{[whenLine(parts, trip), e.functions.some((f) => f.catered) && (nonveg ? `${n(nonveg)} non-veg` : "all veg")].filter(Boolean).join(", ")}</p>}
+        {closed && <p>Replies are now closed. For any change, please call {mid(e.hostName)}.</p>}
         <p style={{ paddingTop: 16 }}>
-          <a className={`btn ${replied ? "card-btn" : ""}`} href={e.replyUrl}>
-            {replied ? "Change our reply" : "Reply now"}
-          </a>
+          {closed ? (
+            phone && (
+              <a className="btn card-btn" href={`tel:+${phone.replace(/\D/g, "")}`}>
+                <Phone size={20} aria-hidden /> {displayPhone(phone)}
+              </a>
+            )
+          ) : e.form ? (
+            <button type="button" className={`btn ${replied ? "card-btn" : ""}`} onClick={() => open({ is: "reply" })}>
+              {replied ? "Change our reply" : "Reply now"}
+            </button>
+          ) : (
+            // Saved by an older version of the app.
+            <a className={`btn ${replied ? "card-btn" : ""}`} href={e.replyUrl}>
+              {replied ? "Change our reply" : "Reply now"}
+            </a>
+          )}
         </p>
       </section>
 

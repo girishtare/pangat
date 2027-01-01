@@ -3,6 +3,9 @@ export type Side = "bride" | "groom";
 export type ResponseSource = "qr" | "link" | "code" | "on_behalf";
 export type ArrivalSlot = "early" | "on_time" | "late";
 
+/** Most people in one reply. */
+export const MAX_HEADS = 30;
+
 export interface Bilingual {
   en: string;
   mr: string | null;

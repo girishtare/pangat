@@ -1,6 +1,7 @@
-import { ArrowLeft, WifiOff } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeft, Minus, Plus, WifiOff } from "lucide-react";
+import { useId, type ReactNode } from "react";
 import { todayIst } from "@lib/todo";
+import { MAX_HEADS } from "@lib/types";
 import { shortStamp, shortTime } from "@lib/when";
 import type { Loaded } from "./api";
 
@@ -50,6 +51,26 @@ export function Chips<T extends string>({ label, items, current, pick }: { label
   );
 }
 
+/** A number with a button either side. `none`: what 0 is called. */
+export function Stepper({ label, hint, value, min = 0, max = MAX_HEADS, none, change, less = "one less", more = "one more" }: { label: ReactNode; hint?: ReactNode; value: number; min?: number; max?: number; none?: string; change: (v: number) => void; less?: string; more?: string }) {
+  const id = useId();
+  return (
+    <div className="row low step" role="group" aria-labelledby={id}>
+      <span className="grow">
+        <span id={id} style={{ display: "block" }}>{label}</span>
+        {hint && <span className="small soft" style={{ display: "block" }}>{hint}</span>}
+      </span>
+      <button type="button" className="icon" aria-label={less} disabled={value <= min} onClick={() => change(value - 1)}>
+        <Minus size={20} aria-hidden />
+      </button>
+      <b className="num" aria-live="polite">{value === 0 && none ? none : value}</b>
+      <button type="button" className="icon" aria-label={more} disabled={value >= max} onClick={() => change(value + 1)}>
+        <Plus size={20} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="sect">
@@ -90,7 +111,7 @@ export const Avatar = ({ name, on = true }: { name: string; on?: boolean }) => (
 const when = (at: string) => (todayIst(Date.parse(at)) === todayIst() ? shortTime(at) : shortStamp(at));
 
 /** Above a page whose last refresh failed: what they see is from earlier. */
-export function Stale({ from }: { from: Loaded<unknown> }) {
+export function Stale({ from }: { from: Omit<Loaded<unknown>, "put"> }) {
   if (!from.at || !from.problem) return null;
   return (
     <div className="note" role="status">
@@ -103,7 +124,7 @@ export function Stale({ from }: { from: Loaded<unknown> }) {
 }
 
 /** At the foot of a page: how fresh it is, and a way to look again. */
-export function Updated({ from }: { from: Loaded<unknown> }) {
+export function Updated({ from }: { from: Omit<Loaded<unknown>, "put"> }) {
   if (!from.at) return null;
   return (
     <p className="small soft" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -116,7 +137,7 @@ export function Updated({ from }: { from: Loaded<unknown> }) {
 }
 
 /** Nothing to show yet: loading, or why not. */
-export function Nothing({ from }: { from: Loaded<unknown> }) {
+export function Nothing({ from }: { from: Omit<Loaded<unknown>, "put"> }) {
   if (from.busy && !from.problem) return <p className="soft" role="status">Loading…</p>;
   return (
     <div className="card pad" role="alert">
