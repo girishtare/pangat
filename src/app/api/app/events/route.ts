@@ -43,7 +43,7 @@ const day = z.string().max(10);
 const made = z.object({
   kind: line, secondLang: line, answers: z.record(z.string().max(20), line), nameEn: line, nameMr: line, date: day, last: day, cutoff: day,
   functions: z.array(z.object({ en: line, mr: line, date: day, time: z.string().max(5), food: line })).max(20),
-  food: line, plans: z.record(day, line), groups: z.array(line).max(20), askArrival: z.boolean(), mark: z.string().regex(/^[a-z0-9]{4}$/),
+  food: line, plans: z.record(day, line), groups: z.array(line).max(20), askArrival: z.boolean(), inviteFor: line.optional(), mark: z.string().regex(/^[a-z0-9]{4}$/),
 }) satisfies z.ZodType<AppNewEvent>;
 
 /** Create an event, by the website's own rules. */

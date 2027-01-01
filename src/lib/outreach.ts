@@ -5,6 +5,7 @@
  */
 
 import type { SecondCode } from "./languages";
+import type { InviteFor } from "./types";
 import { COUNTRIES, splitPhone } from "./phone";
 
 export type MessageKind = "invite" | "reminder";
@@ -51,8 +52,47 @@ const HINDI_TEXT: Record<MessageKind, string> = {
   ),
 };
 
+type Words = Record<"day" | "trip", { en: string } & Record<SecondCode, string>>;
+// Once the host has chosen who each invitation is for (owner, 1 Jan 2027). The Marathi and Hindi are drafts.
+const FOR_TEXT: Record<InviteFor, Words> = {
+  family: {
+    day: {
+      en: "You and your family are warmly invited to {event_en}. Open this link to see the details and tell us how many of you are coming by {date_en}:",
+      mr: "{event_mr} साठी आपणांस सहकुटुंब सस्नेह निमंत्रण. आपण किती जण येणार ते {date_mr}पर्यंत कळवण्यासाठी ही लिंक उघडा:",
+      hi: "{event_mr} के लिए आपको सपरिवार सादर निमंत्रण। {date_mr} तक यह बताने के लिए कि आप में से कितने आएँगे, यह लिंक खोलें:",
+    },
+    trip: {
+      en: "You and your family are warmly invited to {event_en}, {days_en}. Open this link to tell us how many of you are coming and on which days, by {date_en}:",
+      mr: "{event_mr} ({days_mr}) साठी आपणांस सहकुटुंब सस्नेह निमंत्रण. आपण किती जण आणि कोणत्या दिवशी येणार ते {date_mr}पर्यंत कळवण्यासाठी ही लिंक उघडा:",
+      hi: "{event_mr} ({days_mr}) के लिए आपको सपरिवार सादर निमंत्रण। {date_mr} तक यह बताने के लिए कि आप में से कितने और किन दिनों आएँगे, यह लिंक खोलें:",
+    },
+  },
+  person: {
+    day: {
+      en: "You are warmly invited to {event_en}. This invitation is for you alone. Open this link to see the details and tell us if you're coming by {date_en}:",
+      mr: "{event_mr} साठी आपणांस सस्नेह निमंत्रण. हे निमंत्रण फक्त आपल्यासाठी आहे. आपण येणार का ते {date_mr}पर्यंत कळवण्यासाठी ही लिंक उघडा:",
+      hi: "{event_mr} के लिए आपको सादर निमंत्रण। यह निमंत्रण सिर्फ़ आपके लिए है। {date_mr} तक यह बताने के लिए कि आप आ रहे हैं या नहीं, यह लिंक खोलें:",
+    },
+    trip: {
+      en: "You are warmly invited to {event_en}, {days_en}. This invitation is for you alone. Open this link to tell us if you're coming and on which days, by {date_en}:",
+      mr: "{event_mr} ({days_mr}) साठी आपणांस सस्नेह निमंत्रण. हे निमंत्रण फक्त आपल्यासाठी आहे. आपण येणार का आणि कोणत्या दिवशी ते {date_mr}पर्यंत कळवण्यासाठी ही लिंक उघडा:",
+      hi: "{event_mr} ({days_mr}) के लिए आपको सादर निमंत्रण। यह निमंत्रण सिर्फ़ आपके लिए है। {date_mr} तक यह बताने के लिए कि आप आ रहे हैं या नहीं और किन दिनों, यह लिंक खोलें:",
+    },
+  },
+};
+const REMINDER_ONE = {
+  en: "A gentle reminder: please tell us if you're coming to {event_en} by {date_en}. It takes a minute:",
+  mr: "{event_mr} साठी आपले उत्तर अजून आलेले नाही. कृपया {date_mr}पर्यंत या लिंकवर कळवा.",
+  hi: "{event_mr} के लिए आपका जवाब अभी नहीं मिला है। कृपया {date_mr} तक इस लिंक पर बताएँ।",
+};
+const PERSON_REMINDER: Words = { day: REMINDER_ONE, trip: REMINDER_ONE };
+
 /** The built-in text for an event's kind: only a wedding has an invitation card to see (the Marathi is a draft). */
-export function defaultText(kind: MessageKind, eventKind: string, second: SecondCode | null = "mr"): string {
+export function defaultText(kind: MessageKind, eventKind: string, second: SecondCode | null = "mr", inviteFor: InviteFor | null = null): string {
+  if (inviteFor && (kind === "invite" || inviteFor === "person")) {
+    const words = (kind === "invite" ? FOR_TEXT[inviteFor] : PERSON_REMINDER)[eventKind === "trip" ? "trip" : "day"];
+    return [...(second ? [`नमस्कार {name_mr}!\n${words[second]}`] : []), `Namaskar {name_en}!\n${words.en}`, "{link}"].join("\n\n");
+  }
   const base = second === "hi" ? HINDI_TEXT[kind] : DEFAULT_TEXT[kind];
   const text = second ? base : textForLanguage(base, "en");
   if (eventKind === "wedding" || kind !== "invite") return text;

@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Users, X } from "lucide-react";
 import { inGroup, many, toggleGroup } from "@/lib/contacts";
+import { entryWords } from "@/lib/inviteFor";
 import { SIDE_NAME } from "@/lib/sides";
 import type { Side } from "@/lib/types";
 import { Alert } from "../../../../ui/kit";
@@ -16,6 +17,8 @@ interface Props {
   slug: string;
   functions: { id: string; name: string }[];
   isOwner: boolean;
+  /** Each invitation is for one person: usual guest counts aren’t used. */
+  one?: boolean;
   /** A wedding asks for the side (`side`: the only one this co-owner may add to). Others may have groups; null: a get-together, which asks nothing. */
   placing: { kind: "sides"; side: Side | null } | { kind: "groups"; groups: GroupChoice[] } | null;
 }
@@ -95,6 +98,7 @@ function Picker({
   slug,
   functions,
   isOwner,
+  one = false,
   placing,
   contacts,
   groups,
@@ -115,7 +119,8 @@ function Picker({
       : sel.groups.length === 0 || ticked.has(c.id) || sel.groups.some((g) => inGroup(c, g)),
   );
   const picked = contacts.filter((c) => ticked.has(c.id));
-  const people = picked.reduce((n, c) => n + (c.count ?? 0), 0);
+  const [entry, entries] = entryWords(one);
+  const people = one ? 0 : picked.reduce((n, c) => n + (c.count ?? 0), 0);
   const uncounted = picked.filter((c) => c.count === null).length;
   const repeated = picked.filter((c) => sel.groups.filter((g) => inGroup(c, g)).length > 1);
   const tabs = [...groups, ...(contacts.some((c) => inGroup(c, "")) ? [{ id: "", name: "Not in a group" }] : [])];
@@ -135,7 +140,7 @@ function Picker({
         functionIds: functions.length === 1 ? [functions[0].id] : data.getAll("functions").map(String),
       });
       if (!r.ok) return setError(r.error);
-      onDone(`${many(r.added, "family", "families")} added, each with its own link and code. Nothing has been sent yet.${r.note ? ` ${r.note}` : ""}`);
+      onDone(`${many(r.added, entry, entries)} added, each with its own link and code. Nothing has been sent yet.${r.note ? ` ${r.note}` : ""}`);
     });
   };
 
@@ -204,7 +209,7 @@ function Picker({
               {c.there ? (
                 <span className="text-right text-[0.8125rem] font-semibold">On the list</span>
               ) : (
-                c.count !== null && (
+                !one && c.count !== null && (
                   <span className="whitespace-nowrap text-sm">
                     <span className="text-ink-soft">usually</span> {c.count}
                   </span>
@@ -214,6 +219,7 @@ function Picker({
           ))}
           {shown.length === 0 && <p className="p-7 text-center text-ink-soft">Nobody here matches.</p>}
         </div>
+        {one && <p className="-mt-1.5 text-sm text-ink-soft">Each one you tick is one person, even if the contact usually brings more.</p>}
         {repeated.length > 0 && (
           <p role="status" className="-mt-1.5 text-sm font-semibold text-haldi-deep">
             {repeated.length === 1
@@ -256,13 +262,13 @@ function Picker({
         <p role="status" className="font-semibold max-sm:basis-full sm:flex-1">
           {picked.length === 0
             ? "Nobody ticked"
-            : `${many(picked.length, "family", "families")}${people ? `, ${many(people, "person", "people")}` : ""}${people && uncounted ? ` and ${uncounted} without a count` : ""}`}
+            : `${many(picked.length, entry, entries)}${people ? `, ${many(people, "person", "people")}` : ""}${people && uncounted ? ` and ${uncounted} without a count` : ""}`}
         </p>
         <button type="button" onClick={onClose} className="btn btn-secondary">
           Cancel
         </button>
         <button type="submit" disabled={pending || picked.length === 0} className="btn btn-primary">
-          {pending ? "Adding…" : picked.length ? `Add ${many(picked.length, "family", "families")}` : "Add families"}
+          {pending ? "Adding…" : picked.length ? `Add ${many(picked.length, entry, entries)}` : `Add ${entries}`}
         </button>
       </ModalFooter>
     </form>

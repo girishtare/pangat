@@ -8,9 +8,10 @@ import {
   keptChanges,
   SHARED_CATEGORIES,
   SHARED_CATEGORY_LABEL,
-  SHARED_SPLITS,
-  SPLIT_HINT,
-  SPLIT_NAME,
+  allOne,
+  splitHint,
+  splitKinds,
+  splitName,
   wholeRupees,
   type ExpenseDraft,
   type Family,
@@ -96,8 +97,10 @@ export default function ExpenseDialog({
   const wrong = book.splitting ? rowsProblem(split, total, shares, changes.set) : null;
   const nameOf = (id: string) => (id === host.id ? "You" : (book.people.find((p) => p.id === id)?.name ?? ""));
 
+  // An older expense still holding whole families says so.
+  const one = book.one && allOne(expense);
   // Days never change a share (owner, 31 Dec): say so where someone might expect it.
-  const hint = SPLIT_HINT[split] + (familyDays && split === "size" ? " Days don’t change the share: untick anyone who shouldn’t pay." : "");
+  const hint = splitHint(split, one) + (familyDays && split === "size" ? " Days don’t change the share: untick anyone who shouldn’t pay." : "");
   const adder = expense?.addedBy && book.people.find((p) => p.id === expense.addedBy)?.name;
 
   const save = () => {
@@ -222,7 +225,7 @@ export default function ExpenseDialog({
               <Choices
                 legend="Split it?"
                 name="kind"
-                options={SHARED_SPLITS.filter((k) => k !== "veg" || asksVeg || expense?.split === "veg").map((k) => [k, SPLIT_NAME[k]] as const)}
+                options={splitKinds(asksVeg, !!book.one, expense?.split).map((k) => [k, splitName(k, one)] as const)}
                 value={split}
                 onPick={(k) => {
                   if (k === split) return;
@@ -237,6 +240,7 @@ export default function ExpenseDialog({
               </Choices>
               {split !== "none" && (
                 <ShareRows
+                  one={!!book.one}
                   split={split}
                   total={total}
                   list={list}

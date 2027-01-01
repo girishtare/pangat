@@ -41,10 +41,11 @@ const inviteCell = (m: ExportHousehold["invite"]) =>
   [m.card ? `Card (${m.cardSent ? "sent" : "not sent"})` : null, m.wa ? `WhatsApp (${m.waSent ? "sent" : "not sent"})` : null].filter(Boolean).join(" · ");
 
 /** One function's reply as a short cell: "Yes · 4 (2 veg)", "No", "Waiting", or blank when not invited. */
-export function replyCell(fn: ExportFunction, invited: boolean, r: ExportReply | undefined): string {
+export function replyCell(fn: ExportFunction, invited: boolean, r: ExportReply | undefined, one = false): string {
   if (!invited) return "";
   if (!r) return "Waiting";
   if (r.status !== "yes") return "No";
+  if (one) return !fn.catered || fn.vegOnly ? "Yes" : r.veg ? "Yes · veg" : "Yes · non-veg";
   if (!fn.catered || fn.vegOnly) return `Yes · ${r.heads}`;
   return `Yes · ${r.heads} (${r.veg} veg)`;
 }
@@ -64,6 +65,8 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   englishOnly?: boolean;
   /** The event uses guests' emails. */
   emails?: boolean;
+  /** Each invitation is for one person: no guest count, and replies say just the food. */
+  onePerson?: boolean;
   /** The second language's name, for the column heading and the language cells. */
   secondName?: string;
 }): Promise<Buffer> {
@@ -78,7 +81,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
   const sorted = [...opts.households].sort((a, b) => a.nameEn.localeCompare(b.nameEn, "en", { sensitivity: "base", numeric: true }));
   const replyColumns = fns.map((f, i) => ({ header: `Reply: ${f.name.en}`, key: `rep${i}`, width: Math.min(30, Math.max(16, f.name.en.length + 8)) }));
   const replies = (h: ExportHousehold) =>
-    Object.fromEntries(fns.map((f, i) => [`rep${i}`, replyCell(f, h.functionIds.includes(f.id), h.replies.find((r) => r.functionId === f.id))]));
+    Object.fromEntries(fns.map((f, i) => [`rep${i}`, replyCell(f, h.functionIds.includes(f.id), h.replies.find((r) => r.functionId === f.id), opts.onePerson)]));
 
   if (groups) {
     ws.columns = [
@@ -89,7 +92,7 @@ export async function buildGuestExport(opts: { eventName: Bilingual; functions: 
       ...(opts.emails ? [{ header: "Email", key: "email", width: 30 }] : []),
       { header: "Location", key: "location", width: 22 },
       { header: "Code", key: "code", width: 10 },
-      { header: "Guest Count", key: "cap", width: 12 },
+      ...(opts.onePerson ? [] : [{ header: "Guest Count", key: "cap", width: 12 }]),
       { header: "WhatsApp sent", key: "sent", width: 16 },
       ...replyColumns,
       { header: "Comments / Notes", key: "notes", width: 40 },

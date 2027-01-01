@@ -44,6 +44,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   }
 
   const { event, starts, canReply } = target;
+  const one = event.inviteFor === "person";
   const here = `/g/${code}`;
   const when = tripRange(starts, "en", "long");
   const sp = await searchParams;
@@ -93,14 +94,14 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     return (
       <Frame title={event.name} line={friend.household.name}>
         <p role="status" className="wrap-names rounded-xl bg-kumkum-soft px-3.5 py-2.5 font-semibold text-kumkum">
-          Hello {friend.name.split(" ")[0]}. You’re on {event.hostName === "The host" ? "the" : `${event.hostName}’s`} guest list.
+          Hello {friend.name.split(" ")[0]}. You’re on {event.hostName === "The host" ? "the" : `${event.hostName}’s`} guest list.{event.inviteFor === "person" ? " The invitation is only for you." : event.inviteFor === "family" ? " The invitation is for you and your family." : ""}
         </p>
         <div>
           <h1 className={H1}>Are you coming?</h1>
           {when && <p className="mt-1.5">{when}</p>}
         </div>
-        <FirstReply slug={event.slug} token={friend.household.token} start={cap ?? 2} />
-        <p className={small}>{event.kind === "trip" ? "Days and non-veg come next, as on your own link." : "The details come next, as on your own link."}</p>
+        <FirstReply slug={event.slug} token={friend.household.token} start={one ? 1 : (cap ?? 2)} one={one} />
+        <p className={small}>{event.kind === "trip" ? one ? "Your days and food come next, as on your own link." : "Days and non-veg come next, as on your own link." : "The details come next, as on your own link."}</p>
         <Link href={`/e/${event.slug}`} className={`${quiet} !self-center`}>
           Reply later
         </Link>
@@ -163,7 +164,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </p>
         {another(quiet)}
       </section>
-      {canReply && <WaitingReply code={code} heads={waiting.heads} />}
+      {canReply && <WaitingReply code={code} heads={waiting.heads} one={one} />}
     </Frame>
   );
 }

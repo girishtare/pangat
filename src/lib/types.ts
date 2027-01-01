@@ -1,6 +1,8 @@
 export type Lang = "en" | "mr" | "hi";
 export type Side = "bride" | "groom";
 export type ResponseSource = "qr" | "link" | "code" | "on_behalf";
+/** Who each invitation of a get-together or trip is for: the whole family, or only the person invited. */
+export type InviteFor = "family" | "person";
 export type ArrivalSlot = "early" | "on_time" | "late";
 
 /** Most people in one reply. */
@@ -66,7 +68,9 @@ export interface HouseholdView {
   /** The number this household's side asks guests to call (Event settings), if set. */
   contactPhone?: string | null;
   /** Set for events other than weddings: their reply page says "host", and may skip the arrival question. */
-  party?: { askArrival: boolean; trip: boolean };
+  party?: { askArrival: boolean; trip: boolean; /** Null: the host hasn’t chosen, and guests are told nothing. */ inviteFor?: InviteFor | null };
+  /** How many they had said yes for when the host changed who it is for; gone once they answer again. */
+  saidBefore?: number | null;
   /** Get-togethers and trips: they can sign in to see who else is in and the costs (null: they can’t). */
   friends?: { list: boolean; costs: boolean } | null;
 }

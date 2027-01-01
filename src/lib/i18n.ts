@@ -90,6 +90,28 @@ const strings = {
     seeTextCosts: "See what has been spent and how it's split. Add what you paid.",
     seeSignIn: "Sign in to see it",
     seeNever: "You never need to sign in to reply.",
+    // Who the invitation is for, on get-togethers and trips. A key ending in One is the wording for one person.
+    forFamily: "This invitation is for you and your family.",
+    forPerson: "This invitation is only for you.",
+    whatEat: "What will you eat?",
+    eatVeg: "Veg",
+    eatNonVeg: "Non-veg",
+    sorryNoOne: "Sorry, I can't come",
+    notForUsOne: "This isn't for me",
+    yesThatsUsOne: "Yes, that's me",
+    notUsOne: "No, this isn't me",
+    introOne: "Help us host you well. Tell us if you're coming.",
+    submitOne: "Send my reply",
+    changeOne: "Change my reply",
+    oneDayOne: "Choose at least one day, or tap \"Sorry, I can't come\".",
+    nowPerson: "The invitation is now only for you",
+    nowPersonText: "You said {n} were coming. Your reply now counts 1 person{food}.",
+    fineComing: "That's fine, I'm coming",
+    changeFood: "Change my food",
+    cannotNow: "I can't come now",
+    nowFamily: "Your family is now welcome too",
+    nowFamilyText: "You said yes for yourself. How many of you are coming?",
+    stillMe: "Still just me",
   },
   mr: {
     switchLang: "English",
@@ -175,6 +197,28 @@ const strings = {
     seeTextCosts: "किती खर्च झाला आणि तो कसा वाटला आहे ते पहा. आपण केलेला खर्चही लिहा.",
     seeSignIn: "पाहण्यासाठी साइन इन करा",
     seeNever: "उत्तर देण्यासाठी साइन इन करण्याची गरज नाही.",
+    // First drafts, for a native reader.
+    forFamily: "हे निमंत्रण आपल्यासाठी आणि आपल्या कुटुंबासाठी आहे.",
+    forPerson: "हे निमंत्रण फक्त आपल्यासाठी आहे.",
+    whatEat: "जेवणात काय घेणार?",
+    eatVeg: "शाकाहारी",
+    eatNonVeg: "मांसाहारी",
+    sorryNoOne: "येऊ शकणार नाही",
+    notForUsOne: "हे माझ्यासाठी नाही",
+    yesThatsUsOne: "हो, मीच",
+    notUsOne: "नाही, हे माझ्यासाठी नाही",
+    introOne: "आपल्या स्वागताची योग्य तयारी करता यावी म्हणून आपण येणार का ते कृपया कळवा.",
+    submitOne: "माझे उत्तर पाठवा",
+    changeOne: "माझे उत्तर बदला",
+    oneDayOne: 'किमान एक दिवस निवडा, किंवा "येऊ शकणार नाही" निवडा.',
+    nowPerson: "आता हे निमंत्रण फक्त आपल्यासाठी आहे",
+    nowPersonText: "आपण {n} जण येणार असे कळवले होते. आता आपल्या उत्तरात 1 जण धरला आहे{food}.",
+    fineComing: "ठीक आहे, मी येणार",
+    changeFood: "जेवणाची निवड बदला",
+    cannotNow: "आता मी येऊ शकणार नाही",
+    nowFamily: "आता आपल्या कुटुंबालाही निमंत्रण आहे",
+    nowFamilyText: "आपण स्वतः येणार असे कळवले होते. आता एकूण किती जण येणार?",
+    stillMe: "फक्त मीच येणार",
   },
   // A first draft too: have a native reader check it.
   hi: {
@@ -261,6 +305,27 @@ const strings = {
     seeTextCosts: "देखें कि कितना खर्च हुआ और वह कैसे बाँटा गया है। आपने जो खर्च किया वह भी जोड़ें।",
     seeSignIn: "देखने के लिए साइन इन करें",
     seeNever: "जवाब देने के लिए साइन इन करना ज़रूरी नहीं है।",
+    forFamily: "यह निमंत्रण आपके और आपके परिवार के लिए है।",
+    forPerson: "यह निमंत्रण सिर्फ़ आपके लिए है।",
+    whatEat: "खाने में क्या लेंगे?",
+    eatVeg: "शाकाहारी",
+    eatNonVeg: "मांसाहारी",
+    sorryNoOne: "क्षमा करें, नहीं आ पाऊँगा/पाऊँगी",
+    notForUsOne: "यह मेरे लिए नहीं है",
+    yesThatsUsOne: "हाँ, मैं ही हूँ",
+    notUsOne: "नहीं, यह मेरे लिए नहीं है",
+    introOne: "आपके स्वागत की सही तैयारी के लिए कृपया बताएँ कि आप आ रहे हैं या नहीं।",
+    submitOne: "मेरा जवाब भेजें",
+    changeOne: "मेरा जवाब बदलें",
+    oneDayOne: 'कम से कम एक दिन चुनें, या "क्षमा करें, नहीं आ पाऊँगा/पाऊँगी" चुनें।',
+    nowPerson: "अब यह निमंत्रण सिर्फ़ आपके लिए है",
+    nowPersonText: "आपने बताया था कि {n} लोग आएँगे। अब आपके जवाब में 1 व्यक्ति गिना गया है{food}।",
+    fineComing: "ठीक है, मैं आऊँगा/आऊँगी",
+    changeFood: "खाने की पसंद बदलें",
+    cannotNow: "अब मैं नहीं आ पाऊँगा/पाऊँगी",
+    nowFamily: "अब आपका परिवार भी आमंत्रित है",
+    nowFamilyText: "आपने अपने आने की बात बताई थी। अब कुल कितने लोग आएँगे?",
+    stillMe: "सिर्फ़ मैं ही",
   },
 } as const;
 
@@ -268,6 +333,12 @@ export type StringKey = keyof (typeof strings)["en"];
 
 export function t(lang: Lang, key: StringKey): string {
   return strings[lang][key];
+}
+
+/** The same, in the words for an invitation to one person where they differ. */
+export function tFor(lang: Lang, key: StringKey, one: boolean): string {
+  const own = `${key}One`;
+  return t(lang, one && own in strings.en ? (own as StringKey) : key);
 }
 
 /**

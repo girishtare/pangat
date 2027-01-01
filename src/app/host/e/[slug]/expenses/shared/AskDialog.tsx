@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatRupees as rs, rupeesInput } from "@/lib/expenses";
+import { entries } from "@/lib/inviteFor";
 import { askMessage, askOf, wholeRupees, type AskMode } from "@/lib/sharedExpenses";
 import Modal, { ModalBody, ModalFooter } from "../../../../../ui/Modal";
 import { saveAskAction } from "../sharedActions";
@@ -13,12 +14,18 @@ const MODES = [
   ["own", "Different amounts"],
 ] as const;
 
+const MODES_ONE = [
+  ["person", "Per guest"],
+  ["own", "Different amounts"],
+] as const;
+
 /** Ask for an advance, or change the one asked for. Saving sends nothing. */
 export default function AskDialog({ slug, eventName, book, onClose, onDone }: Page & { onClose: () => void; onDone: (m: string) => void }) {
   const host = book.people.find((p) => p.host)!;
   const others = book.people.filter((p) => p.sharing && !p.host);
   const ask = book.ask;
-  const [mode, setMode] = useState<AskMode>(ask?.mode ?? "person");
+  const one = !!book.one;
+  const [mode, setMode] = useState<AskMode>(one && ask?.mode !== "own" ? "person" : (ask?.mode ?? "person"));
   const [rate, setRate] = useState(rupeesInput(ask?.rate ?? null));
   const [by, setBy] = useState(ask?.by ?? "");
   const [why, setWhy] = useState(ask?.why ?? "");
@@ -42,16 +49,16 @@ export default function AskDialog({ slug, eventName, book, onClose, onDone }: Pa
           e.preventDefault();
           run(
             () => saveAskAction(slug, { mode, rate, by, why, upi, people: ids.map((id) => ({ id, amount: own[id] ?? "" })) }),
-            () => onDone("Saved. Nothing has been sent yet: tap Ask beside each family."),
+            () => onDone(`Saved. Nothing has been sent yet: tap Ask beside each ${one ? "guest" : "family"}.`),
           );
         }}
       >
         <ModalBody>
-          <Choices legend="How much?" name="advmode" options={MODES} value={mode} onPick={setMode} />
+          <Choices legend="How much?" name="advmode" options={one ? MODES_ONE : MODES} value={mode} onPick={setMode} />
           <div className="grid gap-3 sm:grid-cols-2">
             {mode !== "own" && (
               <label>
-                <span className="label">{mode === "family" ? "Amount per family (₹)" : "Amount per person (₹)"}</span>
+                <span className="label">{mode === "family" ? "Amount per family (₹)" : one ? "Amount per guest (₹)" : "Amount per person (₹)"}</span>
                 <input className="input" inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0" />
               </label>
             )}
@@ -73,7 +80,7 @@ export default function AskDialog({ slug, eventName, book, onClose, onDone }: Pa
                   <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                     <input type="checkbox" className={tick} checked={on} onChange={() => setIds(on ? ids.filter((x) => x !== p.id) : [...ids, p.id])} />
                     <span className="wrap-names min-w-0 font-semibold">{p.name}</span>
-                    <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{many(p.size, "person", "people")}</span>
+                    {!one && <span className="whitespace-nowrap text-[0.8125rem] text-ink-soft">{many(p.size, "person", "people")}</span>}
                   </label>
                   {mode === "own" && on ? (
                     <input
@@ -115,7 +122,7 @@ export default function AskDialog({ slug, eventName, book, onClose, onDone }: Pa
         </ModalBody>
         <ModalFooter error={error}>
           <p role="status" className="font-semibold tabular-nums max-sm:basis-full sm:flex-1">
-            {rs(asked.reduce((n, p) => n + amountOf(p), 0))} from {many(asked.length, "family", "families")}
+            {rs(asked.reduce((n, p) => n + amountOf(p), 0))} from {entries(asked.length, one)}
           </p>
           <button type="button" onClick={onClose} className="btn btn-secondary">
             Cancel

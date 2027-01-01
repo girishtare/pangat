@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isAmong, many, MAX_ADD } from "@/lib/contacts";
 import { hasFriends } from "@/lib/friends";
+import { entryWords } from "@/lib/inviteFor";
 import { hostGate, type HostContext } from "@/lib/host";
 import { otherSide, SIDE_IN_TEXT } from "@/lib/sides";
 import { loadContacts } from "@/lib/store/contacts";
@@ -77,7 +78,7 @@ export async function addFromContacts(
 
   const wanted = new Set(Array.isArray(input.contactIds) ? input.contactIds : []);
   if (wanted.size === 0) return { ok: false, error: "Tick at least one contact." };
-  if (wanted.size > MAX_ADD) return { ok: false, error: `Add at most ${many(MAX_ADD, "family", "families")} at a time.` };
+  if (wanted.size > MAX_ADD) return { ok: false, error: `Add at most ${many(MAX_ADD, ...entryWords(host.event.inviteFor === "person"))} at a time.` };
   const functionIds = host.functions.map((f) => f.id).filter((id) => host.event.kind === "trip" || (Array.isArray(input.functionIds) && input.functionIds.includes(id)));
   if (functionIds.length === 0) return { ok: false, error: "Tick at least one function." };
   const side = !wedding ? null : (host.side ?? (input.side === "bride" || input.side === "groom" ? input.side : null));
@@ -104,7 +105,7 @@ export async function addFromContacts(
         nameEn: c.nameEn,
         nameMr: host.event.secondLang ? c.nameMr : null,
         mobile: c.mobile,
-        softCap: c.guestCount,
+        softCap: host.event.inviteFor === "person" ? null : c.guestCount,
         location: c.location,
         emails: free(c.emails),
         notes: null,

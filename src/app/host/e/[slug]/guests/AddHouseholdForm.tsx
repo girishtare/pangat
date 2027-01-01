@@ -52,7 +52,7 @@ export default function AddHouseholdForm({
   placesMr: Record<string, string>;
   isOwner: boolean;
   /** Set for events without sides: groups instead, and no "send the invitation by". */
-  party?: { groups: GroupChoice[]; person: boolean; email?: boolean };
+  party?: { groups: GroupChoice[]; person: boolean; /** Each invitation is for one person: no guest count. */ one?: boolean; email?: boolean };
 }) {
   const [state, action, pending] = useFormAction(addHousehold.bind(null, slug), { keep: true });
   const form = useRef<HTMLFormElement>(null);
@@ -290,13 +290,14 @@ export default function AddHouseholdForm({
           </div>
         </fieldset>
 
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-          <label className="block">
+        {party?.one && <p className="rounded-xl bg-sand-soft px-3.5 py-2.5 text-sm">Counts as one person. Inviting a partner too? Add them as a separate guest, so both can reply.</p>}
+        <div className={`grid gap-x-4 gap-y-3 ${party?.one ? "" : "sm:grid-cols-[10rem_minmax(0,1fr)]"}`}>
+          {!party?.one && <label className="block">
             <span className="label">
               Guest Count <span className="font-normal text-ink-soft">(optional)</span>
             </span>
             <input name="cap" type="number" min={1} max={30} className="input" placeholder="e.g. 6" />
-          </label>
+          </label>}
           <label className="block min-w-0">
             <span className="label">
               Comments / Notes <span className="font-normal text-ink-soft">(optional)</span>

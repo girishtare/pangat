@@ -155,6 +155,13 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - GitHub builds the file unsigned (`.github/workflows/android.yml`); the signing key is never in the repository. `mobile/` is left out of Vercel (except `app.config.json`, read by `/api/app/back`) and of the website's type check.
     - Google sign-in goes through the phone's browser and back (`src/lib/appGoogle.ts`); it needs no Google or Supabase setting of its own.
 
+18. The whole family, or only the person invited (owner, 1 Jan 2027; design approved the same day: https://claude.ai/artifact/UXBNj1DjSrA2HHDiZpYb8q; rules and file list in `docs/features/invite-for/invite-for-brief.md`). **Get-togethers and trips only**, one choice for the whole event (`events.invite_for`), asked when creating it and changed in Event settings.
+    - Null = made before this: the whole family, and guests must not be told anything until the owner chooses.
+    - Only the person: every reply is 1, held by a database trigger too. Counts typed earlier are kept but not shown. In the code pass `one` and use `entries()` / `entryWords()`: "guest", not "family".
+    - Changing it never goes round `change_invite_for`: it keeps what each family said before (`households.said_before`) so they can be told.
+    - Shared costs: `SharedBook.one` counts everybody as one; `Person.was` holds the saved sizes, which must be written back. Saved expenses keep their shares.
+    - Migration 0046 (additive; SQL proof in `supabase/tests/0046_invite_for.sql`, always rolls back). Marathi and Hindi are drafts. The app's screens come in 0.9.
+
 ## Technical notes
 
 - Next.js 16 (App Router), React 19, Tailwind v4, Supabase, zod 4, vitest. Versions match the owner's Sutradhar project, except Next is 16.4.6 (security fixes).

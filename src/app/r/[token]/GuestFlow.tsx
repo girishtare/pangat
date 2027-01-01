@@ -3,9 +3,9 @@
 import { COUNTRIES, joinPhone } from "@/lib/phone";
 import { useState, useTransition } from "react";
 import { Check, ChevronDown, ChevronLeft, Lock, Phone, User } from "lucide-react";
-import { formatDay, formatWhen, t } from "@/lib/i18n";
+import { formatDay, formatWhen, t, tFor } from "@/lib/i18n";
 import { eventDays, splitLead } from "@/lib/text";
-import { pick, type ArrivalSlot, type HouseholdView, type Lang } from "@/lib/types";
+import { pick, type ArrivalSlot, type HouseholdView, type InviteFor, type Lang } from "@/lib/types";
 import { MAX_HEADS } from "@/lib/validate";
 import { displayPhone } from "@/lib/outreach";
 import Stepper from "../../ui/Stepper";
@@ -13,11 +13,11 @@ import { reportNotUs, submitReply } from "./actions";
 import Logo from "../../ui/Logo";
 import CardButton from "./CardButton";
 import FriendsCard from "./FriendsCard";
-import { BigButton, card, dietSplit, ErrorLine, heading } from "./pieces";
+import { BigButton, card, dietSplit, ErrorLine, FoodPick, ForPill, heading, NowFamily } from "./pieces";
 import TripReply from "./TripReply";
 import { SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
 
-type Step = "confirm" | "form" | "done" | "notus";
+type Step = "changed" | "confirm" | "form" | "done" | "notus";
 
 interface Answer {
   coming: boolean | null;
@@ -79,10 +79,15 @@ export default function GuestFlow({
   const askArrival = !party || party.askArrival;
   // A party with one function: the invitation and the reply share one screen.
   const single = !!party && (view.functions.length === 1 || party.trip);
-  const [step, setStep] = useState<Step>(closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single || coming ? "form" : "confirm");
+  // Only the person invited: no counts, and the words are for one.
+  const one = party?.inviteFor === "person";
+  // The host changed who the invitation is for since they said yes: told once, until they answer.
+  const [changed, setChanged] = useState(!closed && !!view.saidBefore);
+  const [step, setStep] = useState<Step>(changed ? (one ? "changed" : "form") : closed ? "done" : hasReplied ? (unanswered ? "form" : "done") : single || coming ? "form" : "confirm");
   const [answers, setAnswers] = useState(() => initialAnswers(view));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [cantNow, setCantNow] = useState(false);
 
   const update = (id: string, patch: Partial<Answer>) => {
     setError(null); // an earlier "answer every function" no longer applies once they answer
@@ -101,8 +106,10 @@ export default function GuestFlow({
     setError(null);
     startTransition(async () => {
       const result = await submitReply({ token, source, answers: list });
-      if (result.ok) setStep("done");
-      else setError(t(lang, result.error === "closed" ? "closed" : result.error === "incomplete" ? "answerAll" : "error"));
+      if (result.ok) {
+        setStep("done");
+        setChanged(false);
+      } else setError(t(lang, result.error === "closed" ? "closed" : result.error === "incomplete" ? "answerAll" : "error"));
     });
   };
 
@@ -130,6 +137,11 @@ export default function GuestFlow({
     lang,
   );
   const langButton = view.event.secondLang ? <LangButton lang={lang} second={view.event.secondLang} onSwitch={setLang} /> : null;
+  /** Their food on everything they said yes to: non-veg, veg, or null when it differs or isn't asked. */
+  const mixed = view.functions.some((f) => f.catered && !f.vegOnly);
+  const eats = new Set(view.responses.filter((r) => r.status === "yes" && view.functions.some((f) => f.id === r.functionId && f.catered && !f.vegOnly)).map((r) => r.veg < r.heads));
+  const food = eats.size === 1 ? [...eats][0] : null;
+  const asReplied = view.responses.map((r) => ({ functionId: r.functionId, coming: r.status === "yes", heads: r.heads, veg: r.veg, arrivalSlot: r.arrivalSlot }));
   /** Both of a one-function party's answers send at once. */
   const answerNow = (coming: boolean) => {
     const f = view.functions[0];
@@ -166,6 +178,7 @@ export default function GuestFlow({
             ) : (
               days && <p className="text-[15px] text-ink-e-soft">{days}</p>
             )}
+            <ForPill inviteFor={party?.inviteFor} lang={lang} className="mt-2.5" />
             <CardLinks token={token} cards={view.cards ?? []} lang={lang} font={cardFont} compact className="mt-3" />
           </div>
           <div className={`${card} mx-4 mt-3 rounded-2xl px-3.5 py-2.5 text-center`}>
@@ -174,10 +187,10 @@ export default function GuestFlow({
           <h1 className="mx-4 mb-2.5 mt-4 text-center text-xl font-bold leading-[1.4]">{t(lang, "isThisYou")}</h1>
           <div className="grid gap-2.5 px-4">
             <BigButton size="md" onClick={() => setStep("form")}>
-              {t(lang, "yesThatsUs")}
+              {tFor(lang, "yesThatsUs", one)}
             </BigButton>
             <BigButton variant="outline" size="md" onClick={() => setStep("notus")}>
-              {t(lang, "notUs")}
+              {tFor(lang, "notUs", one)}
             </BigButton>
           </div>
           {/* Left out on short screens, so the two answers stay in view. */}
@@ -185,10 +198,59 @@ export default function GuestFlow({
         </>
       )}
 
+      {step === "changed" && (
+        <>
+          <TopBar right={langButton} />
+          <div className="px-5 pt-5 text-center">
+            <h1 className={`${heading} text-[28px] leading-[1.3] text-maroon`}>{t(lang, "nowPerson")}</h1>
+            <p className="mt-2 text-lg">
+              {t(lang, "nowPersonText")
+                .replace("{n}", String(view.saidBefore))
+                .replace("{food}", food === null ? "" : `, ${t(lang, food ? "nonVegShort" : "veg")}`)}
+            </p>
+          </div>
+          <div className={`${card} mx-4 mt-5 px-4 py-4`}>
+            <p className="text-[15px] font-bold text-ink-e-soft">{t(lang, "yourReply")}</p>
+            <p className={`${heading} wrap-names text-xl text-maroon`}>{eventName}</p>
+            <p className="font-bold">
+              {t(lang, "coming")} · 1 {t(lang, "person")}
+            </p>
+          </div>
+          <div className="grid gap-2.5 px-4 pb-6 pt-5">
+            {error && <ErrorLine>{error}</ErrorLine>}
+            <BigButton disabled={pending} onClick={() => (unanswered ? setStep("form") : send(asReplied))}>
+              {pending ? t(lang, "saving") : t(lang, "fineComing")}
+            </BigButton>
+            {mixed && (
+              <BigButton variant="outline" size="md" disabled={pending} onClick={() => setStep("form")}>
+                {t(lang, "changeFood")}
+              </BigButton>
+            )}
+            <BigButton
+              variant="outline"
+              size="md"
+              disabled={pending}
+              onClick={() => {
+                setAnswers((all) => Object.fromEntries(Object.entries(all).map(([id, a]) => [id, { ...a, coming: false }])));
+                setCantNow(true);
+                send(view.functions.map((f) => ({ functionId: f.id, coming: false, heads: 0, veg: 0, arrivalSlot: null })));
+              }}
+            >
+              {t(lang, "cannotNow")}
+            </BigButton>
+          </div>
+        </>
+      )}
+
+      {changed && !one && step === "form" && !party?.trip && !single && <NowFamily lang={lang} />}
+
       {step === "notus" && <NotUs token={token} lang={lang} party={!!party} langButton={langButton} onBack={() => setStep(single ? "form" : "confirm")} />}
 
       {party?.trip && (step === "form" || step === "done") && (
         <TripReply
+          key={cantNow ? "no" : "yes"}
+          startNo={cantNow}
+          nowFamily={changed && !one}
           view={view}
           lang={lang}
           eventName={eventName}
@@ -220,6 +282,9 @@ export default function GuestFlow({
           error={error}
           pending={pending}
           update={(patch) => update(view.functions[0].id, patch)}
+          one={one}
+          inviteFor={party?.inviteFor}
+          nowFamily={changed && !one}
           onAnswer={answerNow}
           onNotUs={hasReplied ? null : () => setStep("notus")}
         />
@@ -234,7 +299,7 @@ export default function GuestFlow({
             </div>
             {langButton}
           </div>
-          <p className="mx-4 mb-4 mt-[18px] text-lg leading-[1.6]">{t(lang, "intro")}</p>
+          <p className="mx-4 mb-4 mt-[18px] text-lg leading-[1.6]">{tFor(lang, "intro", one)}</p>
           <div className="grid gap-3.5 px-3">
             {view.functions.map((f) => {
               const a = answers[f.id];
@@ -255,7 +320,12 @@ export default function GuestFlow({
                   </div>
                   {a.coming && (
                     <>
-                      <div className={`${dashedRow} flex items-center justify-between gap-2.5 py-3`}>
+                      {one && f.catered && !f.vegOnly && (
+                        <div className={`${dashedRow} py-3`}>
+                          <FoodPick lang={lang} nonveg={a.veg === 0} onChange={(v) => update(f.id, { veg: v ? 0 : 1 })} />
+                        </div>
+                      )}
+                      {!one && <div className={`${dashedRow} flex items-center justify-between gap-2.5 py-3`}>
                         <span className="min-w-0 font-bold">{t(lang, "howMany")}</span>
                         <div className="shrink-0">
                           <Stepper
@@ -269,9 +339,9 @@ export default function GuestFlow({
                             moreLabel={more}
                           />
                         </div>
-                      </div>
+                      </div>}
                       {f.catered && f.vegOnly && <p className="text-[15px] text-ink-e-soft">{t(lang, "vegOnlyNote")}</p>}
-                      {f.catered && !f.vegOnly && (
+                      {!one && f.catered && !f.vegOnly && (
                         <div className={`${dashedRow} flex items-center justify-between gap-2.5 py-3`}>
                           <span className="min-w-0">
                             <span className="block font-bold">{t(lang, "howManyNonVeg")}</span>
@@ -303,7 +373,7 @@ export default function GuestFlow({
           <div className="px-4 pb-7 pt-5">
             {error && <ErrorLine className="mb-3">{error}</ErrorLine>}
             <BigButton onClick={() => submit()} disabled={pending}>
-              {pending ? t(lang, "saving") : t(lang, "submit")}
+              {pending ? t(lang, "saving") : tFor(lang, "submit", one)}
             </BigButton>
             <p className="mt-2.5 text-center text-sm text-ink-e-soft">{t(lang, "changeBy").replace("{date}", formatDay(view.event.cutoffAt, lang))}</p>
           </div>
@@ -343,7 +413,7 @@ export default function GuestFlow({
                       <FunctionWhen f={f} lang={lang} showMap small />
                       {a.coming && f.catered && (
                         <span className="mt-0.5 ml-auto text-right text-sm text-ink-e-soft">
-                          {f.vegOnly ? t(lang, "allVeg") : dietSplit(a.heads, a.veg, lang)}
+                          {one ? t(lang, a.veg ? "veg" : "nonVegShort") : f.vegOnly ? t(lang, "allVeg") : dietSplit(a.heads, a.veg, lang)}
                         </span>
                       )}
                     </div>
@@ -377,7 +447,7 @@ export default function GuestFlow({
               </p>
               <div className="px-4 pt-4">
                 <BigButton variant="outline" size="md" onClick={() => setStep("form")}>
-                  {t(lang, "change")}
+                  {tFor(lang, "change", one)}
                 </BigButton>
               </div>
             </>
@@ -599,6 +669,9 @@ function OneFunction({
   langButton,
   error,
   pending,
+  one,
+  inviteFor,
+  nowFamily,
   update,
   onAnswer,
   onNotUs,
@@ -613,6 +686,11 @@ function OneFunction({
   langButton: React.ReactNode;
   error: string | null;
   pending: boolean;
+  /** The invitation is only for one person. */
+  one: boolean;
+  inviteFor?: InviteFor | null;
+  /** They said yes for themselves, and the family has been invited since. */
+  nowFamily: boolean;
   update: (patch: Partial<Answer>) => void;
   onAnswer: (coming: boolean) => void;
   /** Null once they have replied: it was for them. */
@@ -632,16 +710,23 @@ function OneFunction({
         <p className="text-sm font-bold text-maroon">{t(lang, "invitedBy")}</p>
         <h1 className={`${heading} wrap-names mt-0.5 text-[28px] leading-[1.3] text-maroon`}>{eventName}</h1>
         <FunctionWhen f={f} lang={lang} />
+        <ForPill inviteFor={inviteFor} lang={lang} className="mt-2.5" />
       </div>
-      <div className={`${card} mx-4 mt-3 px-4 py-1.5`}>
-        <div className="flex items-center justify-between gap-2.5 py-3">
+      {nowFamily && <NowFamily lang={lang} />}
+      <div className={`${card} mx-4 mt-3 px-4 py-1.5 empty:hidden`}>
+        {one && mixed && (
+          <div className="py-3">
+            <FoodPick lang={lang} nonveg={nonVeg > 0} onChange={(v) => update({ veg: v ? 0 : 1 })} />
+          </div>
+        )}
+        {!one && <div className="flex items-center justify-between gap-2.5 py-3">
           <span className="min-w-0 font-bold">{t(lang, "howManyYou")}</span>
           <div className="shrink-0">
             <Stepper variant="guest" label={t(lang, "howManyYou")} value={a.heads} min={1} max={MAX_HEADS} onChange={(heads) => update({ heads })} lessLabel={less} moreLabel={more} />
           </div>
-        </div>
-        {f.catered && f.vegOnly && <p className="pb-3 text-[15px] text-ink-e-soft">{t(lang, "vegOnlyNote")}</p>}
-        {mixed && (
+        </div>}
+        {f.catered && f.vegOnly && <p className={`${one ? "py-3" : "pb-3"} text-[15px] text-ink-e-soft`}>{t(lang, "vegOnlyNote")}</p>}
+        {!one && mixed && (
           <div className={`${dashedRow} py-3`}>
             <div className="flex items-center justify-between gap-2.5">
               <span className="min-w-0">
@@ -671,14 +756,14 @@ function OneFunction({
       <div className="grid gap-2.5 px-4 pt-4">
         {error && <ErrorLine>{error}</ErrorLine>}
         <BigButton onClick={() => onAnswer(true)} disabled={pending}>
-          {pending ? t(lang, "saving") : a.heads === 1 ? t(lang, "yesMe") : t(lang, "yesUs").replace("{n}", String(a.heads))}
+          {pending ? t(lang, "saving") : a.heads === 1 ? t(lang, nowFamily ? "stillMe" : "yesMe") : t(lang, "yesUs").replace("{n}", String(a.heads))}
         </BigButton>
         <BigButton variant="outline" size="md" onClick={() => onAnswer(false)} disabled={pending}>
-          {t(lang, "sorryNo")}
+          {tFor(lang, "sorryNo", one)}
         </BigButton>
         {onNotUs && (
           <button type="button" onClick={onNotUs} className="min-h-11 justify-self-center px-2 font-bold text-maroon underline underline-offset-2">
-            {t(lang, "notForUs")}
+            {tFor(lang, "notForUs", one)}
           </button>
         )}
       </div>

@@ -12,7 +12,7 @@ import { friendOf } from "@/lib/guest";
 import { hostOf, type HostContext, type SignedIn } from "@/lib/host";
 import { NEW_HOST } from "@/lib/sharedExpenses";
 import { getStore } from "@/lib/store";
-import { saveRepliesIfSame } from "@/lib/store/supabase";
+import { saveRepliesIfSame, settleChange } from "@/lib/store/supabase";
 import { answersSchema, normalise } from "@/lib/validate";
 
 export { OPTIONS } from "@/lib/appRoute";
@@ -164,9 +164,10 @@ async function ownReply(who: Extract<SignedIn, { ok: true }>, slug: string, c: E
   const view = friend && (await getStore().getHouseholdByToken(friend.household.token));
   if (!view) return null;
   if (Date.now() > Date.parse(view.event.cutoffAt)) return no("Replies are now closed. For any change, please call the host.");
-  const r = normalise(c.answers, view.functions);
-  if (!r.ok) return r.error === "missing_function" || r.error === "unknown_function" ? no("The host has changed the event since you opened this. Nothing was saved: go back and open it again.", true) : no("Please check the numbers.");
+  const r = normalise(c.answers, view.functions, view.party?.inviteFor === "person");
+  if (!r.ok) return r.error === "one_person" ? no("This invitation is only for you, so your reply counts one person. Choose 1 and send it again.") : r.error === "missing_function" || r.error === "unknown_function" ? no("The host has changed the event since you opened this. Nothing was saved: go back and open it again.", true) : no("Please check the numbers.");
   if (!(await saveRepliesIfSame(view.household.id, r.answers, c.seen, { source: "link" }))) return no("Your family’s reply has changed since you opened it. Nothing was saved.", true);
+  if (view.saidBefore) await settleChange(view.household.id);
   revalidatePath(`/r/${friend.household.token}`);
   return { ok: true, message: "" };
 }

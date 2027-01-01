@@ -87,7 +87,7 @@ export async function saveText(slug: string, kind: MessageKind, _prev: FormState
     if (text.length > 1500) return { ok: false, message: "Keep the message under 1,500 characters." };
     if (!text.includes("{link}")) return { ok: false, message: "Keep {link} in the message: it becomes the household's own reply link." };
   }
-  await saveMessageText(gate.host.event.id, kind, reset || text === defaultText(kind, gate.host.event.kind, gate.host.event.secondLang) ? null : text);
+  await saveMessageText(gate.host.event.id, kind, reset || text === defaultText(kind, gate.host.event.kind, gate.host.event.secondLang, gate.host.event.inviteFor) ? null : text);
   revalidatePath(`/host/e/${slug}/whatsapp`);
   return { ok: true, message: reset ? "Back to the standard message." : "Message saved." };
 }

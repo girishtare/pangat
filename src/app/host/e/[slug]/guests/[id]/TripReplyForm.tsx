@@ -7,6 +7,7 @@ import { Alert } from "../../../../../ui/kit";
 import Stepper from "../../../../../ui/Stepper";
 import { useFormAction } from "../../../../../ui/useFormAction";
 import { recordReply } from "./actions";
+import FoodChoice from "./FoodChoice";
 import { useAfterSave } from "./HouseholdForms";
 
 const MAX = 30;
@@ -19,6 +20,7 @@ export default function TripReplyForm({
   usual,
   asksVeg,
   replies,
+  one = false,
 }: {
   slug: string;
   id: string;
@@ -26,6 +28,8 @@ export default function TripReplyForm({
   usual: number;
   asksVeg: boolean;
   replies: Pick<ResponseRecord, "functionId" | "status" | "heads" | "nonveg">[];
+  /** The invitation is only for one person. */
+  one?: boolean;
 }) {
   const [state, action, pending] = useFormAction(recordReply.bind(null, slug, id), { keep: true });
   useAfterSave(slug, state);
@@ -64,7 +68,7 @@ export default function TripReplyForm({
       </div>
       {coming === "yes" && (
         <div className="space-y-3 rounded-xl bg-sand-soft p-3.5 sm:p-4">
-          {!a.each && (
+          {!one && !a.each && (
             <div className={row}>
               <span className="font-semibold">People</span>
               <Stepper label="People" value={a.count} min={1} max={MAX} onChange={(count) => change({ count })} />
@@ -87,7 +91,7 @@ export default function TripReplyForm({
                 ),
               )}
             </div>
-            <button
+            {!one && <button
               type="button"
               className="mt-1 min-h-11 font-bold text-kumkum underline underline-offset-2"
               onClick={() =>
@@ -99,9 +103,10 @@ export default function TripReplyForm({
               }
             >
               {a.each ? "Same number every day" : "Not the same number every day?"}
-            </button>
+            </button>}
           </fieldset>
-          {asksVeg && (
+          {one && asksVeg && <FoodChoice name="food" nonveg={a.nonveg > 0} onChange={(v) => change({ nonveg: v ? 1 : 0 })} />}
+          {!one && asksVeg && (
             <div className={row}>
               <span>
                 <span className="font-semibold">Non-veg</span>

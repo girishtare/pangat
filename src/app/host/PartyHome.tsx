@@ -3,6 +3,7 @@ import { User } from "lucide-react";
 import { forecast, type Forecast } from "@/lib/forecast";
 import type { HostContext } from "@/lib/host";
 import { householdWhatsApp } from "@/lib/hostMessages";
+import { entries, entryWords } from "@/lib/inviteFor";
 import { formatDay } from "@/lib/i18n";
 import { partyHeadline, waitingFamilies, type Waiting } from "@/lib/party";
 import type { GuestRow } from "@/lib/store/supabase";
@@ -41,6 +42,8 @@ export default function PartyHome({
   over: boolean;
 }) {
   const root = `/host/e/${host.event.slug}`;
+  const one = host.event.inviteFor === "person";
+  const [entry, entries] = entryWords(one);
   const closed = Date.now() > new Date(host.event.cutoffAt).getTime();
   const rates = { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate };
   const groups = host.event.groups;
@@ -53,12 +56,12 @@ export default function PartyHome({
     const first = data.functions[0];
     return (
       <>
-        <PageHeader title={`${host.event.name.en} is ready`} subtitle="Your headcount fills up here as families reply." />
+        <PageHeader title={`${host.event.name.en} is ready`} subtitle={`Your headcount fills up here as ${entries} reply.`} />
         <FirstSteps
           steps={[
             { title: "Event created", detail: first ? `${first.name.en}, ${shortWhen(first.startsAt)}.` : `Your ${replies}.`, done: true },
-            { title: "Add your guests", detail: "One entry per family. Type them in or bring an Excel file.", href: `${root}/guests`, action: "Add guests" },
-            { title: "Send the invitations", detail: "Each family gets their own WhatsApp link.", href: `${root}/whatsapp`, action: "See invitations" },
+            { title: "Add your guests", detail: one ? "Add one entry per person. Each gets their own link, and each counts as one." : "One entry per family. Type them in or bring an Excel file.", href: `${root}/guests`, action: "Add guests" },
+            { title: "Send the invitations", detail: `Each ${entry} gets their own WhatsApp link.`, href: `${root}/whatsapp`, action: "See invitations" },
             ...(host.canManage
               ? [{ title: "Share the work", detail: "Invite up to 3 co-owners to help with the list.", href: `${root}/settings`, action: "Invite a co-owner" }]
               : []),
@@ -81,7 +84,7 @@ export default function PartyHome({
     [...guests].sort((a, b) => a.nameEn.localeCompare(b.nameEn)).map((g) => ({ ...g, groupId: g.groupId ?? null, invited: g.invite.waSent || g.invite.cardSent || invitedOn.has(g.id) })),
     group,
   );
-  const noCount = guests.filter((g) => inGroup.has(g.id) && g.softCap === null).length;
+  const noCount = one ? 0 : guests.filter((g) => inGroup.has(g.id) && g.softCap === null).length;
   const single = per.length === 1 ? per[0] : null;
 
   return (
@@ -108,7 +111,7 @@ export default function PartyHome({
 
       {emptyGroup ? (
         <p className="card p-[18px] text-ink-soft sm:p-[22px]">
-          No family is in this group.{" "}
+          No {entry} is in this group.{" "}
           <Link href={`${root}/guests`} className="font-bold text-kumkum underline underline-offset-2">
             Open the guest list
           </Link>
@@ -123,7 +126,7 @@ export default function PartyHome({
             <section className="card bg-sand-soft px-5 py-[18px]">
               <h2 className="mb-1 text-base font-bold">How expected is worked out</h2>
               <p className="text-[0.9375rem]">
-                People who said yes × {pct(rates.yesShowRate)}, plus people in families still to reply × {pct(rates.pendingShowRate)}.
+                {one ? "Guests" : "People"} who said yes × {pct(rates.yesShowRate)}, plus {one ? "guests" : "people in families"} still to reply × {pct(rates.pendingShowRate)}.
               </p>
               <ul className="mt-2 space-y-1 text-[0.9375rem]">
                 {per.map(({ fn, f }) => (
@@ -147,7 +150,7 @@ export default function PartyHome({
             </section>
           </div>
 
-          <EveryNumber per={per} families />
+          <EveryNumber per={per} families one={one} />
         </>
       )}
     </>
@@ -157,12 +160,13 @@ export default function PartyHome({
 /** Families still to reply, each with the one thing to do about it. */
 export function StillToReply({ host, base, waiting, stopped }: { host: HostContext; base: string; waiting: Waiting<GuestRow>[]; /** Closed, or over. */ stopped: boolean }) {
   const root = `/host/e/${host.event.slug}`;
+  const one = host.event.inviteFor === "person";
   const groupName = (id: string | null | undefined) => host.event.groups.find((g) => g.id === id)?.name.en;
   return (
     <section className="card p-[18px] sm:p-[22px]" aria-labelledby="waiting">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="waiting" className="font-display text-[1.25rem] text-ink">
-          {waiting.length === 0 ? "Everyone has replied" : `${n(waiting.length)} still to reply`}
+          {waiting.length === 0 ? "Everyone has replied" : `${one ? entries(waiting.length, one) : n(waiting.length)} still to reply`}
         </h2>
         {waiting.length > 0 && !stopped && (
           <Link
@@ -185,7 +189,7 @@ export function StillToReply({ host, base, waiting, stopped }: { host: HostConte
                   {g.nameEn}
                 </Link>
                 <p className="text-sm text-ink-soft">
-                  {[groupName(g.groupId), g.softCap === null ? "No guest count" : `${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`, state]
+                  {[groupName(g.groupId), one ? "" : g.softCap === null ? "No guest count" : `${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`, state]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>

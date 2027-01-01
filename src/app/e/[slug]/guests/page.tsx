@@ -16,13 +16,14 @@ export default async function FriendGuestsPage({ params }: { params: Promise<{ s
   const rank = (h: number | null) => (h ? 0 : h === null ? 1 : 2);
   const rows = [...all].sort((a, b) => rank(a.heads) - rank(b.heads));
   const people = all.reduce((n, f) => n + (f.heads ?? 0), 0);
+  const one = friend.event.inviteFor === "person";
   const families = all.filter((f) => f.heads).length;
   return (
     <FriendShell friend={friend} current="guests">
       <div>
         <h1 className={H1}>{people === 1 ? "1 person is coming" : `${people || "Nobody"} ${people ? "people are" : "is"} coming${people ? "" : " yet"}`}</h1>
         <p className="mt-1.5">
-          {families > 0 && `${families === 1 ? "1 family is" : `${families} families are`} in. `}
+          {families > 0 && !one && `${families === 1 ? "1 family is" : `${families} families are`} in. `}
           {friend.event.hostName} is hosting.
         </p>
       </div>

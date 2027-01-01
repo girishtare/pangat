@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { CircleCheck, Pencil, Plus, SkipForward, X } from "lucide-react";
 import type { MessageKind } from "@/lib/outreach";
+import { entries, entryWords } from "@/lib/inviteFor";
 import { EmptyState, PageHeader, WhatsAppIcon } from "../../../../ui/kit";
 import PopupButton from "../../../../ui/PopupButton";
 import { recordSend } from "./actions";
@@ -38,6 +39,7 @@ export default function PartyInvites({
   slug,
   first,
   families,
+  one = false,
   groups,
   texts,
   canEdit,
@@ -46,6 +48,8 @@ export default function PartyInvites({
   slug: string;
   first: MessageKind;
   families: PartyFamily[];
+  /** Each invitation is for one person. */
+  one?: boolean;
   groups: { id: string; name: string }[];
   texts: Record<MessageKind, PartyText>;
   canEdit: boolean;
@@ -67,7 +71,8 @@ export default function PartyInvites({
   const shown = families.filter((f) => inGroup(f) && (due(f, kind) || opened.has(key(f.id))));
   const sendable = shown.filter((f) => f.href[kind] && !opened.has(key(f.id)));
   const toSend = count(kind);
-  const families_ = (v: number) => `${v} ${v === 1 ? "family" : "families"}`;
+  const [entry, plural] = entryWords(one);
+  const families_ = (v: number) => entries(v, one);
 
   const send = (f: PartyFamily) => {
     setOpened((s) => new Set(s).add(key(f.id)));
@@ -121,7 +126,7 @@ export default function PartyInvites({
     <div className="max-w-3xl">
       {under ? (
         <>
-          <h2 className="font-display text-[1.375rem] text-ink">Or send each family their own link</h2>
+          <h2 className="font-display text-[1.375rem] text-ink">Or send each {entry} their own link</h2>
           <p className="mb-4 mt-0.5 text-ink-soft">
             {title}. {subtitle}
           </p>
@@ -155,10 +160,10 @@ export default function PartyInvites({
 
       {shown.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={CircleCheck} title={families.length === 0 ? "No families yet" : group ? "Nobody in this group is waiting." : "Nobody is waiting."}>
+          <EmptyState icon={CircleCheck} title={families.length === 0 ? `No ${plural} yet` : group ? "Nobody in this group is waiting." : "Nobody is waiting."}>
             {families.length === 0 ? (
               <Link href={`/host/e/${slug}/guests`} className="font-semibold text-kumkum underline">
-                Add families on the Guest list
+                Add {plural} on the Guest list
               </Link>
             ) : null}
           </EmptyState>
@@ -206,7 +211,7 @@ export default function PartyInvites({
               className="btn btn-secondary btn-sm"
             >
               <p className="my-3 text-sm text-ink-soft">
-                Keep {"{link}"}: it becomes each family&apos;s own reply link. {"{name_en}"}, <span data-mr>{"{name_mr}"}, </span>{"{event_en}"}, <span data-mr>{"{event_mr}"}, </span>
+                Keep {"{link}"}: it becomes each {entry}&apos;s own reply link. {"{name_en}"}, <span data-mr>{"{name_mr}"}, </span>{"{event_en}"}, <span data-mr>{"{event_mr}"}, </span>
                 {"{date_en}"}<span data-mr>, {"{date_mr}"}</span> and {"{phone}"} are filled in too. <span data-mr>The {secondName} is a first draft: have a native reader check it.</span>
               </p>
               <TextEditor slug={slug} kind={kind} text={texts[kind].text} canEdit isDefault={texts[kind].isDefault} />
@@ -230,7 +235,7 @@ export default function PartyInvites({
             {current ? (
               <>
                 <p className="text-sm font-semibold text-ink-soft">
-                  Family {queue.at + 1} of {queue.ids.length}
+                  {one ? "Guest" : "Family"} {queue.at + 1} of {queue.ids.length}
                 </p>
                 <p className="wrap-names font-display text-[1.75rem] leading-tight">{current.name}</p>
                 <p className="wrap-names text-ink-soft">{[current.group, current.place].filter(Boolean).join(" · ")}</p>
@@ -250,7 +255,7 @@ export default function PartyInvites({
                 </a>
                 <button type="button" onClick={() => step(0)} className="btn btn-secondary w-full">
                   <SkipForward className="h-5 w-5" aria-hidden="true" />
-                  Skip this family
+                  Skip this {entry}
                 </button>
                 <button type="button" onClick={stop} className="btn btn-quiet">
                   <X className="h-5 w-5" aria-hidden="true" />

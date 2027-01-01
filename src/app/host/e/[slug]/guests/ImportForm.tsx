@@ -3,6 +3,7 @@
 import { useSecondLang } from "../../../../ui/SecondLang";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { entryWords } from "@/lib/inviteFor";
 import { dropRows, editRows, type FixField, type RowResult, type SheetCheck } from "@/lib/guestlist";
 import { Check, Download, Upload } from "lucide-react";
 import { Alert } from "../../../../ui/kit";
@@ -20,10 +21,10 @@ export default function ImportForm({
   /** No second language: the paste example has no Marathi or Language column. */
   englishOnly?: boolean;
   /** Set for events without sides: families and groups, and rows are corrected here. */
-  party?: { groups: string[]; isOwner: boolean; several: boolean };
+  party?: { groups: string[]; isOwner: boolean; several: boolean; /** One row per person, with no guest count. */ one?: boolean };
 }) {
   const second = useSecondLang();
-  const noun = party ? ["family", "families"] : ["household", "households"];
+  const noun = party ? entryWords(!!party.one) : ["household", "households"];
   const [edits, setEdits] = useState<Record<number, Partial<Record<FixField, string>>>>({});
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -138,7 +139,7 @@ export default function ImportForm({
               {party ? (
                 <>
                   <b>Download the sheet.</b>
-                  {party.several ? " Pick Yes under each function a family is invited to." : " One row per family."}
+                  {party.several ? ` Pick Yes under each function a ${noun[0]} is invited to.` : ` One row per ${party.one ? "person" : noun[0]}.`}
                 </>
               ) : (
                 <>
@@ -155,7 +156,7 @@ export default function ImportForm({
         <li className="flex items-start gap-3">
           {step(2)}
           <p>
-            <b>Fill it in</b> in Excel or Google Sheets. One row per {noun[0]}.
+            <b>Fill it in</b> in Excel or Google Sheets. One row per {party?.one ? "person" : noun[0]}.
           </p>
         </li>
         <li className="flex items-start gap-3">
@@ -243,7 +244,7 @@ export default function ImportForm({
                       Row {r.line}: {r.errors.join(" ")}
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      {box(r, "name", "Family")}
+                      {box(r, "name", party.one ? "Guest" : "Family")}
                       <label className="block min-w-0">
                         <span className="label">Group</span>
                         <select className="input" value={edits[r.line]?.group ?? r.cells?.group ?? ""} onChange={(e) => edit(r.line, "group", e.target.value)}>
@@ -258,7 +259,7 @@ export default function ImportForm({
                         </select>
                       </label>
                       {box(r, "mobile", "Mobile")}
-                      {box(r, "cap", "Guest count")}
+                      {!party.one && box(r, "cap", "Guest count")}
                     </div>
                     {r.unknownGroup &&
                       (party.isOwner ? (

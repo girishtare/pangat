@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Download, Search, TriangleAlert, Users } from "lucide-react";
 import { parseSort, sortGuests, type GuestSort, type SortDir } from "@/lib/guestSort";
 import type { HostContext } from "@/lib/host";
+import { entryWords } from "@/lib/inviteFor";
 import { formatDay } from "@/lib/i18n";
 import { displayPhone } from "@/lib/outreach";
 import type { GuestRow } from "@/lib/store/supabase";
@@ -47,6 +48,9 @@ export default function PartyGuestList({
   const groups = host.event.groups;
   const trip = host.event.kind === "trip";
   const person = host.event.kind === "get_together" || trip;
+  // Only the person invited: every entry is one guest, and there are no guest counts.
+  const one = host.event.inviteFor === "person";
+  const [entry, entries] = entryWords(one);
   const q = (query.q ?? "").trim().slice(0, 60);
   const parsed = parseSort(query.sort, query.dir);
   const sort: GuestSort = parsed.sort ?? "name";
@@ -60,7 +64,7 @@ export default function PartyGuestList({
   const tests: Record<Show, (g: GuestRow | Row) => boolean> = {
     invite: (g) => !!g.mobile && !invited(g) && g.replied.length === 0,
     waiting: (g) => g.replied.length < g.functionIds.length,
-    over: (g) => g.softCap !== null && g.maxHeads > g.softCap,
+    over: (g) => !one && g.softCap !== null && g.maxHeads > g.softCap,
     nomobile: (g) => !g.mobile,
   };
 
@@ -118,10 +122,10 @@ export default function PartyGuestList({
     if (!f || f.status === "pending") return <span className="badge badge-no">Waiting</span>;
     if (f.status === "no") return <span className="text-ink-soft">Can&apos;t come</span>;
     const fn = functions.find((x) => x.id === functionId)!;
-    const food = !fn.catered ? null : fn.vegOnly || f.nonveg === 0 ? "All veg" : `${f.nonveg} non-veg`;
+    const food = !fn.catered ? null : fn.vegOnly || f.nonveg === 0 ? (one ? "Veg" : "All veg") : one ? "Non-veg" : `${f.nonveg} non-veg`;
     return (
       <span className="block">
-        <strong className="text-kumkum">{f.heads}</strong>
+        <strong className="text-kumkum">{one ? "Coming" : f.heads}</strong>
         {food && <span className="block text-sm text-ink-soft">{food}</span>}
       </span>
     );
@@ -156,7 +160,7 @@ export default function PartyGuestList({
   const choices = (trip ? functions.slice(0, 1) : functions).map((f) => ({ id: f.id, name: f.name.en }));
   const addLabel = person ? "+ Add a guest" : "+ Add a family";
   const add = functions.length > 0 && (
-    <PopupButton label={addLabel} title={person ? "Add a family or person" : "Add a family"} wide>
+    <PopupButton label={addLabel} title={one ? "Add a guest" : person ? "Add a family or person" : "Add a family"} wide>
       <AddHouseholdForm
         slug={slug}
         hostSide={null}
@@ -164,7 +168,7 @@ export default function PartyGuestList({
         places={[...new Set(guests.map((g) => (g.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))}
         placesMr={host.event.placeNamesMr}
         isOwner={host.canManage}
-        party={{ groups: groups.map((g) => ({ id: g.id, name: g.name.en })), person, email: hasFriends(host.event.kind) }}
+        party={{ groups: groups.map((g) => ({ id: g.id, name: g.name.en })), person, one, email: hasFriends(host.event.kind) }}
       />
     </PopupButton>
   );
@@ -174,13 +178,14 @@ export default function PartyGuestList({
       slug={slug}
       functions={choices}
       isOwner={host.canManage}
+      one={one}
       placing={person ? null : { kind: "groups", groups: groups.map((g) => ({ id: g.id, name: g.name.en })) }}
     />
   );
   const importing = functions.length > 0 && (
     <PopupButton label="Import from Excel" title="Import from Excel" className="btn btn-secondary" id="import-families">
-      <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several: several && !trip }} />
-      <p className="hint mt-4">Families already on the list are skipped, so the same file can be uploaded again after adding rows.</p>
+      <ImportForm slug={slug} englishOnly={!host.event.secondLang} party={{ groups: groups.map((g) => g.name.en), isOwner: host.canManage, several: several && !trip, one }} />
+      <p className="hint mt-4">{one ? "Guests" : "Families"} already on the list are skipped, so the same file can be uploaded again after adding rows.</p>
     </PopupButton>
   );
   const panel = (question: string, button: ReactNode) => (
@@ -193,7 +198,7 @@ export default function PartyGuestList({
   const boxes: { key: Show; label: string; hint: string }[] = [
     { key: "invite", label: "Not invited yet", hint: "Send on WhatsApp" },
     { key: "waiting", label: "Still to reply", hint: "Remind them" },
-    { key: "over", label: "More than invited", hint: "Check with them" },
+    ...(one ? [] : [{ key: "over" as const, label: "More than invited", hint: "Check with them" }]),
     { key: "nomobile", label: "No mobile", hint: "Add one to send a link" },
   ];
 
@@ -204,8 +209,8 @@ export default function PartyGuestList({
         title="Guest list"
         subtitle={
           guests.length
-            ? `${n(replied)} of ${n(guests.length)} ${guests.length === 1 ? "family has" : "families have"} replied. Replies ${closed ? "closed" : "close"} on ${formatDay(host.event.cutoffAt, "en")}.`
-            : "One entry per family. Each gets its own link and short code."
+            ? `${n(replied)} of ${n(guests.length)} ${guests.length === 1 ? `${entry} has` : `${entries} have`} replied. Replies ${closed ? "closed" : "close"} on ${formatDay(host.event.cutoffAt, "en")}.${host.event.inviteFor ? ` Each invitation is for ${one ? "one person" : "the whole family"}.` : ""}`
+            : `One entry per ${one ? "person" : "family"}. Each gets its own link and short code.`
         }
         actions={
           add ? (
@@ -227,7 +232,7 @@ export default function PartyGuestList({
       {guests.length === 0 ? (
         <>
           <EmptyState icon={Users} title="Who are you inviting?">
-            Add one entry per family. Each gets its own link and short code.
+            Add one entry per {one ? "person" : "family"}. Each gets its own link and short code.
           </EmptyState>
           {functions.length > 0 && (
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -255,7 +260,7 @@ export default function PartyGuestList({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${one ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
             {boxes.map((b) => {
               const active = show === b.key;
               return (
@@ -273,9 +278,9 @@ export default function PartyGuestList({
             })}
           </div>
 
-          <section className="mt-6" aria-label="Families">
+          <section className="mt-6" aria-label={one ? "Guests" : "Families"}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <LiveSearch className="w-full sm:w-auto sm:min-w-[26rem]" label="Find a family by name, mobile, code, place or notes" placeholder="Search name, mobile, code, place" />
+              <LiveSearch className="w-full sm:w-auto sm:min-w-[26rem]" label={`Find a ${entry} by name, mobile, code, place or notes`} placeholder="Search name, mobile, code, place" />
               {groups.length > 0 && (
                 <nav aria-label="Group" className="flex w-full flex-wrap gap-1 rounded-xl border border-line bg-sand-soft p-1 sm:w-auto">
                   {[{ id: "", label: "All", count: found.length }, ...groups.map((g) => ({ id: g.id, label: g.name.en, count: found.filter((x) => x.groupId === g.id).length }))].map(
@@ -311,8 +316,8 @@ export default function PartyGuestList({
                   <table className="table-p min-w-[860px]">
                     <thead>
                       <tr>
-                        {th("name", "Family")}
-                        {th("cap", "Guest count")}
+                        {th("name", one ? "Guest" : "Family")}
+                        {!one && th("cap", "Guest count")}
                         {groups.length > 0 && th("side", "Group")}
                         {th("mobile", "Mobile")}
                         {th("location", "Location")}
@@ -339,7 +344,7 @@ export default function PartyGuestList({
                               </div>
                             )}
                           </td>
-                          <td>{guestCount(g)}</td>
+                          {!one && <td>{guestCount(g)}</td>}
                           {groups.length > 0 && <td className="text-sm">{g.side || <span className="text-ink-soft">—</span>}</td>}
                           <td className="whitespace-nowrap font-mono text-[0.8125rem]">
                             {g.mobile ? displayPhone(g.mobile) : <span className="font-sans font-semibold text-haldi-deep">No mobile</span>}
@@ -365,7 +370,7 @@ export default function PartyGuestList({
                     <span className="label">Sort by</span>
                     <select name="sort" defaultValue={sort} className="input">
                       <option value="name">Name</option>
-                      <option value="cap">Guest count</option>
+                      {!one && <option value="cap">Guest count</option>}
                       {groups.length > 0 && <option value="side">Group</option>}
                       <option value="mobile">Mobile</option>
                       <option value="location">Location</option>
@@ -413,10 +418,12 @@ export default function PartyGuestList({
                               <dd>{coming(g, f.id)}</dd>
                             </div>
                           ))}
-                          <div className="flex items-baseline gap-1.5">
-                            <dt className="text-ink-soft">Guest count</dt>
-                            <dd>{guestCount(g)}</dd>
-                          </div>
+                          {!one && (
+                            <div className="flex items-baseline gap-1.5">
+                              <dt className="text-ink-soft">Guest count</dt>
+                              <dd>{guestCount(g)}</dd>
+                            </div>
+                          )}
                         </dl>
                         {g.notes && <p className="mt-1 line-clamp-2 text-sm italic text-ink-soft">Note: {g.notes}</p>}
                       </Link>
@@ -431,7 +438,7 @@ export default function PartyGuestList({
                 </ul>
                 {pager("bottom")}
                 <p className="hint mt-3">
-                  Showing {n(rows.length)} of {n(guests.length)} · each name opens the family&apos;s page.
+                  Showing {n(rows.length)} of {n(guests.length)} · each name opens the {entry}&apos;s page.
                 </p>
               </>
             )}

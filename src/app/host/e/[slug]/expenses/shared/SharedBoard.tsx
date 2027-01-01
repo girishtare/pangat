@@ -14,7 +14,7 @@ import {
   isCollecting,
   paidOf,
   settleMessage,
-  SPLIT_SHORT,
+  splitShort,
   squareMessage,
   whoPaysWhom,
   type Balance,
@@ -146,7 +146,7 @@ export default function SharedBoard({
           <section className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-[1.25rem] bg-kumkum-soft px-5 py-3.5">
             <div className="min-w-0 flex-1 basis-60">
               <h2 className="font-semibold text-ink">Sharing the cost with others?</h2>
-              <p>Ask for advances, see what each family owes and who pays whom.</p>
+              <p>Ask for advances, see what each {book.one ? "guest" : "family"} owes and who pays whom.</p>
             </div>
             <button type="button" onClick={() => open({ is: "who" })} aria-haspopup="dialog" className="btn btn-secondary">
               <Users className="h-5 w-5" aria-hidden="true" />
@@ -225,8 +225,9 @@ type Act = Page & {
   open: (d: Dialog) => void;
 };
 
-const sharersLine = (people: Person[]) => {
-  const on = people.filter((p) => p.sharing);
+const sharersLine = (book: Page["book"]) => {
+  const on = book.people.filter((p) => p.sharing);
+  if (book.one) return `${many(on.length, "guest", "guests")} sharing`;
   return `${many(on.length, "family", "families")} sharing, ${many(on.reduce((n, p) => n + p.size, 0), "person", "people")}`;
 };
 
@@ -249,7 +250,7 @@ function Advances({ slug, book, eventName, b, total, busy, run, toast, open }: A
           <p className="text-right max-sm:hidden">
             <span className="text-lg font-semibold">{rs(total)} in all</span>
             <br />
-            <span className="text-sm">{sharersLine(book.people)}</span>
+            <span className="text-sm">{sharersLine(book)}</span>
           </p>
         </div>
         <div className="h-2.5 rounded-full bg-white/25" aria-hidden="true">
@@ -347,7 +348,7 @@ function Advances({ slug, book, eventName, b, total, busy, run, toast, open }: A
 
       <section className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 rounded-[1.25rem] bg-kumkum-soft px-5 py-3.5">
         <p className="min-w-0 flex-1 basis-60">
-          <strong className="font-semibold">Settle up after the event.</strong> Each advance comes off that family’s share. This opens by itself the day after.
+          <strong className="font-semibold">Settle up after the event.</strong> Each advance comes off that {book.one ? "guest" : "family"}’s share. This opens by itself the day after.
         </p>
         <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => run(() => settleNowAction(slug, true))}>
           Settle up now
@@ -373,12 +374,12 @@ function SettleUp({ slug, book, eventName, b, total, busy, run, toast }: Act) {
             {me.balance > 0 ? `You get back ${rs(me.balance)}` : me.balance < 0 ? `You owe ${rs(-me.balance)}` : "You’re all square"}
           </p>
           <p className="mt-1.5">
-            {!book.advances.length ? `You paid ${rs(me.put)}.` : mine < 0 ? `You’re holding ${rs(-mine)} of the advances.` : `You’ve put in ${rs(mine)} of your own.`} Your family’s share is {rs(me.share)}.
+            {!book.advances.length ? `You paid ${rs(me.put)}.` : mine < 0 ? `You’re holding ${rs(-mine)} of the advances.` : `You’ve put in ${rs(mine)} of your own.`} {book.one ? "Your" : "Your family’s"} share is {rs(me.share)}.
           </p>
         </div>
         <div className="text-sm sm:text-right">
           <p className="text-lg font-semibold">{rs(total)} in all</p>
-          <p className="mt-0.5">{sharersLine(book.people)}</p>
+          <p className="mt-0.5">{sharersLine(book)}</p>
           {total > 0 && <p>{notSplit ? `${rs(notSplit)} of it isn’t split` : "All of it is shared"}</p>}
         </div>
       </section>
@@ -488,13 +489,13 @@ function Balances({ book, b, advances }: { book: Page["book"]; b: Map<string, Ba
   const cell = "whitespace-nowrap px-1 py-2.5 text-right tabular-nums";
   return (
     <section className="card min-w-0 p-4 lg:p-5">
-      <h2 className={H2}>{advances ? "How far each family has got" : "Who owes, who’s owed"}</h2>
+      <h2 className={H2}>{advances ? `How far each ${book.one ? "guest" : "family"} has got` : "Who owes, who’s owed"}</h2>
       {book.ask && <p className="text-sm text-ink-soft">{advances ? "Shares of everything entered so far, paid or not." : "Put in means bills paid plus any advance."}</p>}
       <div className="relative overflow-x-auto">
         <table className="mt-1.5 w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className={`${head} text-left`}>Family</th>
+              <th scope="col" className={`${head} text-left`}>{book.one ? "Guest" : "Family"}</th>
               <th scope="col" className={`${head} text-right`}>Share</th>
               <th scope="col" className={`${head} text-right`}>{book.ask ? "Put in" : "Paid"}</th>
               <th scope="col" className={`${head} text-right`}>{advances ? "To go" : "Balance"}</th>
@@ -553,7 +554,7 @@ function CostList({ book, today, open, isNew }: Page & { open: (e: SharedExpense
       e,
       left,
       by: by.length ? by.join(", ") : "Nobody yet",
-      how: SPLIT_SHORT[e.split] + (e.split !== "none" && e.shares.length < on ? `, ${e.shares.length} of ${on}` : ""),
+      how: splitShort(e, book.one) + (e.split !== "none" && e.shares.length < on ? `, ${e.shares.length} of ${on}` : ""),
       due: left && e.dueDate ? dayMonth(e.dueDate) : null,
       late: left > 0 && !!e.dueDate && e.dueDate < today,
       // When it was first paid, else when it was added.

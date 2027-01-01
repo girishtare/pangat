@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { formatDay, t } from "@/lib/i18n";
+import { formatDay, t, tFor } from "@/lib/i18n";
 import { startTripAnswer, tripAnswers, tripHeads, tripRange } from "@/lib/trip";
 import { pick, type HouseholdView, type Lang } from "@/lib/types";
 import { MAX_HEADS } from "@/lib/validate";
 import Stepper from "../../ui/Stepper";
-import { BigButton, card, dietSplit, ErrorLine, heading } from "./pieces";
+import { BigButton, card, dietSplit, ErrorLine, FoodPick, ForPill, heading, NowFamily } from "./pieces";
 
 const question = `${heading} text-xl leading-[1.3]`;
 const link = "min-h-11 self-start text-left font-bold text-maroon underline underline-offset-2";
@@ -28,6 +28,8 @@ export default function TripReply({
   clearError,
   closedNote,
   friendsCard,
+  startNo = false,
+  nowFamily = false,
 }: {
   view: HouseholdView;
   lang: Lang;
@@ -44,13 +46,18 @@ export default function TripReply({
   clearError: () => void;
   closedNote: React.ReactNode;
   friendsCard: React.ReactNode;
+  /** They said no on the notice before this. */
+  startNo?: boolean;
+  /** They said yes for themselves, and the family has been invited since. */
+  nowFamily?: boolean;
 }) {
   const days = view.functions;
   const ids = days.map((d) => d.id);
   const [a, setAnswer] = useState(() => startTripAnswer(ids, view.responses, Math.min(view.household.softCap ?? 2, MAX_HEADS)));
+  const one = view.party?.inviteFor === "person";
   const [noDay, setNoDay] = useState(false);
   // "We can't come" is sent without touching what they chose, so changing their mind starts from it.
-  const [no, setNo] = useState(view.responses.length > 0 && view.responses.every((r) => r.status === "no"));
+  const [no, setNo] = useState(startNo || view.responses.length > 0 && view.responses.every((r) => r.status === "no"));
   const change = (patch: Partial<typeof a>) => {
     setNoDay(false);
     clearError();
@@ -114,12 +121,14 @@ export default function TripReply({
             )}
           </p>
         )}
+        <ForPill inviteFor={view.party?.inviteFor} lang={lang} className="mt-2.5" />
       </div>
 
       {!done ? (
         <>
+          {nowFamily && <NowFamily lang={lang} />}
           <div className={`${card} mx-4 mt-3.5 flex flex-col gap-[18px] px-4 py-[18px]`}>
-            {!a.each && (
+            {!one && !a.each && (
               <div className="flex items-center justify-between gap-2.5">
                 <h2 className={question}>{t(lang, "howManyYou")}</h2>
                 <Stepper variant="guest" label={t(lang, "howManyYou")} value={a.count} min={1} max={MAX_HEADS} onChange={(count) => change({ count })} lessLabel={less} moreLabel={more} />
@@ -154,7 +163,7 @@ export default function TripReply({
                   </label>
                 ),
               )}
-              {a.each ? (
+              {one ? null : a.each ? (
                 <button type="button" className={link} onClick={() => change({ each: null, count: Math.max(1, most), on: Object.fromEntries(ids.map((id, i) => [id, heads[i] > 0])) })}>
                   {t(lang, "sameNumber")}
                 </button>
@@ -165,7 +174,8 @@ export default function TripReply({
               )}
             </div>
             {catered && vegOnly && <p className="text-[15px] text-ink-e-soft">{t(lang, "vegOnlyNote")}</p>}
-            {mixed && (
+            {one && mixed && <FoodPick lang={lang} nonveg={a.nonveg > 0} onChange={(v) => change({ nonveg: v ? 1 : 0 })} />}
+            {!one && mixed && (
               <div className="flex items-center justify-between gap-2.5">
                 <div className="min-w-0">
                   <h2 className={question}>{t(lang, "howManyNonVeg")}</h2>
@@ -176,23 +186,23 @@ export default function TripReply({
                 <Stepper variant="guest" label={t(lang, "howManyNonVeg")} value={nonveg} min={0} max={most} onChange={(n) => change({ nonveg: n })} lessLabel={less} moreLabel={more} />
               </div>
             )}
-            {(noDay || error) && <ErrorLine>{noDay ? t(lang, "oneDay") : error}</ErrorLine>}
+            {(noDay || error) && <ErrorLine>{noDay ? tFor(lang, "oneDay", one) : error}</ErrorLine>}
             <div className="grid gap-2.5">
               <BigButton onClick={yes} disabled={pending}>
                 {pending
                   ? t(lang, "saving")
-                  : most === 1
-                    ? t(lang, "yesMe")
+                  : one || most === 1
+                    ? t(lang, nowFamily ? "stillMe" : "yesMe")
                     : most > 1 && (!a.each || heads.every((h) => h === most))
                       ? t(lang, "yesUs").replace("{n}", String(most))
                       : t(lang, "yesWe")}
               </BigButton>
               <BigButton variant="outline" size="md" onClick={cannot} disabled={pending}>
-                {t(lang, "sorryNo")}
+                {tFor(lang, "sorryNo", one)}
               </BigButton>
               {onNotUs && (
                 <button type="button" onClick={onNotUs} className="min-h-11 justify-self-center px-2 font-bold text-maroon underline underline-offset-2">
-                  {t(lang, "notForUs")}
+                  {tFor(lang, "notForUs", one)}
                 </button>
               )}
             </div>
@@ -214,18 +224,18 @@ export default function TripReply({
                       <div key={d.id} className="flex justify-between gap-3 border-b border-sand py-3">
                         <dt>{dayText(d)}</dt>
                         <dd className={`whitespace-nowrap ${heads[i] ? "font-bold text-leaf" : "text-ink-e-soft"}`}>
-                          {heads[i] ? `${heads[i]} ${t(lang, heads[i] === 1 ? "person" : "people")}` : t(lang, "notThere")}
+                          {heads[i] && one ? t(lang, "coming") : heads[i] ? `${heads[i]} ${t(lang, heads[i] === 1 ? "person" : "people")}` : t(lang, "notThere")}
                         </dd>
                       </div>
                     ))}
                   </dl>
-                  {catered && <p>{vegOnly ? t(lang, "allVeg") : dietSplit(most, most - nonveg, lang)}</p>}
+                  {catered && <p>{one ? t(lang, vegOnly || !a.nonveg ? "eatVeg" : "eatNonVeg") : vegOnly ? t(lang, "allVeg") : dietSplit(most, most - nonveg, lang)}</p>}
                 </>
               )}
               {!closed && (
                 <>
                   <BigButton variant="outline" size="md" onClick={onChange}>
-                    {t(lang, "change")}
+                    {tFor(lang, "change", one)}
                   </BigButton>
                   <p className="text-[15px] text-ink-e-soft">{t(lang, "changeBy").replace("{date}", until)}</p>
                 </>

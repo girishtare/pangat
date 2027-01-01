@@ -7,7 +7,7 @@ import { loadHostAccess } from "./store/supabase";
 import { hostClient } from "./supabase/session";
 import { readLayouts, readPlaces, type CardKey, type NameLayout } from "./cardName";
 import type { Group } from "./sides";
-import type { Bilingual, Side } from "./types";
+import type { Bilingual, InviteFor, Side } from "./types";
 import { toSecondCode } from "./languages";
 
 export interface HostEvent {
@@ -25,6 +25,8 @@ export interface HostEvent {
   /** Extra questions on the guest's reply. */
   askChildren: boolean;
   askArrival: boolean;
+  /** Who each invitation is for (get-togethers and trips); null: not chosen, which counts as the family. */
+  inviteFor: InviteFor | null;
   /** Groups families are sorted into, on events without sides (a wedding has none). */
   groups: Group[];
   cutoffAt: string;
@@ -107,7 +109,7 @@ export async function hostOf(who: Extract<SignedIn, { ok: true }>, slug: string)
     client
       .from("events")
       .select(
-        "id, slug, name_en, name_mr, kind, use_slips, use_numbers, use_expenses, ask_children, ask_arrival, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, second_lang, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon, plan)",
+        "id, slug, name_en, name_mr, kind, use_slips, use_numbers, use_expenses, ask_children, ask_arrival, invite_for, cutoff_at, yes_show_rate, pending_show_rate, contact_phone_bride, contact_phone_groom, wa_invite_text, wa_reminder_text, caterer_due_on, caterer_final_on, card_bride_en_path, card_bride_mr_path, card_groom_en_path, card_groom_mr_path, card_name_layout, place_names_mr, second_lang, functions(id, name_en, name_mr, starts_at, venue, map_url, catered, veg_only, sort_order, icon, plan)",
       )
       .eq("slug", slug)
       .maybeSingle(),
@@ -159,6 +161,7 @@ export async function hostOf(who: Extract<SignedIn, { ok: true }>, slug: string)
         useExpenses: ev.use_expenses,
         askChildren: ev.ask_children,
         askArrival: ev.ask_arrival,
+        inviteFor: ev.invite_for,
         groups,
         cutoffAt: ev.cutoff_at,
         yesShowRate: Number(ev.yes_show_rate),

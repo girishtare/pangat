@@ -10,6 +10,7 @@ import { isLinkCode } from "@/lib/outreach";
 import { publicBaseUrl } from "@/lib/site";
 import { getStore } from "@/lib/store";
 import { askHost, groupTarget, holdReply, sendDueNotices } from "@/lib/store/group";
+import { settleChange } from "@/lib/store/supabase";
 import { MAX_HEADS, normalise } from "@/lib/validate";
 import type { Answer } from "./actions";
 
@@ -52,7 +53,7 @@ export async function replyWaiting(code: string, heads: number): Promise<Answer>
     if (typeof o === "string") return no(o);
     if (!o.target.canReply) return no("Replies are closed. Ask the host.");
     // Let in meanwhile: the page opens the event.
-    await holdReply(o.target.event.id, o.who.userId, heads);
+    await holdReply(o.target.event.id, o.who.userId, o.target.event.inviteFor === "person" ? Math.min(heads, 1) : heads);
   } catch (err) {
     console.error("reply while waiting failed", err);
     return no(FAILED);
@@ -73,6 +74,7 @@ export async function cantCome(slug: string): Promise<Answer> {
     const r = normalise(view.functions.map((f) => ({ functionId: f.id, coming: false, heads: 0, veg: 0, arrivalSlot: null })), view.functions);
     if (!r.ok) return no(FAILED);
     await store.saveResponses(view.household.id, r.answers, "link");
+    if (view.saidBefore) await settleChange(view.household.id);
   } catch (err) {
     console.error("reply failed", err);
     return no(FAILED);

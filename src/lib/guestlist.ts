@@ -239,6 +239,8 @@ export function checkSheet(input: {
   groups?: { id: string; name: string }[] | null;
   /** The event uses guests' emails; otherwise an Email column is ignored. */
   emails?: boolean;
+  /** Each invitation is for one person: guest counts are left out. */
+  onePerson?: boolean;
 }): SheetCheck {
   const empty = (problem: string): SheetCheck => ({ problem, rows: [], counts: { new: 0, exists: 0, error: 0 } });
   const table = parseTable(input.text);
@@ -357,7 +359,7 @@ export function checkSheet(input: {
     let mobile: string | null = null;
     if (!mob.ok) errors.push(`Mobile "${mobileRaw}" doesn't look like a phone number.`);
     else mobile = mob.value;
-    if (mob.ok && !mobile) warnings.push(`No mobile number: this ${sided ? "household" : "family"} can't get a WhatsApp reminder.`);
+    if (mob.ok && !mobile) warnings.push(`No mobile number: this ${sided ? "household" : input.onePerson ? "guest" : "family"} can't get a WhatsApp reminder.`);
 
     let functionIds = allFunctionIds;
     const fnRaw = cell("functions");
@@ -399,7 +401,8 @@ export function checkSheet(input: {
     const invite = inviteBy ?? (sided ? null : { card: !mobile, wa: !!mobile });
 
     let softCap: number | null = null;
-    const capRaw = cell("cap");
+    // Only the person invited: a count in an older file is left out.
+    const capRaw = input.onePerson ? "" : cell("cap");
     if (capRaw) {
       const n = Number(capRaw);
       if (!Number.isInteger(n) || n < 1 || n > MAX_CAP) errors.push(`Guest Count "${capRaw}" should be a whole number from 1 to ${MAX_CAP}.`);
@@ -457,7 +460,7 @@ export function checkSheet(input: {
           : { side, ...(sided ? {} : { groupId }), nameEn, nameMr, mobile, softCap, location, notes, functionIds, ...(slipLang ? { slipLang } : {}), ...(invite ? { inviteBy: invite } : {}), ...(emails ? { emails } : {}) },
       errors,
       warnings,
-      ...(sided ? {} : { cells: { name: nameEn, group: cell("group"), mobile: cell("mobile"), cap: cell("cap") } }),
+      ...(sided ? {} : { cells: { name: nameEn, group: cell("group"), mobile: cell("mobile"), cap: input.onePerson ? "" : cell("cap") } }),
       ...(unknownGroup ? { unknownGroup } : {}),
     });
   });

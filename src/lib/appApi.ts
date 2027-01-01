@@ -7,7 +7,7 @@ import type { Expense, Settlement } from "./expenses";
 import type { Coming, FriendAccess, FriendExpense } from "./friends";
 import type { Food } from "./newEvent";
 import type { AskDraft, ExpenseDraft, Family, OutPick, SharedBook } from "./sharedExpenses";
-import type { ArrivalSlot, HouseholdView, InviteFact, ResponseRecord, Side } from "./types";
+import type { ArrivalSlot, HouseholdView, InviteFact, InviteFor, ResponseRecord, Side } from "./types";
 
 /** The oldest app that still understands these answers (versionCode in mobile/app.config.json). */
 export const MIN_APP = 1;
@@ -96,6 +96,8 @@ export interface AppHostEvent {
   slug: string;
   name: string;
   kind: string;
+  /** Who each invitation is for; absent or null: the host hasn’t said (whole family). Since 0.9. */
+  inviteFor?: InviteFor | null;
   side: Side | null;
   owner: boolean;
   cutoffAt: string;
@@ -187,6 +189,8 @@ export interface AppGuestEvent {
   slug: string;
   name: string;
   kind: string;
+  /** As on their reply page. Since 0.9. */
+  inviteFor?: InviteFor | null;
   hostName: string;
   family: { id: string; name: string };
   functions: AppFunction[];
@@ -266,6 +270,8 @@ export interface AppNewEvent {
   plans: Record<string, string>;
   groups: string[];
   askArrival: boolean;
+  /** Who each invitation is for, on get-togethers and trips; apps before 0.9 don’t ask. */
+  inviteFor?: string;
   /** Four letters or digits, the same on every try, so that a try whose answer got lost isn't made twice. */
   mark: string;
 }

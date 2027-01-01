@@ -227,7 +227,7 @@ describe("split equally, with changes on one expense", () => {
     expect(wrong("size", { set: { rohit: "6000", farah: "3000" } })).toBe("₹600 too much. Lower a share.");
     expect(wrong("size", { who: ["rohit"], set: { rohit: "0" } })).toBe("₹8,400 still to share out.");
     expect(wrong("veg", { who: ["kavita"] })).toBe("Nobody ticked eats non-veg.");
-    expect(wrong("size", { who: [] })).toBe("Tick at least one family.");
+    expect(wrong("size", { who: [] })).toBe("Tick at least one name.");
     expect(wrong("size", { set: { rohit: "8400" } })).toBeNull();
   });
   it("keeps set shares when the amount changes, while they fit", () => {

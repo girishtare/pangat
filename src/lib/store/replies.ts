@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ResponseSource, Side } from "../types";
 import { admin } from "./admin";
+import { settleChange } from "./supabase";
 
 export interface StoredReply {
   functionId: string;
@@ -85,7 +86,7 @@ export async function clearReply(eventId: string, householdId: string): Promise<
   const db = admin();
   const { data: household, error: findError } = await db
     .from("households")
-    .select("name_en")
+    .select("name_en, said_before")
     .eq("id", householdId)
     .eq("event_id", eventId)
     .maybeSingle();
@@ -96,5 +97,6 @@ export async function clearReply(eventId: string, householdId: string): Promise<
   if (historyError) throw new Error(`clearing reply history failed: ${historyError.message}`);
   const { count, error } = await db.from("responses").delete({ count: "exact" }).eq("household_id", householdId);
   if (error) throw new Error(`clearing reply failed: ${error.message}`);
+  if (household.said_before) await settleChange(householdId);
   return { name: household.name_en as string, removed: count ?? 0 };
 }

@@ -67,14 +67,14 @@ function HowMany({ n, set }: { n: number; set: (n: number) => void }) {
 }
 
 /** While the host hasn't said who they are: kept, and counted once they are in. */
-export function WaitingReply({ code, heads }: { code: string; heads: number | null }) {
-  const [n, setN] = useState(heads || 2);
+export function WaitingReply({ code, heads, one }: { code: string; heads: number | null; /** Each invitation is for one person: yes or no. */ one: boolean }) {
+  const [n, setN] = useState(one ? 1 : heads || 2);
   const [changing, setChanging] = useState(false);
   const { error, busy, run } = useAnswer();
   if (heads !== null && !changing) {
     return (
       <section className="flex flex-col gap-3 rounded-[1.25rem] bg-kumkum-soft px-4 py-[18px]">
-        <h2 className={H2}>{heads ? `${heads} ${heads === 1 ? "person" : "people"}, coming` : "You can’t come"}</h2>
+        <h2 className={H2}>{heads && one ? "You’re coming" : heads ? `${heads} ${heads === 1 ? "person" : "people"}, coming` : "You can’t come"}</h2>
         <p>Saved. It counts once the host lets you in.</p>
         <button type="button" className={`${quiet} !self-center`} onClick={() => setChanging(true)}>
           Change it
@@ -86,31 +86,31 @@ export function WaitingReply({ code, heads }: { code: string; heads: number | nu
   return (
     <section className={`${box} flex flex-col gap-3.5`}>
       <h2 className={H2}>Reply while you wait</h2>
-      <HowMany n={n} set={setN} />
+      {!one && <HowMany n={n} set={setN} />}
       {error && <Problem>{error}</Problem>}
       <button type="button" disabled={busy} className={primary} onClick={() => say(n)}>
-        Yes, we’re coming
+        {one ? "Yes, I’m coming" : "Yes, we’re coming"}
       </button>
       <button type="button" disabled={busy} className={outline} onClick={() => say(0)}>
-        No, we can’t
+        {one ? "No, I can’t" : "No, we can’t"}
       </button>
     </section>
   );
 }
 
 /** Just let in by their email: how many here, then days and food on the family's own reply page. */
-export function FirstReply({ slug, token, start }: { slug: string; token: string; start: number }) {
+export function FirstReply({ slug, token, start, one }: { slug: string; token: string; start: number; one: boolean }) {
   const [n, setN] = useState(start);
   const { error, busy, run } = useAnswer();
   return (
     <section className={`${box} flex flex-col gap-3.5`}>
-      <HowMany n={n} set={setN} />
+      {!one && <HowMany n={n} set={setN} />}
       {error && <Problem>{error}</Problem>}
       <a href={`/r/${token}?n=${n}`} className={primary}>
-        Yes, we’re coming
+        {one ? "Yes, I’m coming" : "Yes, we’re coming"}
       </a>
       <button type="button" disabled={busy} className={outline} onClick={() => run(() => cantCome(slug))}>
-        No, we can’t
+        {one ? "No, I can’t" : "No, we can’t"}
       </button>
     </section>
   );

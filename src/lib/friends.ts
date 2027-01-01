@@ -70,6 +70,7 @@ export function forFriend(book: SharedBook, me: string | null): SharedBook {
     ask: book.ask && { ...book.ask, upi: null },
     people: book.people.map((p) => ({
       ...p,
+      was: undefined,
       householdId: null,
       contactId: null,
       mobile: null,
@@ -120,7 +121,7 @@ export function addsUp(book: SharedBook, id: string): { shares: SumLine[]; moved
       e.shares[i].set
         ? `A share set by ${name(book.people.find((p) => p.host)?.id ?? "")}`
         : e.split === "exact"
-        ? "An amount set for each family"
+        ? `An amount set for each ${book.one ? "guest" : "family"}`
         : e.split === "equal"
           ? `${from} ÷ ${many(free.length, "family", "families")}`
           : `${from} ÷ ${e.split === "veg" ? `${total} non-veg` : many(total, "person", "people")} × ${e.shares[i].weight}`;

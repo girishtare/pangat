@@ -32,7 +32,7 @@ export interface NormalisedAnswer {
 
 export type NormaliseResult =
   | { ok: true; answers: NormalisedAnswer[] }
-  | { ok: false; error: "missing_function" | "unknown_function" | "heads_required" | "veg_exceeds_heads" };
+  | { ok: false; error: "missing_function" | "unknown_function" | "heads_required" | "veg_exceeds_heads" | "one_person" };
 
 /**
  * Check a guest's answers against the functions they are invited to and turn
@@ -59,7 +59,8 @@ export function replyChanged(saved: SavedReply | undefined, next: SavedReply): b
   );
 }
 
-export function normalise(answers: Submission["answers"], invited: FunctionInfo[]): NormaliseResult {
+/** `one`: the invitation is only for the person invited. */
+export function normalise(answers: Submission["answers"], invited: FunctionInfo[], one = false): NormaliseResult {
   const byId = new Map(invited.map((f) => [f.id, f]));
   const seen = new Set<string>();
   const out: NormalisedAnswer[] = [];
@@ -74,6 +75,7 @@ export function normalise(answers: Submission["answers"], invited: FunctionInfo[
       continue;
     }
     if (a.heads < 1) return { ok: false, error: "heads_required" };
+    if (one && a.heads > 1) return { ok: false, error: "one_person" };
     if (a.veg > a.heads) return { ok: false, error: "veg_exceeds_heads" };
 
     // Diet only matters where food is served.

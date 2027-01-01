@@ -39,13 +39,13 @@ export default async function GuestPage({
   const second = view.event.secondLang;
   const initialLang = !second ? "en" : pick === "en" ? "en" : pick ? second : undefined;
   // How many, already said after signing in from a group link: where the form starts.
-  const said = /^\d{1,2}$/.test(n ?? "") ? Math.min(Math.max(Number(n), 1), MAX_HEADS) : null;
+  const said = view.party?.inviteFor === "person" ? null : /^\d{1,2}$/.test(n ?? "") ? Math.min(Math.max(Number(n), 1), MAX_HEADS) : null;
   return (
     <div className={shell}>
       <GuestFlow
         token={token}
         view={said ? { ...view, household: { ...view.household, softCap: said } } : view}
-        coming={!!said}
+        coming={!!said || n === "1"}
         closed={closed}
         source={s === "q" ? "qr" : "link"}
         initialLang={initialLang}
