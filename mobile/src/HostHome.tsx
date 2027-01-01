@@ -14,7 +14,6 @@ import { dueOf } from "./sums";
 import { Avatar, Chips, many, n, Row, Section } from "./ui";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const one = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 const SHOWN = 10;
 
 export default function HostHome({ e, open, pick }: { e: AppHostEvent; open: (d: Detail) => void; pick: (t: "guests" | "money") => void }) {
@@ -119,7 +118,7 @@ export default function HostHome({ e, open, pick }: { e: AppHostEvent; open: (d:
         {per.map(({ fn, f }) => (
           <p key={fn.id} className="soft">
             {!single && <b>{fn.name}: </b>}
-            {n(f.confirmedHeads)} who said yes × {pct(rates.yesShowRate)}, plus {one(f.pendingPeople)} still to reply × {pct(rates.pendingShowRate)}
+            {n(f.confirmedHeads)} who said yes × {pct(rates.yesShowRate)}, plus {f.pendingPeople % 1 ? "about " : ""}{n(Math.round(f.pendingPeople))} still to reply × {pct(rates.pendingShowRate)}
             {single ? "." : ` = ${n(f.expected)}.`}
           </p>
         ))}

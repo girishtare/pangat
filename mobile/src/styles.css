@@ -14,7 +14,8 @@
 }
 [hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--bg); }
+/* The padding keeps a box being typed in clear of the title and tabs, which stay on top. */
+html { background: var(--bg); scroll-padding-top: calc(var(--top) + 8rem); }
 body { margin: 0; color: var(--ink); background: var(--bg); font: 400 1rem/1.5rem Roboto, "Noto Sans Devanagari", system-ui, sans-serif; overflow-wrap: anywhere; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; font: inherit; }
 /* Behind the phone's own buttons, so that a page scrolling past doesn't show through them. */
