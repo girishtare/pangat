@@ -4,7 +4,8 @@
 // them, or raise MIN_APP so older apps ask for an update.
 
 import type { Expense, Settlement } from "./expenses";
-import type { Coming, FriendExpense } from "./friends";
+import type { Coming, FriendAccess, FriendExpense } from "./friends";
+import type { Food } from "./newEvent";
 import type { AskDraft, ExpenseDraft, Family, OutPick, SharedBook } from "./sharedExpenses";
 import type { ArrivalSlot, HouseholdView, InviteFact, ResponseRecord, Side } from "./types";
 
@@ -105,8 +106,72 @@ export interface AppHostEvent {
   families: AppFamily[];
   /** Set when the host can change the guest list here; weddings are changed on the website. */
   edit?: { askArrival: boolean; secondLang: "mr" | "hi" | null; groups: { id: string; name: string }[]; emails: boolean };
+  /** The owner's only, and not for weddings yet: what Event settings holds. */
+  settings?: AppSettings;
   /** The owner's only; null for co-owners. */
   costs: { is: "wedding"; expenses: Expense[]; settlements: Settlement[] } | { is: "shared"; book: SharedBook; advances: boolean; edit?: AppCostEdit } | null;
+}
+
+/* ---------- Event settings ---------- */
+
+/** As its form holds it: text as typed, "" for nothing. */
+export interface AppEventForm {
+  name: string;
+  /** In the event's second language. */
+  nameMr: string;
+  /** The day replies close (YYYY-MM-DD); the time of day stays as it was. */
+  closes: string;
+  /** Who guests can call. */
+  contact: string;
+  askArrival: boolean;
+  /** Of those who say yes, and of those who never reply, how many come (per cent). */
+  yes: string;
+  pending: string;
+}
+
+export interface AppFunctionForm {
+  name: string;
+  nameMr: string;
+  /** YYYY-MM-DD and HH:MM, India time. */
+  date: string;
+  time: string;
+  venue: string;
+  map: string;
+  food: Food;
+}
+
+/** A trip's days, and what is the same on all of them. */
+export interface AppTripForm {
+  first: string;
+  last: string;
+  venue: string;
+  map: string;
+  food: Food;
+  /** Day (YYYY-MM-DD) → what happens; only days with something. */
+  plans: Record<string, string>;
+}
+
+export interface AppHost {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  owner: boolean;
+  you: boolean;
+  /** False until they have accepted the invitation. */
+  joined: boolean;
+  lastSignIn: string | null;
+}
+
+export interface AppSettings {
+  event: AppEventForm;
+  /** Empty for a trip, which has days instead. */
+  functions: { id: string; form: AppFunctionForm }[];
+  trip: AppTripForm | null;
+  hosts: AppHost[];
+  maxCoOwners: number;
+  /** Only where guests can sign in. */
+  friends: { access: FriendAccess; members: { id: string; name: string; email: string; familyId: string; asking: boolean }[] } | null;
 }
 
 /** What the cost forms need besides the book; left out by a website that can't save them yet. */
@@ -162,7 +227,48 @@ export type AppChange =
   | { do: "add"; now: AppFamilyForm }
   | { do: "edit"; id: string; was: AppFamilyForm; now: AppFamilyForm }
   | { do: "delete"; id: string }
+  | AppEventChange
   | AppCostChange;
+
+/** Only what the form shows; `was` is what it started from. */
+export interface AppEdit<T> {
+  was: Partial<T>;
+  now: Partial<T>;
+}
+
+/** The event itself: its owner only. */
+export type AppEventChange =
+  | { do: "event"; event?: AppEdit<AppEventForm>; fn?: AppEdit<AppFunctionForm> & { id: string }; trip?: AppEdit<AppTripForm> }
+  | { do: "fn-add"; now: AppFunctionForm; inviteAll: boolean }
+  | { do: "fn-delete"; id: string }
+  | { do: "host-add"; name: string; email: string; mobile: string; again?: boolean }
+  | { do: "host-edit"; id: string; was: { name: string; mobile: string }; now: { name: string; mobile: string } }
+  | { do: "host-remove"; id: string }
+  | { do: "host-resend"; id: string }
+  | { do: "access"; key: keyof FriendAccess; on: boolean }
+  | { do: "join"; id: string; yes: boolean }
+  | { do: "friend-remove"; id: string }
+  | { do: "clear-reply"; id: string; seen: AppSeen }
+  | { do: "delete-event" };
+
+/** Sent to /api/app/events to make one; not a wedding yet. */
+export interface AppNewEvent {
+  kind: string;
+  secondLang: string;
+  answers: Record<string, string>;
+  nameEn: string;
+  nameMr: string;
+  date: string;
+  last: string;
+  cutoff: string;
+  functions: { en: string; mr: string; date: string; time: string; food: string }[];
+  food: string;
+  plans: Record<string, string>;
+  groups: string[];
+  askArrival: boolean;
+  /** Four letters or digits, the same on every try, so that a try whose answer got lost isn't made twice. */
+  mark: string;
+}
 
 /** How many they pay for, how many of those eat non-veg, and whether they share. */
 export interface AppSharing {
@@ -204,5 +310,5 @@ export type AppCostChange =
   | { do: "upi"; upi: string }
   | { do: "bill"; id: string; path: string | null };
 
-/** `event`: as it is now; null when it couldn't be read. `id`: the expense just saved. `changed`: not saved, as someone else changed it first. */
-export type AppChanged = { ok: true; id?: string; event: AppEvent | null } | { ok: false; error: string; changed?: true; event?: AppEvent | null };
+/** `event`: as it is now; null when it couldn't be read. `id`: the expense just saved. `message`: what happened, in words; `link`: a WhatsApp message to send. `changed`: not saved, as someone else changed it first. */
+export type AppChanged = { ok: true; id?: string; message?: string; link?: string; event: AppEvent | null } | { ok: false; error: string; changed?: true; event?: AppEvent | null };

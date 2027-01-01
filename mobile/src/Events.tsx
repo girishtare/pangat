@@ -1,16 +1,22 @@
+import { Check, Plus } from "lucide-react";
 import { KIND_NAME } from "@lib/newEvent";
 import app from "../app.config.json";
-import { useEvents, web } from "./api";
+import { useEvents } from "./api";
 import type { Screen } from "./App";
 import { Head, Nothing, Stale, Updated } from "./ui";
 
-export default function Events({ open }: { open: (s: Screen) => void }) {
+export default function Events({ open, said }: { open: (s: Screen) => void; said?: string }) {
   const from = useEvents();
   const d = from.data;
   return (
     <>
       <Head title="Your events" />
       <main>
+        {said && (
+          <p className="note good" role="status">
+            <Check size={20} aria-hidden /> {said}
+          </p>
+        )}
         <Stale from={from} />
         {d && d.minApp > app.versionCode && <p className="note" role="status">There’s a newer version of this app. Please install it: some of what you see here may be wrong.</p>}
         {!d && <Nothing from={from} />}
@@ -40,9 +46,9 @@ export default function Events({ open }: { open: (s: Screen) => void }) {
         )}
         {d && (
           <p>
-            <a className="btn line wide" href={web("/host/new")}>
-              Create an event on the website
-            </a>
+            <button type="button" className="btn line wide" onClick={() => open({ is: "new" })}>
+              <Plus size={20} aria-hidden /> Create an event
+            </button>
           </p>
         )}
         <Updated from={from} />

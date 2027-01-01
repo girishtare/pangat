@@ -1,6 +1,7 @@
 import "server-only";
 import type { AppEvent, AppFunction, AppGuestEvent, AppHostEvent } from "./appApi";
 import { familyForm } from "./appForms";
+import { loadSettings } from "./appSettings";
 import { forFriend, hasFriends } from "./friends";
 import { costsFor, friendOf } from "./guest";
 import { hostOf, type HostContext, type SignedIn } from "./host";
@@ -33,7 +34,7 @@ async function asHost(who: Who, slug: string): Promise<AppEvent | null> {
   if (!gate.ok) return null;
   const { host } = gate;
   const { event } = host;
-  const [data, guests, nudges, base, costs] = await Promise.all([loadDashboard(host.client, slug), listGuests(host.client, event.id, canEdit(event.kind)), loadNudges(event.id), publicBaseUrl(), hostCosts(host)]);
+  const [data, guests, nudges, base, costs, settings] = await Promise.all([loadDashboard(host.client, slug), listGuests(host.client, event.id, canEdit(event.kind)), loadNudges(event.id), publicBaseUrl(), hostCosts(host), loadSettings(host)]);
   if (!data) return null;
   const wedding = event.kind === "wedding";
   return {
@@ -67,6 +68,7 @@ async function asHost(who: Who, slug: string): Promise<AppEvent | null> {
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     ...(canEdit(event.kind) && { edit: { askArrival: event.askArrival, secondLang: event.secondLang, groups: event.groups.map((g) => ({ id: g.id, name: g.name.en })), emails: hasFriends(event.kind) } }),
+    ...(settings && { settings }),
     costs,
   } satisfies AppHostEvent;
 }

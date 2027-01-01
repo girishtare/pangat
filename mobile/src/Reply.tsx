@@ -16,7 +16,7 @@ import { Chips, Head, n, Section, Stepper } from "./ui";
 export interface FormPage {
   back: () => void;
   put: (event: AppEvent | null | undefined) => void;
-  done: (event: AppEvent | null, text: string, steps?: number) => void;
+  done: (event: AppEvent | null, text: string, steps?: number, link?: string) => void;
 }
 
 interface Questions {

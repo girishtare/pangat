@@ -44,6 +44,13 @@ export async function slugTaken(slug: string): Promise<boolean> {
   return (count ?? 0) > 0;
 }
 
+/** Whether this person is the owner of the event at that address. */
+export async function ownsEvent(userId: string, slug: string): Promise<boolean> {
+  const { data, error } = await admin().from("events").select("hosts!inner(user_id)").eq("slug", slug).eq("hosts.user_id", userId).eq("hosts.role", "owner").maybeSingle();
+  if (error) throw new Error(`event lookup failed: ${error.message}`);
+  return !!data;
+}
+
 export async function createEvent(input: {
   userId: string;
   slug: string;

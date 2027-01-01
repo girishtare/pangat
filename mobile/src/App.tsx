@@ -1,14 +1,15 @@
 import { App as Phone } from "@capacitor/app";
 import { CalendarDays, CircleUser } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { signedInAs, whenSignedOut } from "./api";
+import { dropEvent, signedInAs, whenSignedOut } from "./api";
 import Account from "./Account";
 import EventPages from "./EventPages";
 import Events from "./Events";
+import NewEvent from "./NewEvent";
 import { usePhoneBack } from "./phoneBack";
 import SignIn from "./SignIn";
 
-export type Screen = { is: "events" } | { is: "account" } | { is: "event"; slug: string; name: string };
+export type Screen = { is: "events"; said?: string } | { is: "new" } | { is: "account" } | { is: "event"; slug: string; name: string };
 type Placed = Screen & { y?: number };
 
 export default function App() {
@@ -39,11 +40,13 @@ export default function App() {
   });
 
   if (!who) return <SignIn why={why} done={() => (setWhy(null), setWho(signedInAs()))} />;
-  if (top.is === "event") return <EventPages key={top.slug} slug={top.slug} name={top.name} back={back} />;
+  if (top.is === "event") return <EventPages key={top.slug} slug={top.slug} name={top.name} back={back} gone={(name) => (dropEvent(top.slug), setStack([{ is: "events", said: `Deleted ${name}.` }]))} />;
+  // Back from the new event goes to the list, not to the form.
+  if (top.is === "new") return <NewEvent back={back} made={(slug, name) => setStack([{ is: "events" }, { is: "event", slug, name }])} />;
 
   return (
     <div className={`page ${top.is}`}>
-      {top.is === "events" ? <Events open={open} /> : <Account email={who} />}
+      {top.is === "events" ? <Events open={open} said={top.said} /> : <Account email={who} />}
       <nav className="nav" aria-label="Main">
         {(
           [

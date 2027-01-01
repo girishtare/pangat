@@ -11,9 +11,11 @@ Design (Girish approved building it on 1 Jan 2027): https://claude.ai/artifact/P
 
 ## What it does
 
-Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Since 0.5 it also changes replies and the guest list, since 0.6 expenses, bills, advances, payments and settling up (below). Anything else that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
+Sign in with Google or an emailed code, Your events, Home, Guests, one family, Money, a friend's Event, Who's coming and Costs, Account (light or dark, sign out). Since 0.5 it also changes replies and the guest list, since 0.6 expenses, bills, advances, payments and settling up, since 0.8 creating, setting up and deleting an event (below). Anything else that adds or changes opens the website, where they sign in separately. The exceptions are those of opening Your events on the website: someone whose email a host has saved is let in.
 
-Not built: changing invitations or settings, costs in Excel, clearing a reply, changing anything in a wedding, adding from Contacts, the phone or Excel, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), a wedding's Plan pages, Marathi and Hindi.
+Owner, 1 Jan 2027: "the phone app should work as that on web". Order told to them: 0.8 events, 0.9 inviting, contacts and deleting the account, 0.10 weddings. Excel, printed slips and card files stay on the website.
+
+Not built: changing invitations, costs in Excel, Suggest Marathi, creating or changing anything in a wedding, adding from Contacts, the phone or Excel, notifications and Updates, Contacts, Add to calendar, inviting or reminding from the app (Call and WhatsApp open an empty chat, as a sent message wouldn't be recorded), a wedding's Plan pages, Marathi and Hindi.
 
 ## Making changes (0.5; owner, 1 Jan 2027: "B", replies and the guest list first)
 
@@ -30,6 +32,15 @@ Not built: changing invitations or settings, costs in Excel, clearing a reply, c
 - **Nobody's change is silently overwritten.** An expense goes with its `version`; who's sharing is merged row by row and box by box; an advance goes with what was asked before (`src/lib/appCostForms.ts`). A save whose answer got lost can be sent again without doubling anything.
 - A bill: the app asks `/api/app/events/<slug>/bill` for a one-time link and sends the file to storage. A photo is made smaller first (2,000 px). A new expense is saved first, then its bill; if only the bill fails, the app says so. The phone's camera app takes the photo, so the app has no camera permission; the original in the app's own folder is deleted at the next start. A cheap phone needs about ten seconds to get a large photo ready, so the form says so and Save waits for it.
 - Paying opens the phone's UPI app with the amount filled in. Pangat never knows whether it was paid: the friend says so and the host confirms.
+
+## Your events (0.8)
+
+- The owner of any event but a wedding: create it, change its name, date, place, food, functions, questions and reply cut-off, a trip's days, co-owners, what friends see and who has signed in, clear a reply, delete the event. A co-owner gets none of these, as on the website.
+- The rules are in `src/lib/eventChanges.ts` and `src/lib/createEvent.ts`, called by the website's actions and the app (`src/lib/appSettings.ts`, `POST /api/app/events`).
+- Several things changed on one page are all checked before any is saved. Two people changing the same thing: the app asks, as for a family.
+- Creating: the app sends a mark made once per form, so trying again after a lost answer finds the event instead of making a second.
+- Deleting counts down 5 seconds with a Stop button. It can't be undone.
+- Left out on purpose: a function's icon (the app shows none).
 
 ## Name, icon, address
 
