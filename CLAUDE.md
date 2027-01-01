@@ -152,7 +152,8 @@ Out: space, chairs, vendors, seating; WhatsApp Business API; ads; payments; nati
     - Name, id, web address and version: only in `mobile/app.config.json`. **No Google Play registration or upload until the owner has settled the name.**
     - Installed apps can't be updated from here: in `src/lib/appApi.ts` add fields, never rename or remove them, or raise `MIN_APP`.
     - Whatever a friend's answer carries must already be on their pages (`forFriend`, the host's switches).
-    - GitHub builds the file unsigned (`.github/workflows/android.yml`); the signing key is never in the repository. `mobile/` is left out of Vercel and of the website's type check.
+    - GitHub builds the file unsigned (`.github/workflows/android.yml`); the signing key is never in the repository. `mobile/` is left out of Vercel (except `app.config.json`, read by `/api/app/back`) and of the website's type check.
+    - Google sign-in goes through the phone's browser and back (`src/lib/appGoogle.ts`); it needs no Google or Supabase setting of its own.
 
 ## Technical notes
 

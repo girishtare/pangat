@@ -121,9 +121,9 @@ export async function sendCode(email: string): Promise<string | null> {
   }
 }
 
-export async function signIn(email: string, code: string): Promise<string | null> {
+const begin = async (path: "verify" | "google", body: object): Promise<string | null> => {
   try {
-    const r = await ask<{ session: AppSession }>("verify", { body: { email, code } });
+    const r = await ask<{ session: AppSession }>(path, { body });
     if (!r.ok) return r.error;
     session = r.session;
     write("session", session);
@@ -131,7 +131,9 @@ export async function signIn(email: string, code: string): Promise<string | null
   } catch (err) {
     return plain(err);
   }
-}
+};
+export const signIn = (email: string, code: string) => begin("verify", { email, code });
+export const googleSession = (code: string, secret: string) => begin("google", { code, secret });
 
 export function signOut() {
   const token = session?.access;
