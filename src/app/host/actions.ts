@@ -122,8 +122,9 @@ export async function setPassword(_prev: PasswordState, formData: FormData): Pro
   redirect("/host");
 }
 
+/** This browser only. Supabase's default ends the sign-in everywhere, the phone app included. */
 export async function signOut(): Promise<void> {
   const supabase = await hostClient();
-  await supabase?.auth.signOut();
+  await supabase?.auth.signOut({ scope: "local" });
   redirect("/host/login");
 }
