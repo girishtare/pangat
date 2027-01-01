@@ -71,6 +71,19 @@ export function Stepper({ label, hint, value, min = 0, max = MAX_HEADS, none, ch
   );
 }
 
+/** A small counter inside a row; `name` says what it counts. */
+export const Count = ({ name, value, min, max, change }: { name: string; value: number; min: number; max: number; change: (v: number) => void }) => (
+  <span className="count" role="group" aria-label={name}>
+    <button type="button" className="icon" aria-label={`One fewer: ${name}`} disabled={value <= min} onClick={() => change(value - 1)}>
+      <Minus size={20} aria-hidden />
+    </button>
+    <b className="num" aria-live="polite">{value}</b>
+    <button type="button" className="icon" aria-label={`One more: ${name}`} disabled={value >= max} onClick={() => change(value + 1)}>
+      <Plus size={20} aria-hidden />
+    </button>
+  </span>
+);
+
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="sect">
@@ -152,3 +165,48 @@ export function Nothing({ from }: { from: Omit<Loaded<unknown>, "put"> }) {
     </div>
   );
 }
+
+/** A box to type in, with its name above and a hint below. */
+export const Box = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) => (
+  <label>
+    <span className="label">{label}</span>
+    {children}
+    {hint && <span className="hint">{hint}</span>}
+  </label>
+);
+
+/** The question opens near the foot of a page, so bring all of it above the Save button. */
+const show = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+};
+
+/** Asks before something that can't be undone. */
+export function Sure({ title, text, keep, yes, busy, onKeep, onYes }: { title: string; text?: ReactNode; keep: string; yes: string; busy: boolean; onKeep: () => void; onYes: () => void }) {
+  return (
+    <div className="card pad" role="alertdialog" aria-label={title} tabIndex={-1} ref={show}>
+      <p style={{ fontWeight: 500 }}>{title}</p>
+      {text && <p className="soft">{text}</p>}
+      <div className="acts" style={{ paddingTop: 12 }}>
+        <button type="button" className="btn line" disabled={busy} onClick={onKeep}>
+          {keep}
+        </button>
+        <button type="button" className="btn line bad" disabled={busy} onClick={onYes}>
+          {yes}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Someone else saved the same thing while this form was open: theirs, or this one over it. */
+export const Clash = ({ busy, theirs, mine }: { busy: boolean; theirs: () => void; mine: () => void }) => (
+  <>
+    <button type="button" className="btn line" disabled={busy} onClick={theirs}>
+      Show theirs
+    </button>
+    <button type="button" className="btn" disabled={busy} onClick={mine}>
+      Save mine instead
+    </button>
+  </>
+);

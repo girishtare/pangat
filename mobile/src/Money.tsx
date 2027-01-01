@@ -1,15 +1,22 @@
-import { useState, type ReactNode } from "react";
-import type { AppFunction, AppHostEvent } from "@lib/appApi";
+import { ArrowLeftRight, ChevronRight, HandCoins, MessageCircle, Plus, Trash2, Users } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import type { AppChange, AppEvent, AppFunction, AppHostEvent } from "@lib/appApi";
 import { CATEGORY_LABEL, formatRupees as rs, METHOD_LABEL, splitLabel, summarise, type Expense } from "@lib/expenses";
-import { addsUp, mid, type SumLine } from "@lib/friends";
-import { advanceFrom, askOf, balances, collecting, perHead, whoPaysWhom, type SharedBook, type SharedExpense } from "@lib/sharedExpenses";
+import { addsUp, canChange, mid, nameIn, type SumLine } from "@lib/friends";
+import {
+  advanceFrom, askMessage, askOf, balances, chatLink, collecting, perHead, settleAllMessage, settleMessage, squareMessage, whoPaysWhom,
+  type Balance as Sums, type SharedBook, type SharedExpense,
+} from "@lib/sharedExpenses";
 import { SIDE_NAME } from "@lib/sides";
 import { dayMonth, shortDay, shortTime } from "@lib/when";
-import type { Detail } from "./EventPages";
+import { useSaving } from "./api";
+import { BillSection } from "./Bill";
+import type { Act, Detail } from "./EventPages";
 import { dueOf, paidOf } from "./sums";
-import { Avatar, Chips, many, Row, Section } from "./ui";
+import { Avatar, Box, Chips, many, Row, Section, Sure } from "./ui";
 
 type Open = (d: Detail) => void;
+type Shared = Extract<NonNullable<AppHostEvent["costs"]>, { is: "shared" }>;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const end = (amount: number, sub?: ReactNode) => (
   <>
@@ -20,18 +27,44 @@ const end = (amount: number, sub?: ReactNode) => (
 
 /* ---------- The host's ---------- */
 
-export function HostMoney({ e, open }: { e: AppHostEvent; open: Open }) {
+export function HostMoney({ e, open, act }: { e: AppHostEvent; open: Open; act: Act }) {
   const costs = e.costs!;
   const list = costs.is === "wedding" ? costs.expenses : costs.book.expenses;
-  if (!list.length && !(costs.is === "shared" && costs.book.splitting)) {
-    return (
+  const edit = costs.is === "shared" && costs.edit;
+  const add = edit && list.length > 0 && <AddButton open={open} />;
+  const offer = edit && (
+    <section className="card pad">
+      <h2 style={{ fontWeight: 500 }}>Sharing the cost with others?</h2>
+      <p className="soft">Ask for advances, see what each family owes and who pays whom.</p>
+      <p style={{ paddingTop: 12 }}>
+        <button type="button" className="btn tonal" onClick={() => open({ is: "sharers" })}>
+          <Users size={20} aria-hidden /> Split the cost
+        </button>
+      </p>
+    </section>
+  );
+  if (costs.is === "shared" && costs.book.splitting) return <HostShared e={e} costs={costs} open={open} act={act} />;
+  if (!list.length) {
+    return edit ? (
+      <>
+        <section className="stack">
+          <h2 className="ask">What have you paid for?</h2>
+          <p className="soft">Keep every cost in one place: what it was, what’s been paid and what’s still due. {edit.friendsSee ? "Your guests see it once you split the costs." : "Only you see this page."}</p>
+          <p>
+            <button type="button" className="btn" onClick={() => open({ is: "cost" })}>
+              <Plus size={20} aria-hidden /> Add the first expense
+            </button>
+          </p>
+        </section>
+        {offer}
+      </>
+    ) : (
       <div className="hero">
         <h2>No costs yet</h2>
         <p>Add what you’ve paid for on the website, and it shows here.</p>
       </div>
     );
   }
-  if (costs.is === "shared" && costs.book.splitting) return <HostShared book={costs.book} advances={costs.advances} open={open} />;
 
   const total = sum(list.map((x) => x.amount));
   const due = sum(list.map((x) => dueOf(x)));
@@ -61,98 +94,343 @@ export function HostMoney({ e, open }: { e: AppHostEvent; open: Open }) {
             : [...costs.book.expenses].reverse().map((x) => <Row key={x.id} title={x.title} sub={dueText(x)} end={end(x.amount)} onClick={() => open({ is: "expense", id: x.id })} />)}
         </div>
       </Section>
+      {offer}
+      {add}
     </>
   );
 }
+
+const AddButton = ({ open }: { open: Open }) => (
+  <button type="button" className="fab" onClick={() => open({ is: "cost" })}>
+    <Plus size={24} aria-hidden /> Add expense
+  </button>
+);
 
 const dueText = (x: { amount: number; payments: { amount: number }[]; dueDate: string | null }) => {
   const due = dueOf(x);
   return due ? `${due === x.amount ? "Not paid" : `${rs(due)} due`}${x.dueDate ? ` by ${dayMonth(x.dueDate)}` : ""}` : "Paid";
 };
 
-function HostShared({ book, advances, open }: { book: SharedBook; advances: boolean; open: Open }) {
+type Tab = "balances" | "settle" | "advances" | "shares" | "expenses" | "changes";
+
+function HostShared({ e, costs, open, act }: { e: AppHostEvent; costs: Shared; open: Open; act: Act }) {
+  const { book, advances } = costs;
+  const [picked, setTab] = useState<Tab | null>(null);
   const b = balances(book);
   const host = book.people.find((p) => p.host)!;
   const me = b.get(host.id)!;
   const total = sum(book.expenses.map((x) => x.amount));
   const sharing = book.people.filter((p) => p.sharing);
   const c = advances ? collecting(book, b) : null;
+  const moves = whoPaysWhom(b);
+  const tabs: [Tab, string][] = [...(advances ? ([["advances", "Advances"], ["shares", "Shares"]] as [Tab, string][]) : ([["balances", "Balances"], ["settle", "Settle up"]] as [Tab, string][])), ["expenses", "Expenses"], ["changes", "Changes"]];
+  // Settling up may have opened since a tab was picked.
+  const tab = tabs.some(([t]) => t === picked) ? picked! : tabs[0][0];
+  const edit = costs.edit;
+  const people = `${many(sharing.length, "family", "families")}, ${many(sum(sharing.map((p) => p.size)), "person", "people")}`;
+  const more = edit && (
+    <div className="card">
+      <Row lead={<Users size={24} aria-hidden />} title="Who’s sharing" sub={people} end={<ChevronRight size={20} aria-hidden />} onClick={() => open({ is: "sharers" })} />
+      {!book.ask && <Row lead={<HandCoins size={24} aria-hidden />} title="Ask for an advance" sub="Money before the event, to book things with" end={<ChevronRight size={20} aria-hidden />} onClick={() => open({ is: "ask" })} />}
+      {book.ask && !advances && <Row lead={<ArrowLeftRight size={24} aria-hidden />} title="Back to advances" sub="Settling up waits until you open it again" onClick={() => act.run({ do: "settling", on: false }, "Back to advances.")} />}
+    </div>
+  );
   return (
     <>
       <section className={`hero${!c && me.balance < 0 ? " warn" : ""}`}>
         <h2>{c ? `${rs(c.in)} of ${rs(c.asked)} in` : me.balance > 0 ? `You get back ${rs(me.balance)}` : me.balance < 0 ? `You owe ${rs(-me.balance)}` : "You’re all square"}</h2>
+        {c && (
+          <div className="meter" aria-hidden>
+            <div style={{ width: `${c.asked ? Math.min(100, Math.round((100 * c.in) / c.asked)) : 0}%` }} />
+          </div>
+        )}
         <p>
           {c
             ? c.hand >= 0
               ? `You’ve paid ${rs(c.bills)} of bills${c.givenBack ? ` and given back ${rs(c.givenBack)}` : ""}, so ${rs(c.hand)} is in hand.`
               : `You’ve paid ${rs(c.bills)} of bills, ${rs(-c.hand)} of it your own money.`
-            : `Your family’s share is ${rs(me.share)}.`}
+            : `${rs(total)} in all. Your family’s share is ${rs(me.share)}.`}
         </p>
-        <p>
-          {rs(total)} in all. {many(sharing.length, "family", "families")} sharing, {many(sum(sharing.map((p) => p.size)), "person", "people")}.
-        </p>
+        {!c && moves.length > 0 && (
+          <p style={{ paddingTop: 16 }}>
+            <a className="btn" href={chatLink(null, settleAllMessage({ event: e.name, lines: moves.map((m) => ({ from: nameIn(book, m.from), to: nameIn(book, m.to), amount: m.amount })), seeIt: !!edit?.friendsSee }))}>
+              <MessageCircle size={20} aria-hidden /> Ask everyone to pay
+            </a>
+          </p>
+        )}
       </section>
-      {book.claims.map((x) => (
-        <p key={x.id} className="note" role="status">
-          {book.people.find((p) => p.id === x.from)?.name} marked {rs(x.amount)} {x.to === host.id ? "" : `to ${book.people.find((p) => p.id === x.to)?.name} `}as paid. Say on the website whether it arrived.
-        </p>
-      ))}
-      <Book book={book} me={host.id} advances={advances} hostName="You" open={open} />
+      <Claims book={book} me={host.id} all act={act} />
+      <Chips label="Show" items={tabs} current={tab} pick={setTab} />
+      {tab === "balances" && <Balances book={book} me={host.id} open={open} />}
+      {tab === "settle" && <SettleUp e={e} book={book} b={b} act={edit && act} />}
+      {tab === "advances" && <HostAdvances e={e} book={book} b={b} open={open} act={edit && act} />}
+      {tab === "shares" && <Shares book={book} b={b} me={host.id} />}
+      {tab === "expenses" && <Expenses book={book} me={host.id} open={open} />}
+      {tab === "changes" && <Changes book={book} hostName="You" />}
+      {(tab === "settle" || tab === "advances" || tab === "balances") && more}
+      {tab === "advances" && edit && (
+        <div>
+          <p className="small soft">Settle up after the event. Each advance comes off that family’s share, and this opens by itself the day after.</p>
+          <button type="button" className="btn text start" disabled={act.busy} onClick={() => act.run({ do: "settling", on: true }, "Settling up is open.")}>
+            Settle up now
+          </button>
+        </div>
+      )}
+      {tab === "settle" && edit?.friendsSee && <UpiBox key={host.upi ?? book.ask?.upi ?? ""} saved={host.upi ?? book.ask?.upi ?? null} act={act} />}
+      {edit && <AddButton open={open} />}
     </>
   );
 }
 
-/* ---------- Balances, expenses and changes: the host's and a friend's alike ---------- */
+const Mini = ({ label, name, href, tonal, disabled, go }: { label: string; name: string; href?: string; tonal?: boolean; disabled?: boolean; go?: () => void }) =>
+  href ? (
+    <a className={`btn mini ${tonal ? "tonal" : "line"}`} href={href} aria-label={name} onClick={go}>{label}</a>
+  ) : (
+    <button type="button" className={`btn mini ${tonal ? "tonal" : "line"}`} aria-label={name} disabled={disabled} onClick={go}>{label}</button>
+  );
 
-export function Book({ book, me, advances, hostName, open }: { book: SharedBook; me: string | null; advances: boolean; hostName: string; open: Open }) {
-  const [tab, setTab] = useState<"first" | "expenses" | "changes">("first");
-  const name = (id: string) => named(book, id, me);
+/** A line with something to do about it. */
+const Todo = ({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
+  <div className="row todo">
+    <span className="grow">
+      <span style={{ display: "block" }}>{title}</span>
+      {sub && <span className="small soft" style={{ display: "block" }}>{sub}</span>}
+    </span>
+    {children && <span className="minis">{children}</span>}
+  </div>
+);
+
+function SettleUp({ e, book, b, act }: { e: AppHostEvent; book: SharedBook; b: Map<string, Sums>; act?: Act }) {
+  const moves = whoPaysWhom(b);
+  const person = (id: string) => book.people.find((p) => p.id === id)!;
   return (
     <>
-      <Chips
-        label="Show"
-        items={[
-          ["first", advances ? "Advances" : "Balances"],
-          ["expenses", "Expenses"],
-          ["changes", "Changes"],
-        ]}
-        current={tab}
-        pick={setTab}
-      />
-      {tab === "first" && (advances ? <Advances book={book} name={name} /> : <Balances book={book} name={name} />)}
-      {tab === "expenses" &&
-        (book.expenses.length ? (
+      {moves.length ? (
+        <Section title={`${many(moves.length, "payment", "payments")} to square up`}>
+          <p className="small soft">Do these and nobody owes anybody.</p>
           <div className="card">
-            {[...book.expenses].reverse().map((x) => {
-              const mine = x.shares.find((s) => s.person === me);
-              const by = [...new Set(x.payments.map((p) => p.by))].map((id) => (id === me ? "You" : (book.people.find((p) => p.id === id)?.name ?? "Someone")));
+            {moves.map((t) => {
+              const from = person(t.from);
+              const to = person(t.to);
               return (
-                <Row
-                  key={x.id}
-                  title={x.title}
-                  sub={by.length ? `${by.join(", ")} paid${dueOf(x) ? ` ${rs(paidOf(x))} so far` : ""}` : "Not paid yet"}
-                  end={end(x.amount, x.split === "none" ? "Not split" : mine ? `Your share ${rs(mine.share)}` : "You’re not in it")}
-                  onClick={() => open({ is: "expense", id: x.id })}
-                />
+                <Todo key={t.from + t.to} title={`${from.host ? "You pay" : `${from.name} pays`} ${to.host ? "you" : to.name}`} sub={rs(t.amount)}>
+                  {act && (
+                    <>
+                      {!from.host && <Mini tonal label="Remind" name={`Remind ${from.name} on WhatsApp`} href={chatLink(from.mobile, settleMessage({ name: from.name, amount: t.amount, to: nameIn(book, to.id), event: e.name, upi: to.host ? (book.ask?.upi ?? to.upi) : null }))} />}
+                      <Mini label="Paid" name={`Mark ${rs(t.amount)} from ${from.name} to ${to.name} as paid`} disabled={act.busy} go={() => act.run({ do: "paid", ...t }, `${rs(t.amount)} from ${from.host ? "you" : from.name} to ${to.host ? "you" : to.name} marked as paid.`)} />
+                    </>
+                  )}
+                </Todo>
               );
             })}
           </div>
-        ) : (
-          <p className="soft">No expenses yet.</p>
-        ))}
-      {tab === "changes" &&
-        (book.changes.length ? (
-          <div className="card">
-            {book.changes.map((c) => (
-              <Row key={c.id} title={`${c.by ?? hostName} ${c.what}`} sub={`${shortDay(c.at)}, ${shortTime(c.at)}`} />
-            ))}
-          </div>
-        ) : (
-          <p className="soft">Nothing yet.</p>
-        ))}
+        </Section>
+      ) : (
+        <Section title="All square">
+          <p className="soft">{book.expenses.some((x) => x.payments.length) ? "Nobody owes anybody." : "Nothing has been paid yet."}</p>
+          {book.settlements.length > 0 && (
+            <p>
+              <a className="btn tonal" href={chatLink(null, squareMessage(e.name))}>
+                <MessageCircle size={20} aria-hidden /> Tell everyone on WhatsApp
+              </a>
+            </p>
+          )}
+        </Section>
+      )}
+      <Made book={book} act={act} />
     </>
   );
 }
+
+function Made({ book, act }: { book: SharedBook; act?: Act }) {
+  if (!book.settlements.length) return null;
+  const person = (id: string) => book.people.find((p) => p.id === id)!;
+  return (
+    <Section title="Payments made">
+      <div className="card">
+        {book.settlements.map((t) => (
+          <Todo key={t.id} title={`${person(t.from).host ? "You" : person(t.from).name} paid ${person(t.to).host ? "you" : person(t.to).name}`} sub={rs(t.amount)}>
+            {act && <button type="button" className="btn text" disabled={act.busy} aria-label={`Undo ${person(t.from).name} to ${person(t.to).name}, ${rs(t.amount)}`} onClick={() => act.run({ do: "paid-undo", id: t.id }, "Payment taken back off.")}>Undo</button>}
+          </Todo>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function HostAdvances({ e, book, b, open, act }: { e: AppHostEvent; book: SharedBook; b: Map<string, Sums>; open: Open; act?: Act }) {
+  const ask = book.ask!;
+  const host = book.people.find((p) => p.host)!;
+  const person = (id: string) => book.people.find((p) => p.id === id)!;
+  const { dropped } = collecting(book, b);
+  return (
+    <>
+      <section className="sect">
+        <div className="apart">
+          <p className="soft">
+            {[ask.mode === "own" ? "Different amounts" : `${rs(ask.rate ?? 0)} a ${ask.mode}`, ask.by && `by ${dayMonth(ask.by)}`].filter(Boolean).join(", ")}
+          </p>
+          {act && <button type="button" className="btn text" aria-label="Change the advance" onClick={() => open({ is: "ask" })}>Change</button>}
+        </div>
+        <div className="card">
+          {book.people.filter((p) => p.sharing && !p.host).map((p) => {
+            const asked = askOf(ask, p);
+            const got = advanceFrom(book, p.id);
+            const left = asked - got;
+            return (
+              <Todo
+                key={p.id}
+                title={p.name}
+                sub={got && left > 0 ? `${rs(got)} in, ${rs(left)} to come` : got > asked ? `${rs(got)} in, ${rs(-left)} more than asked` : got ? `${rs(got)} in` : asked ? `${rs(asked)}, not in yet` : "Not asked"}
+              >
+                {act && left > 0 && (
+                  <>
+                    <Mini
+                      tonal
+                      label={p.askSent ? "Remind" : "Ask"}
+                      name={`Send ${p.name} the message on WhatsApp`}
+                      href={chatLink(p.mobile, askMessage({ name: p.name, amount: left, host: nameIn(book, host.id), event: e.name, ask }))}
+                      go={() => void act.run({ do: "ask-sent", person: p.id }, null)}
+                    />
+                    <Mini label="It’s in" name={`Record money from ${p.name}`} go={() => open({ is: "got", id: p.id })} />
+                  </>
+                )}
+                {act && left <= 0 && got > 0 && (
+                  <button type="button" className="btn text" disabled={act.busy} aria-label={`Undo ${p.name}’s advance`} onClick={() => act.run({ do: "advance-undo", person: p.id, had: got }, `${p.name}’s advance taken back off.`)}>
+                    Undo
+                  </button>
+                )}
+              </Todo>
+            );
+          })}
+        </div>
+      </section>
+      {dropped.length > 0 && (
+        <Section title="Dropped out">
+          <div className="card">
+            {dropped.map(({ id, due }) => (
+              <Todo key={id} title={person(id).name} sub={due > 0 ? `Give back ${rs(due)}` : due < 0 ? `Still owes ${rs(-due)} for what’s booked` : "Nothing to give back or collect"}>
+                {act && due > 0 && <Mini label="Given back" name={`Mark ${rs(due)} as given back to ${person(id).name}`} disabled={act.busy} go={() => act.run({ do: "paid", from: host.id, to: id, amount: due }, `${rs(due)} given back to ${person(id).name}.`)} />}
+              </Todo>
+            ))}
+          </div>
+        </Section>
+      )}
+      <Made book={book} act={act} />
+    </>
+  );
+}
+
+/** While advances come in: how far each family is towards its share of everything. */
+function Shares({ book, b, me }: { book: SharedBook; b: Map<string, Sums>; me: string }) {
+  const rows = book.people.filter((p) => p.sharing || (p.out && (b.get(p.id)!.put || b.get(p.id)!.full)));
+  return (
+    <section className="sect">
+      <p className="small soft">Shares of everything entered so far, paid or not.</p>
+      <div className="card">
+        {rows.map((p) => {
+          const x = b.get(p.id)!;
+          const back = sum(book.settlements.map((s) => (s.to === p.id ? s.amount : s.from === p.id ? -s.amount : 0)));
+          const put = p.host ? Math.max(0, x.put - back) : x.put - back;
+          const v = put - x.full;
+          return (
+            <Row
+              key={p.id}
+              lead={<Avatar name={p.name} />}
+              title={named(book, p.id, me)}
+              sub={`Share ${rs(x.full)}, ${put < 0 ? `holds ${rs(-put)}` : `put in ${rs(put)}`}`}
+              end={v === 0 ? <span className="gets">Done</span> : <span className={v < 0 ? "owes" : "gets"}><span className="num">{rs(Math.abs(v))}</span><small>{v < 0 ? "to go" : "over"}</small></span>}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- The host's and a friend's alike ---------- */
+
+/** "I've paid", waiting for whoever is owed. The host can answer for anyone (`all`). */
+export function Claims({ book, me, all, act }: { book: SharedBook; me: string | null; all?: boolean; act: Act }) {
+  const name = (id: string) => book.people.find((p) => p.id === id)?.name ?? "Someone";
+  return book.claims.filter((c) => all || c.to === me).map((c) => (
+    <section key={c.id} className="note block">
+      <p>
+        {name(c.from)} marked {rs(c.amount)} {c.to === me ? "" : `to ${name(c.to)} `}as paid{c.method === "cash" ? " in cash" : ""}. Did it arrive?
+      </p>
+      <div className="acts">
+        <button type="button" className="btn" disabled={act.busy} onClick={() => act.run({ do: "arrived", id: c.id, yes: true }, `${rs(c.amount)} from ${name(c.from)} arrived.`)}>
+          Yes, it did
+        </button>
+        <button type="button" className="btn line" disabled={act.busy} onClick={() => act.run({ do: "arrived", id: c.id, yes: false }, `${name(c.from)} will see that it hasn’t arrived yet.`)}>
+          Not yet
+        </button>
+      </div>
+    </section>
+  ));
+}
+
+/** Where to pay them; only shown to someone who owes them. */
+export function UpiBox({ saved, act }: { saved: string | null; act: Act }) {
+  const [upi, setUpi] = useState(saved ?? "");
+  return (
+    <form className="stack" noValidate onSubmit={(x: FormEvent) => (x.preventDefault(), void act.run({ do: "upi", upi }, upi.trim() ? "UPI ID saved." : "UPI ID removed."))}>
+      <Box label="Your UPI ID" hint="Only shown to someone who owes you.">
+        <input className="field" maxLength={100} inputMode="email" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} value={upi} onChange={(x) => setUpi(x.target.value)} />
+      </Box>
+      {upi.trim() !== (saved ?? "") && (
+        <p>
+          <button className="btn line" disabled={act.busy}>Save UPI ID</button>
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** A friend's Balances or Advances, Expenses and Changes. */
+export function Friends({ book, me, advances, hostName, open }: { book: SharedBook; me: string | null; advances: boolean; hostName: string; open: Open }) {
+  const [tab, setTab] = useState<"first" | "expenses" | "changes">("first");
+  return (
+    <>
+      <Chips label="Show" items={[["first", advances ? "Advances" : "Balances"], ["expenses", "Expenses"], ["changes", "Changes"]]} current={tab} pick={setTab} />
+      {tab === "first" && (advances ? <Advances book={book} me={me} /> : <Balances book={book} me={me} moves open={open} />)}
+      {tab === "expenses" && <Expenses book={book} me={me} open={open} />}
+      {tab === "changes" && <Changes book={book} hostName={hostName} />}
+    </>
+  );
+}
+
+function Expenses({ book, me, open }: { book: SharedBook; me: string | null; open: Open }) {
+  if (!book.expenses.length) return <p className="soft">No expenses yet.</p>;
+  return (
+    <div className="card">
+      {[...book.expenses].reverse().map((x) => {
+        const mine = x.shares.find((s) => s.person === me);
+        const by = [...new Set(x.payments.map((p) => p.by))].map((id) => (id === me ? "You" : (book.people.find((p) => p.id === id)?.name ?? "Someone")));
+        return (
+          <Row
+            key={x.id}
+            title={x.title}
+            sub={by.length ? `${by.join(", ")} paid${dueOf(x) ? ` ${rs(paidOf(x))} so far` : ""}` : "Not paid yet"}
+            end={end(x.amount, x.split === "none" ? "Not split" : mine ? `Your share ${rs(mine.share)}` : "You’re not in it")}
+            onClick={() => open({ is: "expense", id: x.id })}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+const Changes = ({ book, hostName }: { book: SharedBook; hostName: string }) =>
+  book.changes.length ? (
+    <div className="card">
+      {book.changes.map((c) => (
+        <Row key={c.id} title={`${c.by ?? hostName} ${c.what}`} sub={`${shortDay(c.at)}, ${shortTime(c.at)}`} />
+      ))}
+    </div>
+  ) : (
+    <p className="soft">Nothing yet.</p>
+  );
 
 function named(book: SharedBook, id: string, me: string | null) {
   const p = book.people.find((x) => x.id === id);
@@ -170,78 +448,67 @@ const Balance = ({ v }: { v: number }) =>
     </span>
   );
 
-function Balances({ book, name }: { book: SharedBook; name: (id: string) => string }) {
-  const [opened, setOpened] = useState<string | null>(null);
+function Balances({ book, me, moves, open }: { book: SharedBook; me: string | null; /** Also list who pays whom. */ moves?: boolean; open: Open }) {
   const b = balances(book);
   const rows = book.people.filter((p) => p.sharing || (p.out && (b.get(p.id)!.share || b.get(p.id)!.put)));
-  const moves = whoPaysWhom(b);
-  const lines = (list: SumLine[]) =>
-    list.map((l, i) => (
-      <div key={i}>
-        <span>
-          {l.title}
-          <span className="small soft" style={{ display: "block" }}>{l.how}</span>
-        </span>
-        <span className="num">{rs(l.amount)}</span>
-      </div>
-    ));
+  const list = moves ? whoPaysWhom(b) : [];
   return (
     <>
-      <Section title="Everyone">
-        <p className="small soft">Tap a family to see how it adds up.</p>
-        <ul className="card">
+      <section className="sect">
+        <div className="card">
           {rows.map((p) => {
             const x = b.get(p.id)!;
-            const put = x.balance + x.share;
-            const on = opened === p.id;
-            const s = on ? addsUp(book, p.id) : null;
-            return (
-              <li key={p.id}>
-                <button type="button" className="row" aria-expanded={on} onClick={() => setOpened(on ? null : p.id)}>
-                  <Avatar name={p.name} />
-                  <span className="grow">
-                    <span style={{ display: "block" }}>{name(p.id)}</span>
-                    <span className="small soft" style={{ display: "block" }}>
-                      {put < 0 ? `Holds ${rs(-put)}` : `Paid ${rs(put)}`}, share {rs(x.share)}
-                    </span>
-                  </span>
-                  <span className="end">
-                    <Balance v={x.balance} />
-                  </span>
-                </button>
-                {s && (
-                  <div className="sumup">
-                    <h3>Share {rs(x.share)}</h3>
-                    {s.shares.length ? lines(s.shares) : <p className="small soft">Not in anything that’s been paid.</p>}
-                    {s.moved.length > 0 && (
-                      <>
-                        <h3>{rs(x.paid)} of bills paid, and money sent</h3>
-                        {lines(s.moved)}
-                      </>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
+            return <Row key={p.id} lead={<Avatar name={p.name} />} title={named(book, p.id, me)} sub={paidAndShare(x)} end={<Balance v={x.balance} />} onClick={() => open({ is: "sum", id: p.id })} />;
           })}
-        </ul>
-      </Section>
-      <Section title="Who pays whom">
-        {moves.length ? (
-          <div className="card">
-            {moves.map((m) => (
-              <Row key={m.from + m.to} low title={`${name(m.from)} pays ${name(m.to)}`} end={<b className="num">{rs(m.amount)}</b>} />
-            ))}
-          </div>
-        ) : (
-          <p className="soft">Nobody owes anybody.</p>
-        )}
-      </Section>
+        </div>
+        <p className="small soft">Tap a family to see how it adds up.</p>
+      </section>
+      {moves && (
+        <Section title="Who pays whom">
+          {list.length ? (
+            <div className="card">
+              {list.map((m) => (
+                <Row key={m.from + m.to} low title={`${named(book, m.from, me)} pays ${named(book, m.to, me)}`} end={<b className="num">{rs(m.amount)}</b>} />
+              ))}
+            </div>
+          ) : (
+            <p className="soft">Nobody owes anybody.</p>
+          )}
+        </Section>
+      )}
     </>
   );
 }
 
-function Advances({ book, name }: { book: SharedBook; name: (id: string) => string }) {
+const paidAndShare = (x: Sums) => {
+  const put = x.balance + x.share;
+  return `${put < 0 ? `Holds ${rs(-put)}` : `Paid ${rs(put)}`}, share ${rs(x.share)}`;
+};
+
+/** One family's balance, line by line. */
+export function SumUp({ book, id }: { book: SharedBook; id: string }) {
+  const x = balances(book).get(id)!;
+  const { shares, moved } = addsUp(book, id);
+  const lines = (list: SumLine[]) => (
+    <div className="card">
+      {list.map((l, i) => (
+        <Row key={i} title={l.title} sub={l.how} end={<b className="num">{rs(l.amount)}</b>} />
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <section className={`hero${x.balance < 0 ? " warn" : ""}`}>
+        <h2>{x.balance < 0 ? `Owes ${rs(-x.balance)}` : x.balance > 0 ? `Gets back ${rs(x.balance)}` : "All square"}</h2>
+        <p>{paidAndShare(x)}</p>
+      </section>
+      <Section title={`Share, ${rs(x.share)}`}>{shares.length ? lines(shares) : <p className="soft">Not in anything that’s been paid.</p>}</Section>
+      {moved.length > 0 && <Section title={`${rs(x.paid)} of bills paid, and money sent`}>{lines(moved)}</Section>}
+    </>
+  );
+}
+
+function Advances({ book, me }: { book: SharedBook; me: string | null }) {
   const ask = book.ask!;
   const rows = book.people.filter((p) => !p.host && p.sharing && (askOf(ask, p) || advanceFrom(book, p.id)));
   const got = sum(rows.map((p) => advanceFrom(book, p.id)));
@@ -259,7 +526,7 @@ function Advances({ book, name }: { book: SharedBook; name: (id: string) => stri
               <Row
                 key={p.id}
                 lead={<Avatar name={p.name} on={mine > 0} />}
-                title={name(p.id)}
+                title={named(book, p.id, me)}
                 sub={many(p.size, "person", "people")}
                 end={
                   <>
@@ -287,43 +554,52 @@ const HOW: Record<SharedExpense["split"], string> = {
   none: "Not split: whoever paid keeps this cost",
 };
 
-export function CostDetail({ book, x, me, hostName }: { book: SharedBook; x: SharedExpense; me: string | null; hostName: string }) {
+/** `e.as` decides what they can do: the host everything, a friend what they added. */
+export function CostDetail({ e, book, x, open, put, done }: { e: AppEvent; book: SharedBook; x: SharedExpense; open: Open; put: (e: AppEvent | null | undefined) => void; done: (e: AppEvent | null, text: string) => void }) {
+  const host = e.as === "host";
+  const me = host ? (book.people.find((p) => p.host)?.id ?? null) : (e.costs?.me ?? null);
+  const hostName = host ? "You" : e.hostName;
   const who = (id: string) => (id === me ? "You" : (book.people.find((p) => p.id === id)?.name ?? "Someone"));
   const left = dueOf(x);
   const per = perHead(x.split, x.amount, x.shares);
   const adder = x.addedBy ? who(x.addedBy) : hostName;
+  const may = host ? e.costs?.is === "shared" && !!e.costs.edit : !!e.costs?.canAdd && canChange(x, me);
+  const [sure, setSure] = useState(false);
+  const { busy, error, send } = useSaving(e.slug, put);
+  const remove = async () => {
+    const c: AppChange = { do: host ? "cost-delete" : "my-cost-delete", id: x.id, version: x.version };
+    const r = await send(c);
+    setSure(false);
+    if (r.ok) done(r.event, `${x.title} deleted.`);
+  };
   return (
     <>
-      <section className="card pad">
-        <p style={{ fontSize: "1.75rem", lineHeight: "2.25rem" }} className="num">{rs(x.amount)}</p>
-        {x.payments.map((p, i) => (
-          <p key={i}>
-            {who(p.by)} paid {rs(p.amount)} on {dayMonth(p.paidOn)}.
-          </p>
-        ))}
+      <section>
+        <p className="amount num">{rs(x.amount)}</p>
+        <p className="soft">
+          {x.payments.length === 1 && !left
+            ? `${who(x.payments[0].by)} paid on ${dayMonth(x.payments[0].paidOn)}. `
+            : x.payments.map((p) => `${who(p.by)} paid ${rs(p.amount)} on ${dayMonth(p.paidOn)}. `).join("")}
+          {book.splitting && `${HOW[x.split]}${per ? `, ${per.each} each` : ""}.`}
+        </p>
         {left > 0 && <p className="owes">{rs(left)} is still to be paid{x.dueDate ? `, by ${dayMonth(x.dueDate)}` : ""}.</p>}
-        {book.splitting && (
-          <p className="soft">
-            {HOW[x.split]}
-            {per && `, ${per.each} each`}.
-          </p>
-        )}
       </section>
       {book.splitting && x.shares.length > 0 && (
-        <Section title="Shares">
+        <Section title="Who shares it">
           <div className="card">
             {x.shares.map((s) => (
               <Row
                 key={s.person}
                 low
                 title={named(book, s.person, me)}
-                sub={[x.split === "size" ? many(s.weight, "person", "people") : x.split === "veg" ? `${s.weight} non-veg` : null, s.set ? `Set by ${hostName === "You" ? "you" : mid(hostName)}` : null].filter(Boolean).join(" · ")}
+                sub={[x.split === "size" ? many(s.weight, "person", "people") : x.split === "veg" ? `${s.weight} non-veg` : null, s.set ? `Set by ${host ? "you" : mid(hostName)}` : null].filter(Boolean).join(" · ")}
                 end={<b className="num">{rs(s.share)}</b>}
               />
             ))}
           </div>
         </Section>
       )}
+      <BillSection slug={e.slug} x={x} own={may} host={host} put={put} />
       {(x.vendor || x.notes) && (
         <Section title="Details">
           <div className="card">
@@ -333,8 +609,34 @@ export function CostDetail({ book, x, me, hostName }: { book: SharedBook; x: Sha
         </Section>
       )}
       <p className="small soft">
-        Added by {adder === "You" ? "you" : mid(adder)}.{x.billPath && " The bill is on the website."}
+        Added by {adder === "You" ? "you" : mid(adder)}.{" "}
+        {host
+          ? may && "As the organiser you can change everything."
+          : may
+            ? null
+            : x.addedBy === me && e.costs?.canAdd
+              ? `Only ${mid(hostName)} can change this, because ${mid(hostName)} has changed how it was paid or split.`
+              : `${e.costs?.canAdd ? "You can change only what you added. " : ""}${hostName}, the organiser, can change everything.`}
       </p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!may && !host && (
+        <p>
+          <a className="btn line" href={chatLink(e.form?.contactPhone ?? null, `Hi ${hostName}, about ${x.title} (${rs(x.amount)}) for ${e.name}: `)}>
+            <MessageCircle size={20} aria-hidden /> Ask {mid(hostName)} on WhatsApp
+          </a>
+        </p>
+      )}
+      {may &&
+        (sure ? (
+          <Sure title={`Delete ${x.title}?`} text={`${x.payments.length ? "Its payments go too. " : ""}${book.splitting && x.split !== "none" ? "Everyone’s share is worked out again, and Changes will say that you deleted it." : ""}`} keep="Keep it" yes={busy ? "Deleting" : "Delete it"} busy={busy} onKeep={() => setSure(false)} onYes={remove} />
+        ) : (
+          <div className="acts">
+            {!host && <button type="button" className="btn line" onClick={() => open({ is: "my-cost", x })}>Change it</button>}
+            <button type="button" className={`btn text bad${host ? " start" : ""}`} onClick={() => setSure(true)}>
+              <Trash2 size={20} aria-hidden /> Delete expense
+            </button>
+          </div>
+        ))}
     </>
   );
 }

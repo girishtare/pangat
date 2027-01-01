@@ -1,5 +1,5 @@
 import type { AppSharer, AppSharing } from "./appApi";
-import type { Ask, Family, Person, SharedBook, SharedExpense, ExpenseRow, SharerDraft } from "./sharedExpenses";
+import { NEW_HOST, type Ask, type Family, type Person, type SharedBook, type SharedExpense, type ExpenseRow, type SharerDraft } from "./sharedExpenses";
 
 // The app's cost forms, when something else was saved meanwhile. Used by the
 // server and the app.
@@ -34,7 +34,7 @@ export function mergeSharers(book: SharedBook, families: Family[], rows: AppShar
   const out: SharerDraft[] = [];
   for (const { was, ...r } of rows) {
     const known = book.people.find((p) =>
-      r.id ? p.id === r.id : r.householdId ? p.householdId === r.householdId
+      r.id ? p.id === r.id || (r.id === NEW_HOST && p.host) : r.householdId ? p.householdId === r.householdId
         // Typed in: the same name again is the same person.
         : !p.householdId && !p.contactId && !p.host && p.name.toLowerCase() === (r.name ?? "").replace(/\s+/g, " ").trim().toLowerCase(),
     );

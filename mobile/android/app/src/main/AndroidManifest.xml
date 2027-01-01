@@ -5,6 +5,13 @@
     <!-- Without it the browser engine always says it is online. Nothing to allow on the phone. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- So that a bill can be photographed with the phone's camera app. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -35,5 +42,14 @@
                 <data android:scheme="${applicationId}" android:host="signed-in" />
             </intent-filter>
         </activity>
+
+        <!-- Lets the camera app write its photo to this app's own folder. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

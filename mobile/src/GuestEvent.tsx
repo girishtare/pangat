@@ -1,14 +1,10 @@
 import { MapPin, Phone } from "lucide-react";
 import type { AppGuestEvent } from "@lib/appApi";
-import { formatRupees as rs } from "@lib/expenses";
 import { mid, whenLine } from "@lib/friends";
 import { displayPhone } from "@lib/outreach";
-import { advanceFrom, askOf, balances, whoPaysWhom } from "@lib/sharedExpenses";
 import { tripRange } from "@lib/trip";
-import { dayMonth, shortDay, shortWhen } from "@lib/when";
-import { web } from "./api";
+import { shortDay, shortWhen } from "@lib/when";
 import type { Detail } from "./EventPages";
-import { Book } from "./Money";
 import { Avatar, many, n, Row, safeUrl, Section } from "./ui";
 
 export default function GuestEvent({ e, open }: { e: AppGuestEvent; open: (d: Detail) => void }) {
@@ -124,69 +120,6 @@ export function Coming({ e }: { e: AppGuestEvent }) {
           ),
       )}
       <p className="small soft">You see names and replies. Phone numbers and emails stay private.</p>
-    </>
-  );
-}
-
-export function GuestCosts({ e, open }: { e: AppGuestEvent; open: (d: Detail) => void }) {
-  const { book, me, advances } = e.costs!;
-  if (!book.splitting) {
-    return (
-      <div className="hero">
-        <h2>No costs to share yet</h2>
-        <p>{e.hostName} hasn’t split the costs yet. When they do, you’ll see every expense here, and who owes whom.</p>
-      </div>
-    );
-  }
-  const host = mid(e.hostName);
-  const b = balances(book);
-  const self = book.people.find((p) => p.id === me);
-  const mine = self && b.get(self.id)!;
-  const ask = book.ask;
-  const asked = ask && self ? askOf(ask, self) : 0;
-  const sent = self ? advanceFrom(book, self.id) : 0;
-  const hostPerson = book.people.find((p) => p.host);
-  const toPay = !self ? [] : advances ? (asked > sent && hostPerson ? [{ to: hostPerson.id, amount: asked - sent }] : []) : whoPaysWhom(b).filter((t) => t.from === self.id);
-  const put = mine ? mine.balance + mine.share : 0;
-  const title = !mine
-    ? "What it cost"
-    : advances
-      ? asked > sent ? `Please send ${host} ${rs(asked - sent)}` : sent ? `You’ve sent ${rs(sent)}` : "Nothing to send yet"
-      : mine.balance < 0 ? `You owe ${rs(-mine.balance)}` : mine.balance > 0 ? `You get back ${rs(mine.balance)}` : "You’re all square";
-  const line = !mine
-    ? "You’re not sharing these costs."
-    : advances
-      ? asked > sent ? [ask!.by && `By ${dayMonth(ask!.by)}.`, ask!.why && `It’s ${ask!.why}.`, ask!.mode === "person" && `${rs(ask!.rate ?? 0)} a person.`].filter(Boolean).join(" ") : "Settling up starts after the event."
-      : `${put >= 0 ? `You’ve paid ${rs(put)}` : `You’ve been sent ${rs(-put)}`}. Your share is ${rs(mine.share)}.`;
-  return (
-    <>
-      <section className={`hero${toPay.length ? " warn" : ""}`}>
-        <h2>{title}</h2>
-        <p>{line}</p>
-      </section>
-      {toPay.length > 0 && (
-        <Section title="To pay">
-          <div className="card">
-            {toPay.map((t) => {
-              const to = book.people.find((p) => p.id === t.to)!;
-              const claim = book.claims.find((c) => c.from === me && c.to === t.to);
-              return <Row key={t.to} lead={<Avatar name={to.name} />} title={to.name} sub={claim ? `You marked ${rs(claim.amount)} as paid. Waiting for a yes.` : to.upi ? `UPI ID ${to.upi}` : "No UPI ID saved"} end={<b className="num">{rs(t.amount)}</b>} />;
-            })}
-          </div>
-          <p>
-            <a className="btn wide" href={web(`/e/${e.slug}/costs`)}>
-              Pay, or say you have, on the website
-            </a>
-          </p>
-        </Section>
-      )}
-      {book.claims.filter((c) => c.to === me).map((c) => (
-        <p key={c.id} className="note" role="status">
-          {book.people.find((p) => p.id === c.from)?.name} marked {rs(c.amount)} as paid. Say on the website whether it arrived.
-        </p>
-      ))}
-      <Book book={book} me={me} advances={advances} hostName={e.hostName} open={open} />
-      <p className="small soft">Everyone who can see this event sees this page.</p>
     </>
   );
 }

@@ -114,18 +114,65 @@ async function get<T>(path: string): Promise<T> {
   return r;
 }
 
+/** `lost`: it may have been saved all the same. */
+export type Answer = Extract<AppChanged, { ok: true }> | (Extract<AppChanged, { ok: false }> & { lost?: true });
+
 /**
  * Sends one change. Nothing is kept to send later: by then it could undo what
  * someone else has said. What was typed stays on the screen instead.
  */
-export async function change(slug: string, c: AppChange): Promise<AppChanged> {
+export async function change(slug: string, c: AppChange): Promise<Answer> {
   if (!navigator.onLine) return { ok: false, error: "No connection, so nothing was saved. What you entered is still here." };
   try {
     return (await call<{ event: AppEvent | null }>(`events/${encodeURIComponent(slug)}/change`, c)) as AppChanged;
   } catch (err) {
     if (err instanceof Failed && err.kind === "gone") return { ok: false, error: err.message };
     // The change may have arrived and only the answer got lost.
-    return { ok: false, error: "We couldn’t tell whether that was saved. Check your connection and try again: nothing is saved twice." };
+    return { ok: false, error: "We couldn’t tell whether that was saved. Check your connection and try again: nothing is saved twice.", lost: true };
+  }
+}
+
+/** A form's Save: one at a time, and why it didn't work. What the website has now is shown behind the form. */
+export function useSaving(slug: string, put: (event: AppEvent | null | undefined) => void) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async (c: AppChange): Promise<Answer> => {
+    setBusy(true);
+    setError(null);
+    const r = await change(slug, c);
+    setBusy(false);
+    if (!r.ok) setError(r.error);
+    if (!r.ok && r.changed) put(r.event);
+    return r;
+  };
+  return { busy, setBusy, error, setError, send };
+}
+
+/* ---------- Bills ---------- */
+
+const bill = (slug: string, body: object) => call<{ url: string; path: string }>(`events/${encodeURIComponent(slug)}/bill`, body);
+const NO_BILL = "The bill didn’t go through. Check your connection and try again.";
+
+/** Where an expense's bill can be seen for the next hour, or why not. */
+export async function billLink(slug: string, id: string): Promise<{ url: string } | { error: string }> {
+  try {
+    const r = await bill(slug, { id });
+    return r.ok ? r : { error: r.error };
+  } catch (err) {
+    return { error: err instanceof Failed && err.kind === "none" ? "No connection, so the bill can’t be opened." : "The bill couldn’t be opened just now." };
+  }
+}
+
+/** Sends a bill straight to the website's private storage, then records it on the expense. */
+export async function sendBill(slug: string, id: string, file: Blob): Promise<Answer> {
+  try {
+    const r = await bill(slug, { id, upload: { size: file.size, type: file.type } });
+    if (!r.ok) return r;
+    const sent = await fetch(r.url, { method: "PUT", body: file, headers: { "content-type": file.type, "x-upsert": "false" }, credentials: "omit", signal: AbortSignal.timeout(120_000) });
+    if (!sent.ok) return { ok: false, error: NO_BILL };
+    return change(slug, { do: "bill", id, path: r.path });
+  } catch {
+    return { ok: false, error: NO_BILL };
   }
 }
 
