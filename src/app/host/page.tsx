@@ -114,6 +114,11 @@ export default async function HostHome({ searchParams }: { searchParams: Promise
             {cards.map((c) => c.card)}
           </ul>
         )}
+        <p className="mt-10 border-t border-line pt-3">
+          <Link href="/account/delete" className="inline-flex min-h-11 items-center text-sm text-ink-soft underline underline-offset-2 hover:text-danger">
+            Delete my account
+          </Link>
+        </p>
       </main>
     </div>
   );
