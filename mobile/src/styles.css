@@ -108,6 +108,16 @@ textarea.field { min-height: 96px; padding: 14px 16px; resize: none; display: bl
 .step b { min-width: 2rem; text-align: center; }
 .tick { cursor: pointer; }
 .tick input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--pri); }
+.tick input[type="radio"] { appearance: none; width: 20px; height: 20px; border: 2px solid var(--edge); border-radius: 10px; }
+.tick input[type="radio"]:checked { border: 6px solid var(--pri); }
+.tick .switch { appearance: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--edge); background: var(--sc); position: relative; transition: background 0.15s; }
+.switch::before { content: ""; position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 12px; background: var(--edge); transform: translateY(-50%); transition: all 0.15s; }
+.tick .switch:checked { background: var(--pri); border-color: var(--pri); }
+.switch:checked::before { left: 22px; width: 24px; height: 24px; background: var(--onpri); }
+.switch:disabled { opacity: 0.6; }
+.card.danger { border-color: var(--err); display: flex; flex-direction: column; gap: 12px; }
+.step-no { width: 32px; height: 32px; font-size: 0.875rem; }
+.step-no.done { background: var(--pri); color: var(--onpri); }
 .foot { position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + var(--bottom)); display: flex; flex-wrap: wrap; gap: 8px; }
 .foot .btn { flex: 1 1 auto; }
 .foot p { flex: 1 0 100%; }

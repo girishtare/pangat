@@ -1,5 +1,5 @@
-import { BedDouble, ChevronRight, Wallet } from "lucide-react";
-import { useState } from "react";
+import { BedDouble, Check, ChevronRight, Plus, Wallet } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type { AppHostEvent } from "@lib/appApi";
 import { formatRupees as rs } from "@lib/expenses";
 import { forecast } from "@lib/forecast";
@@ -7,7 +7,7 @@ import { formatDay } from "@lib/i18n";
 import { partyHeadline, waitingFamilies } from "@lib/party";
 import { balances } from "@lib/sharedExpenses";
 import { factsFor, scopesFor, SIDE_POSSESSIVE, type Scope } from "@lib/sides";
-import { nightCounts, tripHeadline } from "@lib/trip";
+import { nightCounts, tripHeadline, tripRange } from "@lib/trip";
 import { shortWhen } from "@lib/when";
 import type { Detail } from "./EventPages";
 import { dueOf } from "./sums";
@@ -31,6 +31,7 @@ export default function HostHome({ e, open, pick }: { e: AppHostEvent; open: (d:
   const closed = Date.now() > Date.parse(e.cutoffAt);
   const replies = `Replies ${closed ? "closed" : "close"} on ${formatDay(e.cutoffAt, "en")}.`;
 
+  if (!e.families.length && e.edit && per.length) return <NewHome e={e} open={open} />;
   if (!e.families.length || !per.length) {
     return (
       <div className="hero">
@@ -130,6 +131,51 @@ export default function HostHome({ e, open, pick }: { e: AppHostEvent; open: (d:
           </p>
         ))}
       </Section>
+    </>
+  );
+}
+
+/** A new event: the steps to a headcount. */
+function NewHome({ e, open }: { e: AppHostEvent; open: (d: Detail) => void }) {
+  const first = e.functions[0];
+  const step = (at: number, title: string, text: ReactNode, more?: ReactNode) => (
+    <li className="row" style={{ alignItems: "flex-start", padding: 16 }}>
+      <span className={`avatar step-no${at === 1 ? " done" : ""}`} aria-hidden>{at === 1 ? <Check size={20} /> : at}</span>
+      <span className="grow">
+        <span style={{ display: "block", fontWeight: 500 }}>{title}</span>
+        <span className="small soft" style={{ display: "block" }}>{text}</span>
+        {more && <span style={{ display: "block", paddingTop: 8 }}>{more}</span>}
+      </span>
+    </li>
+  );
+  return (
+    <>
+      <div>
+        <h2 className="ask">Ready for your guests</h2>
+        <p className="soft">Your headcount fills up here as families reply.</p>
+      </div>
+      <ol className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>
+        {step(1, "Event created", [e.kind === "trip" ? tripRange(e.functions.map((f) => f.startsAt)) : shortWhen(first.startsAt), first.venue].filter(Boolean).join(", "))}
+        {step(
+          2,
+          "Add your guests",
+          "One entry for each family.",
+          <button type="button" className="btn" onClick={() => open({ is: "add" })}>
+            <Plus size={20} aria-hidden /> Add guests
+          </button>,
+        )}
+        {step(3, "Send the invitation", "Each family gets a link of its own to reply on.")}
+        {step(
+          4,
+          "Share the work",
+          `Up to ${e.settings?.maxCoOwners ?? 3} co-owners can help with the list.`,
+          e.settings && (
+            <button type="button" className="btn line" onClick={() => open({ is: "hosts" })}>
+              Co-owners
+            </button>
+          ),
+        )}
+      </ol>
     </>
   );
 }

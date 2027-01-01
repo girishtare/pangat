@@ -30,7 +30,7 @@ export default function Account({ email }: { email: string }) {
         </Section>
         <Section title="More">
           <div className="card">
-            <Row lead={<Globe size={24} aria-hidden />} title={`Open ${app.name} on the web`} sub="To add or change anything. You sign in there too." href={web("/host?all=1")} />
+            <Row lead={<Globe size={24} aria-hidden />} title={`Open ${app.name} on the web`} sub="For weddings, invitations and Excel files. You sign in there too." href={web("/host?all=1")} />
             <Row lead={<LogOut size={24} aria-hidden />} title="Sign out" onClick={() => setSure(true)} />
             {sure && (
               <div className="pad" role="alertdialog" aria-label="Sign out?">
@@ -49,7 +49,7 @@ export default function Account({ email }: { email: string }) {
           </div>
         </Section>
         <p className="small soft">
-          Version {app.versionName}. For trying out: replies and guest lists can be changed here, everything else on the website.
+          Version {app.versionName}. For trying out: weddings, invitations, Excel files and printed slips are on the website.
         </p>
       </main>
     </>

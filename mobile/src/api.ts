@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AppAnswer, AppChange, AppChanged, AppEvent, AppEvents, AppSession } from "@lib/appApi";
+import type { AppAnswer, AppChange, AppChanged, AppEvent, AppEvents, AppNewEvent, AppSession } from "@lib/appApi";
 import app from "../app.config.json";
 
 // Talking to the website, and what is kept on the phone. Everything kept is in
@@ -114,8 +114,8 @@ async function get<T>(path: string): Promise<T> {
   return r;
 }
 
-/** `lost`: it may have been saved all the same. */
-export type Answer = Extract<AppChanged, { ok: true }> | (Extract<AppChanged, { ok: false }> & { lost?: true });
+/** `lost`: it may have been saved all the same. `gone`: they can’t see the event any more. */
+export type Answer = Extract<AppChanged, { ok: true }> | (Extract<AppChanged, { ok: false }> & { lost?: true; gone?: true });
 
 /**
  * Sends one change. Nothing is kept to send later: by then it could undo what
@@ -126,10 +126,27 @@ export async function change(slug: string, c: AppChange): Promise<Answer> {
   try {
     return (await call<{ event: AppEvent | null }>(`events/${encodeURIComponent(slug)}/change`, c)) as AppChanged;
   } catch (err) {
-    if (err instanceof Failed && err.kind === "gone") return { ok: false, error: err.message };
+    if (err instanceof Failed && err.kind === "gone") return { ok: false, error: err.message, gone: true };
     // The change may have arrived and only the answer got lost.
     return { ok: false, error: "We couldn’t tell whether that was saved. Check your connection and try again: nothing is saved twice.", lost: true };
   }
+}
+
+/** Makes an event. A try whose answer got lost is found again by its mark, so it isn't made twice. */
+export async function makeEvent(form: AppNewEvent): Promise<{ ok: true; slug: string } | { ok: false; error: string }> {
+  if (!navigator.onLine) return { ok: false, error: "No connection, so nothing was created. What you entered is still here." };
+  try {
+    return await call<{ slug: string }>("events", form);
+  } catch {
+    return { ok: false, error: "We couldn’t tell whether that was created. Check your connection and try again: it won’t be made twice." };
+  }
+}
+
+/** A deleted event goes from the phone at once, and from the list kept for later. */
+export function dropEvent(slug: string) {
+  localStorage.removeItem(EVENT + slug);
+  const saved = read<Saved<AppEvents>>("events");
+  if (saved) write("events", { ...saved, data: { ...saved.data, events: saved.data.events.filter((e) => e.slug !== slug) } });
 }
 
 /** A form's Save: one at a time, and why it didn't work. What the website has now is shown behind the form. */

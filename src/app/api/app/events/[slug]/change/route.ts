@@ -1,9 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { AppChange, AppChanged, AppCostChange, AppFamilyForm } from "@/lib/appApi";
+import type { AppChange, AppChanged, AppEventChange, AppFamilyForm } from "@/lib/appApi";
 import { friendCost, hostCost } from "@/lib/appCosts";
 import { appEvent, canEdit } from "@/lib/appEvent";
 import { familyForm, mergeForm } from "@/lib/appForms";
+import { changeEvent } from "@/lib/appSettings";
 import { answer, asUser, refuse } from "@/lib/appRoute";
 import { addFamily, householdFor, recordAnswers, removeFamily, saveDetails, type Done } from "@/lib/guestChanges";
 import { refused, type Outcome } from "@/lib/costChanges";
@@ -26,6 +27,12 @@ const count = z.int().min(0);
 const again = z.boolean().optional();
 const who = z.array(person).max(1000);
 const typed = z.record(person, line);
+const mobile = z.object({ name: line, mobile: line });
+const food = z.enum(["both", "veg", "none"]);
+const event = z.object({ name: line, nameMr: line, closes: line, contact: line, askArrival: z.boolean(), yes: line, pending: line });
+const fn = z.object({ name: line, nameMr: line, date: line, time: line, venue: line, map: line, food });
+const trip = z.object({ first: line, last: line, venue: line, map: line, food, plans: z.record(z.string().max(10), line) });
+const edit = <T extends z.ZodObject>(of: T) => z.object({ was: of.partial(), now: of.partial() });
 const sharing = { size: count, nonveg: count, sharing: z.boolean() };
 const change = z.discriminatedUnion("do", [
   z.object({ do: z.literal("reply"), answers: answersSchema, seen }),
@@ -33,6 +40,18 @@ const change = z.discriminatedUnion("do", [
   z.object({ do: z.literal("add"), now: form }),
   z.object({ do: z.literal("edit"), id, was: form, now: form }),
   z.object({ do: z.literal("delete"), id }),
+  z.object({ do: z.literal("event"), event: edit(event).optional(), fn: edit(fn).extend({ id }).optional(), trip: edit(trip).optional() }),
+  z.object({ do: z.literal("fn-add"), now: fn, inviteAll: z.boolean() }),
+  z.object({ do: z.literal("fn-delete"), id }),
+  z.object({ do: z.literal("host-add"), ...mobile.shape, email: line, again }),
+  z.object({ do: z.literal("host-edit"), id, was: mobile, now: mobile }),
+  z.object({ do: z.literal("host-remove"), id }),
+  z.object({ do: z.literal("host-resend"), id }),
+  z.object({ do: z.literal("access"), key: z.enum(["signIn", "list", "costs", "add"]), on: z.boolean() }),
+  z.object({ do: z.literal("join"), id, yes: z.boolean() }),
+  z.object({ do: z.literal("friend-remove"), id }),
+  z.object({ do: z.literal("clear-reply"), id, seen }),
+  z.object({ do: z.literal("delete-event") }),
   z.object({
     do: z.literal("cost"),
     splitting: z.boolean(),
@@ -69,7 +88,7 @@ const change = z.discriminatedUnion("do", [
   z.object({ do: z.literal("bill"), id, path: line.nullable() }),
 ]) satisfies z.ZodType<AppChange>;
 
-type Result = Done & { changed?: true; id?: string };
+type Result = Done & { changed?: true; id?: string; link?: string };
 const no = (message: string, changed?: true): Result => ({ ok: false, message, ...(changed && { changed }) });
 
 /** One change from the app, by the website's own rules. Answers with the event as it is afterwards. */
@@ -82,13 +101,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (!result) return refuse("You can’t see this event any more.", 404);
     if (result.ok) revalidatePath("/host", "layout");
     // Saved is saved: failing to read the event back must not look like a failed save.
-    const event = result.ok || result.changed ? await appEvent(who, slug).catch((err) => (console.error("event not read after a change", err), null)) : null;
-    return answer((result.ok ? { ok: true, ...(result.id && { id: result.id }), event } : { ok: false, error: result.message, ...(result.changed && { changed: true, event }) }) satisfies AppChanged);
+    const gone = result.ok && parsed.data.do === "delete-event";
+    const event = !gone && (result.ok || result.changed) ? await appEvent(who, slug).catch((err) => (console.error("event not read after a change", err), null)) : null;
+    return answer((result.ok ? { ok: true, ...(result.id && { id: result.id }), ...(result.message && { message: result.message }), ...(result.link && { link: result.link }), event } : { ok: false, error: result.message, ...(result.changed && { changed: true, event }) }) satisfies AppChanged);
   });
 }
 
-type Guests = Exclude<AppChange, AppCostChange>;
+type Guests = Extract<AppChange, { do: "reply" | "reply-for" | "add" | "edit" | "delete" }>;
 const isGuests = (c: AppChange): c is Guests => ["reply", "reply-for", "add", "edit", "delete"].includes(c.do);
+const isEvent = (c: AppChange): c is AppEventChange =>
+  ["event", "fn-add", "fn-delete", "host-add", "host-edit", "host-remove", "host-resend", "access", "join", "friend-remove", "clear-reply", "delete-event"].includes(c.do);
 
 const inWords = (r: Outcome): Result =>
   refused(r) ? (typeof r === "string" ? no(r) : no("This changed a moment ago, so nothing was saved. Look at it as it is now, then try again.", true)) : { ok: true, message: "", ...(r?.id && { id: r.id }) };
@@ -96,12 +118,18 @@ const inWords = (r: Outcome): Result =>
 async function make(who: Extract<SignedIn, { ok: true }>, slug: string, c: AppChange): Promise<Result | null> {
   if (c.do === "reply") return ownReply(who, slug, c);
   const gate = await hostOf(who, slug);
-  if (!gate.ok && !isGuests(c)) {
+  if (!gate.ok && !isGuests(c) && !isEvent(c)) {
     const friend = await friendOf(who, slug);
     return friend && inWords(await friendCost(friend, who.userId, c));
   }
   if (!gate.ok) return null;
   const { host } = gate;
+  if (isEvent(c)) {
+    const r = await changeEvent(host, c);
+    if (r.ok && (c.do === "clear-reply" || c.do === "delete-event")) revalidatePath("/r/[token]", "page");
+    if (r.ok) revalidatePath(`/e/${slug}`, "layout");
+    return r;
+  }
   if (!isGuests(c)) return inWords(await hostCost(host, c));
   if (!canEdit(host.event.kind)) return no("Weddings are changed on the website for now.");
   if (c.do === "add") {
