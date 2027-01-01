@@ -33,6 +33,6 @@ export async function friendOrSignIn(slug: string, page = ""): Promise<FriendCon
 /** The costs as they are: for the server only. forFriend() is what a page may pass on. */
 export async function costsFor(friend: FriendContext): Promise<{ book: SharedBook; me: string | null; advances: boolean }> {
   const [saved, families, last] = await Promise.all([loadBook(admin(), friend.event.id), loadFamilies(admin(), friend.event.id), lastDay(friend.event.id)]);
-  const book = withReplies(saved, families, friend.event.hostName);
+  const book = withReplies(saved, families, friend.event.hostName, friend.event.inviteFor === "person");
   return { book, me: book.people.find((p) => p.householdId === friend.household.id)?.id ?? null, advances: isCollecting(book, last, todayIst()) };
 }

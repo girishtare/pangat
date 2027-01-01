@@ -94,8 +94,10 @@ export default function Dashboard({
 }
 
 /** Every figure per function, in one table. On a wedding phones get the cards only; other events scroll the table. */
-export function EveryNumber({ per, families = false }: { per: { fn: FunctionInfo; f: Forecast }[]; families?: boolean }) {
-  const footnote = families
+export function EveryNumber({ per, families = false, one = false }: { per: { fn: FunctionInfo; f: Forecast }[]; families?: boolean; /** Each invitation is for one person. */ one?: boolean }) {
+  const footnote = one
+    ? "Guests: one entry each, and each yes is one person. Expected is people too."
+    : families
     ? "Families: one entry each. People: invited adds up the guest counts; confirmed, veg and non-veg are people from the replies; expected is people too."
     : "Cards: households, one card each. People: invited adds up the caps on the invited cards; confirmed, veg and non-veg are people from the replies; expected is people too.";
 
@@ -112,7 +114,7 @@ export function EveryNumber({ per, families = false }: { per: { fn: FunctionInfo
               <tr className="bg-paper-deep text-center text-sm">
                 <td aria-hidden="true" />
                 <th scope="colgroup" colSpan={5} className="px-2.5 pt-2.5 pb-0 font-semibold text-ink-soft">
-                  {families ? "Families" : "Cards (households)"}
+                  {one ? "Guests" : families ? "Families" : "Cards (households)"}
                 </th>
                 <th scope="colgroup" colSpan={5} className="border-l border-line px-2.5 pt-2.5 pb-0 font-semibold text-ink-soft">
                   People

@@ -5,6 +5,7 @@ import { loadSettings } from "./appSettings";
 import { forFriend, hasFriends } from "./friends";
 import { costsFor, friendOf } from "./guest";
 import { hostOf, type HostContext, type SignedIn } from "./host";
+import { asksFor } from "./inviteFor";
 import { guestLink, shortLink } from "./outreach";
 import { pageShown } from "./pages";
 import { EMPTY_BOOK, isCollecting, withReplies } from "./sharedExpenses";
@@ -42,6 +43,7 @@ async function asHost(who: Who, slug: string): Promise<AppEvent | null> {
     slug,
     name: event.name.en,
     kind: event.kind,
+    ...(asksFor(event.kind) && { inviteFor: event.inviteFor }),
     side: host.side,
     owner: host.canManage,
     cutoffAt: event.cutoffAt,
@@ -58,7 +60,8 @@ async function asHost(who: Who, slug: string): Promise<AppEvent | null> {
         mobile: g.mobile,
         emails: g.emails,
         notes: g.notes,
-        count: g.softCap,
+        // A count typed before each invitation was for one person is kept, not shown.
+        count: event.inviteFor === "person" ? null : g.softCap,
         functionIds: g.functionIds,
         replied: g.replied,
         invited: g.invite.waSent || g.invite.cardSent || !!nudges.get(g.id)?.invite,
@@ -84,7 +87,7 @@ async function hostCosts(host: HostContext): Promise<AppHostEvent["costs"]> {
     loadOwnerName(event.id, host.userId),
     hasFriends(event.kind) ? loadAccess(event.id) : null,
   ]);
-  const book = withReplies(saved, families, name);
+  const book = withReplies(saved, families, name, event.inviteFor === "person");
   const last = host.functions.map((f) => todayIst(Date.parse(f.startsAt))).sort().at(-1) ?? null;
   return { is: "shared", book, advances: isCollecting(book, last, todayIst()), edit: { families, friendsSee: !!access?.signIn && access.costs } };
 }
@@ -107,6 +110,7 @@ async function asGuest(who: Who, slug: string): Promise<AppGuestEvent | null> {
     slug,
     name: event.name,
     kind: event.kind,
+    inviteFor: event.inviteFor,
     hostName: event.hostName,
     family: { id: household.id, name: household.name },
     functions: friend.functions.map((f) => ({ id: f.id, name: f.name, startsAt: f.startsAt, venue: f.venue, mapUrl: f.mapUrl, plan: f.plan, catered: f.asksVeg, vegOnly: false })),

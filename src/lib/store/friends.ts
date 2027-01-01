@@ -1,5 +1,6 @@
 import "server-only";
 import { hasFriends, type Coming, type FriendAccess, whenLine } from "../friends";
+import type { InviteFor } from "../types";
 import { admin } from "./admin";
 import { loadOwnerName } from "./sharedExpenses";
 import { todayIst } from "../todo";
@@ -26,12 +27,14 @@ export interface FriendEvent {
   access: FriendAccess;
   ownerId: string;
   hostName: string;
+  /** Who each invitation is for; null: the host hasn’t said. Only ever told to the guest it is about. */
+  inviteFor: InviteFor | null;
   /** The number guests may call, already on their reply page. */
   contactPhone: string | null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const EVENT = "id, slug, name_en, kind, guest_sign_in, guest_list, guest_costs, guest_add, contact_phone_bride, hosts(user_id, role)";
+export const EVENT = "id, slug, name_en, kind, guest_sign_in, guest_list, guest_costs, guest_add, invite_for, contact_phone_bride, hosts(user_id, role)";
 
 export async function toEvent(e: any): Promise<FriendEvent> {
   const ownerId = (e.hosts as any[]).find((h) => h.role === "owner")?.user_id ?? "";
@@ -44,6 +47,7 @@ export async function toEvent(e: any): Promise<FriendEvent> {
     access: { signIn: hasFriends(e.kind) && e.guest_sign_in, list: e.guest_list, costs: e.guest_costs, add: e.guest_costs && e.guest_add },
     ownerId,
     hostName: name === "You" ? "The host" : name,
+    inviteFor: e.invite_for,
     contactPhone: e.contact_phone_bride,
   };
 }

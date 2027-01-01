@@ -26,6 +26,23 @@ export const SPLIT_HINT: Record<SharedSplit, string> = {
   exact: "Type what each family pays.",
   none: "Whoever paid keeps this cost. It counts in the event’s total, and nobody else is asked for it.",
 };
+/** An event whose invitations are each for one person: per person and per family are one choice. */
+const ONE_NAME: Partial<Record<SharedSplit, string>> = { size: "Equally" };
+const ONE_HINT: Partial<Record<SharedSplit, string>> = {
+  size: "Everyone pays the same.",
+  equal: "Every family pays the same, whatever its size. From before each invitation was for one person.",
+  veg: "Shared by the guests who eat non-veg.",
+  exact: "Type what each guest pays, for example when someone pays for two.",
+};
+export const splitName = (split: SharedSplit, one = false): string => (one && ONE_NAME[split]) || SPLIT_NAME[split];
+export const splitHint = (split: SharedSplit, one = false): string => (one && ONE_HINT[split]) || SPLIT_HINT[split];
+/** Saved while everybody in it counted as one, so its shares are equal; older ones may hold whole families. */
+export const allOne = (e: Pick<SharedExpense, "shares"> | undefined): boolean => !e || e.shares.every((s) => s.weight <= 1);
+/** In the list and in Excel. */
+export const splitShort = (e: Pick<SharedExpense, "split" | "shares">, one = false): string => (one && e.split === "size" && allOne(e) ? ONE_NAME.size! : SPLIT_SHORT[e.split]);
+/** The ways to split a new expense, or one saved with `now`. */
+export const splitKinds = (asksVeg: boolean, one: boolean, now?: SharedSplit): SharedSplit[] =>
+  SHARED_SPLITS.filter((k) => k === now || ((k !== "veg" || asksVeg) && (k !== "equal" || !one)));
 /** In the list. */
 export const SPLIT_SHORT: Record<SharedSplit, string> = { ...SPLIT_NAME, none: "Not split" };
 
@@ -56,6 +73,8 @@ export interface Person {
   sizeOwn?: boolean;
   /** How many of those eat non-veg. */
   nonveg: number;
+  /** What is saved, when each invitation is for one person and the counts above are held at 1. */
+  was?: Pick<Person, "size" | "sizeOwn" | "nonveg">;
   /** Ticked in Who's sharing: in every new expense to start with. */
   sharing: boolean;
   /** Dropped out after money was involved. */
@@ -152,6 +171,8 @@ export interface Ask {
 }
 
 export interface SharedBook {
+  /** Each invitation is for one person: everybody counts as one, and "family" is "guest". */
+  one?: boolean;
   splitting: boolean;
   ask: Ask | null;
   /** The host's own choice; null: settling up opens by itself the day after the event. */
@@ -234,7 +255,7 @@ export function exactGap(amount: number, shares: number[]): string | null {
 /** Why these shares can't be saved, or null. */
 export function shareProblem(split: SharedSplit, amount: number, shares: Share[]): string | null {
   if (split === "none") return null;
-  if (!shares.length) return "Tick at least one family.";
+  if (!shares.length) return "Tick at least one name.";
   const gap = exactGap(amount, shares.map((s) => s.share));
   if (!gap) return null;
   if (split === "veg" && shares.every((s) => !s.set && s.weight === 0)) return "Nobody ticked eats non-veg.";
@@ -470,8 +491,9 @@ export const NEW_HOST = "host";
 /**
  * The book as the page and the server use it: the host is always in it, first,
  * and counts follow the families' latest replies. A size the host chose stays.
+ * `one`: each invitation is for one person, so everybody counts as one.
  */
-export function withReplies(book: SharedBook, families: Family[], hostName: string): SharedBook {
+export function withReplies(book: SharedBook, families: Family[], hostName: string, one = false): SharedBook {
   const reply = new Map(families.filter((f) => f.coming).map((f) => [f.id, f]));
   const people = book.people.map((p) => {
     const f = p.householdId ? reply.get(p.householdId) : undefined;
@@ -484,7 +506,8 @@ export function withReplies(book: SharedBook, families: Family[], hostName: stri
     });
   }
   people.sort((a, b) => Number(b.host) - Number(a.host) || a.name.localeCompare(b.name));
-  return { ...book, people };
+  if (!one) return { ...book, people };
+  return { ...book, one, people: people.map((p) => ({ ...p, was: { size: p.size, sizeOwn: p.sizeOwn, nonveg: p.nonveg }, size: 1, nonveg: Math.min(1, p.nonveg) })) };
 }
 
 /** The expense pop-up, as typed. */
@@ -576,7 +599,7 @@ export function readExpense(d: ExpenseDraft, book: SharedBook, saved: SharedExpe
   } else {
     if (!SHARED_SPLITS.includes(split)) return no("Choose how to split it.");
     if (new Set(d.who).size !== d.who.length || d.who.some((id) => !known.has(id))) return no("Who is in it wasn’t readable. Reload the page and try again.");
-    if (split === "exact" && d.who.some((id) => d.exact[id]?.trim() && wholeRupees(d.exact[id]) === null)) return no("Enter what each family pays in whole rupees.");
+    if (split === "exact" && d.who.some((id) => d.exact[id]?.trim() && wholeRupees(d.exact[id]) === null)) return no("Enter each amount in whole rupees.");
     if ((split === "size" || split === "veg") && d.who.some((id) => d.heads[id] !== undefined && !(Number.isInteger(d.heads[id]) && d.heads[id] >= (split === "veg" ? 0 : 1) && d.heads[id] <= MAX_FAMILY))) {
       return no("How many people each family counts as wasn’t readable. Reload the page and try again.");
     }

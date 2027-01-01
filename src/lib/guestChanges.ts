@@ -7,7 +7,7 @@ import { SECOND_LANGUAGES } from "./languages";
 import { SIDE_IN_TEXT } from "./sides";
 import { deleteHousehold, loadHousehold, saveOnBehalf, setPlaceNameMr, updateHousehold, type HouseholdDetail } from "./store/admin";
 import { admitWaitingLater } from "./store/group";
-import { insertHouseholds, loadHouseholdKeys, saveRepliesIfSame, type NewHousehold, type Seen } from "./store/supabase";
+import { insertHouseholds, loadHouseholdKeys, saveRepliesIfSame, settleChange, type NewHousehold, type Seen } from "./store/supabase";
 import { newShortCode, newToken } from "./token";
 import type { FunctionInfo } from "./types";
 import { MAX_HEADS, normalise, type Submission } from "./validate";
@@ -38,7 +38,7 @@ export async function checkRows(host: HostContext, text: string) {
   const keys = await loadHouseholdKeys(host.event.id);
   // Events other than weddings have groups instead of sides.
   const groups = host.event.kind === "wedding" ? null : host.event.groups.map((g) => ({ id: g.id, name: g.name.en }));
-  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys, groups, emails: hasFriends(host.event.kind) });
+  const check = checkSheet({ text, functions: host.functions, hostSide: host.side, existing: keys, groups, emails: hasFriends(host.event.kind), onePerson: host.event.inviteFor === "person" });
   return { check, usedCodes: new Set(keys.map((k) => k.shortCode)) };
 }
 
@@ -88,7 +88,7 @@ export async function addFamily(host: HostContext, formData: FormData): Promise<
     oneLine(formData.get("mobile")),
     oneLine(formData.get("location")),
     functions.length ? functions.join(", ") : "none",
-    oneLine(formData.get("cap")),
+    host.event.inviteFor === "person" ? "" : oneLine(formData.get("cap")),
     oneLine(formData.get("notes")),
     oneLine(formData.get("lang")) || "both",
     // Events without slips invite on WhatsApp, or by hand ("card") when there is no mobile.
@@ -133,11 +133,13 @@ export async function addFamily(host: HostContext, formData: FormData): Promise<
 /** With `seen`, nothing is saved if the reply has changed since the host saw it. */
 export async function recordAnswers(host: HostContext, hh: HouseholdDetail, answers: Submission["answers"], seen?: Seen): Promise<Done & { changed?: true }> {
   const invited: FunctionInfo[] = host.functions.filter((f) => hh.functionIds.includes(f.id));
-  const result = normalise(answers, invited);
+  const result = normalise(answers, invited, host.event.inviteFor === "person");
   if (!result.ok) {
     if (seen && (result.error === "missing_function" || result.error === "unknown_function")) return { ok: false, changed: true, message: "What they’re invited to has changed since you opened this. Nothing was saved: go back and open it again." };
     const message =
-      result.error === "heads_required"
+      result.error === "one_person"
+        ? "Each invitation is for one person, so a yes counts one. Add a partner as a separate guest."
+        : result.error === "heads_required"
         ? "For a function they are coming to, enter at least 1 person."
         : result.error === "veg_exceeds_heads"
           ? "Vegetarian can't be more than the number of people."
@@ -146,6 +148,7 @@ export async function recordAnswers(host: HostContext, hh: HouseholdDetail, answ
   }
   if (!seen) await saveOnBehalf(hh.id, result.answers, host.userId);
   else if (!(await saveRepliesIfSame(hh.id, result.answers, seen, { source: "on_behalf", updated_by: host.userId }))) return { ok: false, changed: true, message: "Their reply has changed since you opened it. Nothing was saved." };
+  if (hh.saidBefore) await settleChange(hh.id);
   return { ok: true, message: "Reply saved. What you changed is marked as entered by a host." };
 }
 
@@ -184,7 +187,8 @@ export async function saveDetails(host: HostContext, hh: HouseholdDetail, fd: Fo
   if (!inviteBy.card && !inviteBy.wa) return { ok: false, message: "Choose how to send the invitation: card, WhatsApp or both." };
   if (inviteBy.wa && !text(fd.get("mobile"))) return { ok: false, message: "Enter a phone number to invite them on WhatsApp." };
 
-  const capRaw = text(fd.get("cap"));
+  // Only the person invited: no count is asked, and one typed earlier is kept.
+  const capRaw = host.event.inviteFor === "person" ? String(hh.softCap ?? "") : text(fd.get("cap"));
   const cap = capRaw === "" ? null : Number(capRaw);
   if (cap !== null && (!Number.isInteger(cap) || cap < 1 || cap > MAX_HEADS)) return { ok: false, message: `Guest Count must be from 1 to ${MAX_HEADS}, or blank.` };
 

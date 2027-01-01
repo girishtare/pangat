@@ -175,8 +175,9 @@ export async function buildGuestTemplate(opts: {
  * or more (with one, everyone is invited to it). A new group may be typed: the
  * check step offers to add it.
  */
-export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; emails?: boolean; englishOnly?: boolean; secondName?: string }): Promise<Buffer> {
+export async function buildPartyTemplate(opts: { eventName: Bilingual; functions: Bilingual[]; groups: string[]; emails?: boolean; /** One row per person, with no guest count. */ one?: boolean; englishOnly?: boolean; secondName?: string }): Promise<Buffer> {
   const second = opts.secondName ?? "Marathi";
+  const entry = opts.one ? "person" : "family";
   const wb = new ExcelJS.Workbook();
   wb.creator = "Pangat";
   wb.created = new Date();
@@ -191,19 +192,19 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
 
   const fnNames = opts.functions.length > 1 ? opts.functions.map((f) => f.en) : [];
   const columns: { header: string; width: number; note: string; list?: { col: string; n: number; strict: boolean }; text?: boolean }[] = [
-    { header: "Name", width: 34, note: "Required. One row per family, in English." },
+    { header: "Name", width: 34, note: `Required. One row per ${entry}, in English.` },
     { header: `${second} name`, width: 34, note: `Optional. The name as it should appear in ${second}.` },
     ...(opts.groups.length
       ? [{ header: "Group", width: 18, note: "Optional. Pick from the list, or type a new one.", list: { col: "A", n: opts.groups.length, strict: false } }]
       : []),
     { header: "Country code", width: 22, note: "Optional. The mobile's country; blank = +91 India.", list: { col: "D", n: countries.length, strict: true } },
-    { header: "Mobile", width: 18, note: "One mobile per family: the one that gets the WhatsApp link. 10 digits is fine.", text: true },
+    { header: "Mobile", width: 18, note: opts.one ? "The one that gets the WhatsApp link. 10 digits is fine." : "One mobile per family: the one that gets the WhatsApp link. 10 digits is fine.", text: true },
     ...(opts.emails ? [{ header: "Email", width: 30, note: "Optional. Whoever signs in from the group link with it goes straight in. For two people, put a comma between the emails.", text: true }] : []),
     { header: "Location", width: 24, note: "Optional. Where they stay, just the place." },
     { header: "Language", width: 12, note: `Optional. ${second}, English or Both (blank = Both): their WhatsApp message and reply page use it.`, list: { col: "C", n: languages.length, strict: true } },
     ...fnNames.map((n) => ({ header: n, width: Math.min(28, Math.max(12, n.length + 4)), note: `Yes = invited to ${n}. Blank = not invited.`, list: { col: "B", n: yesNo.length, strict: true } })),
-    { header: "Guest Count", width: 12, note: `Optional. How many people you're inviting (1 to ${MAX_CAP}).` },
-    { header: NOTES, width: 44, note: "Optional. Anything to remember about this family." },
+    ...(opts.one ? [] : [{ header: "Guest Count", width: 12, note: `Optional. How many people you're inviting (1 to ${MAX_CAP}).` }]),
+    { header: NOTES, width: 44, note: `Optional. Anything to remember about this ${entry}.` },
   ];
   if (opts.englishOnly) {
     for (let i = columns.length - 1; i >= 0; i--) if ([`${second} name`, "Language"].includes(columns[i].header)) columns.splice(i, 1);
@@ -242,10 +243,10 @@ export async function buildPartyTemplate(opts: { eventName: Bilingual; functions
     ["Fill in the Guests sheet (the first tab). Do not rename it or change its header row.", true],
     [""],
     ...columns.map((c): [string] => [`• ${c.header}: ${c.note}`]),
-    ...(fnNames.length ? ([["Every family needs at least one Yes."]] as [string][]) : []),
+    ...(fnNames.length ? ([[`Every ${opts.one ? "guest" : "family"} needs at least one Yes.`]] as [string][]) : []),
     [""],
     ["When it's ready: Pangat → Guest list → Import from Excel → Choose file.", true],
-    ["Pangat checks every row before adding anything. Families already on the list are skipped."],
+    [`Pangat checks every row before adding anything. ${opts.one ? "Guests" : "Families"} already on the list are skipped.`],
   ];
   lines.forEach(([text, bold], i) => {
     const c = help.getCell(i + 1, 1);

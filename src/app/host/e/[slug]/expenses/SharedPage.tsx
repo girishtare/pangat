@@ -25,7 +25,7 @@ export default async function SharedPage({ host }: { host: HostContext }) {
     <SharedBoard
       slug={host.event.slug}
       eventName={host.event.name.en}
-      book={withReplies(saved, families, hostName)}
+      book={withReplies(saved, families, hostName, host.event.inviteFor === "person")}
       families={families}
       familyDays={familyDays}
       functions={trip ? [] : host.functions.map((f) => ({ id: f.id, name: f.name.en }))}

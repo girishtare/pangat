@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { Cake, Heart, House, Luggage, Plus, Users, X, type LucideIcon } from "lucide-react";
 import { isValidDate, shiftDate } from "@/lib/events";
+import { asksFor, CHOOSE_FOR, INVITE_FOR } from "@/lib/inviteFor";
+import type { InviteFor } from "@/lib/types";
 import { languagesFor, SECOND_LANGUAGES, type SecondCode } from "@/lib/languages";
 import { defaultName, KIND_NAME, KIND_SETUP, NEW_KINDS, startCutoff, suggestName, type Food, type NewKind, type SecondLang } from "@/lib/newEvent";
 import { MAX_PLAN, tripDates, tripDayName, tripLength } from "@/lib/trip";
+import ForChoice from "../../ui/ForChoice";
 import { MarathiInput } from "../../ui/MarathiInput";
 import { SecondLangProvider } from "../../ui/SecondLang";
 import { useFormAction } from "../../ui/useFormAction";
@@ -22,6 +25,8 @@ export default function NewEventForm({ today }: { today: string }) {
   const [date, setDate] = useState("");
   // English always; None first and chosen to start with (owner, 31 Dec).
   const [chosen, setSecond] = useState<SecondLang>("none");
+  // Nothing chosen to start with: the event can’t be created without it.
+  const [inviteFor, setInviteFor] = useState<InviteFor | null>(null);
   // A language this kind of event can't have yet falls back to None.
   const languages = languagesFor(kind);
   const second = languages.find((l) => l === chosen) ?? null;
@@ -52,6 +57,18 @@ export default function NewEventForm({ today }: { today: string }) {
         <p className="hint mt-2">Naming ceremony, puja, office event and others come later.</p>
       </fieldset>
 
+      {asksFor(kind) && (
+        <fieldset className={`card p-[18px] sm:p-[22px] ${state?.fields.includes("inviteFor") && !inviteFor ? "border-danger" : ""}`}>
+          <legend className="sr-only">Who is each invitation for?</legend>
+          <h2 aria-hidden="true" className="font-display text-[1.25rem] text-ink">
+            Who is each invitation for?
+          </h2>
+          <ForChoice value={inviteFor} onChange={setInviteFor} />
+          {state?.fields.includes("inviteFor") && !inviteFor && <p className="mt-2 text-[0.9375rem] font-semibold text-danger">{CHOOSE_FOR}</p>}
+          <p className="hint mt-2">You can change this later in Event settings.</p>
+        </fieldset>
+      )}
+
       <section className="card p-[18px] sm:p-[22px]">
         <label className="block max-w-md">
           <span className="label">Second language</span>
@@ -71,7 +88,7 @@ export default function NewEventForm({ today }: { today: string }) {
 
       {/* After a failed try the errors belong to the kind that was sent, so they go with a change of kind. */}
       <SecondLangProvider code={second}>
-        <Details key={kind} kind={kind} second={second} date={date} setDate={setDate} today={today} state={state} />
+        <Details key={kind} kind={kind} one={asksFor(kind) && inviteFor === "person"} second={second} date={date} setDate={setDate} today={today} state={state} />
       </SecondLangProvider>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -97,7 +114,7 @@ interface Row {
   added: boolean;
 }
 
-function Details({ kind, second, date, setDate, today, state }: { kind: NewKind; second: SecondCode | null; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
+function Details({ kind, one, second, date, setDate, today, state }: { kind: NewKind; one: boolean; second: SecondCode | null; date: string; setDate: (d: string) => void; today: string; state: NewEventState }) {
   const setup = KIND_SETUP[kind];
   const marathiOn = second !== null;
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -322,7 +339,7 @@ function Details({ kind, second, date, setDate, today, state }: { kind: NewKind;
               </label>
             </fieldset>
             <ul className="hint space-y-1">
-              <li>Each entry is one {kind === "wedding" ? "household" : "family"}.</li>
+              <li>Each entry is one {kind === "wedding" ? "household" : one ? "person" : "family"}.</li>
               {fed.length > 0 && <li>Veg or non-veg is asked for {fed.join(", ")}.</li>}
               <li>{kind === "wedding" ? "Up to 3 co-owners on each side." : "Up to 3 co-owners, seeing everyone."}</li>
             </ul>

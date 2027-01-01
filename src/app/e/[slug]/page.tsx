@@ -21,7 +21,7 @@ function replyLine({ functions, reply, event }: FriendContext): string {
   if (!most) return "You said you can’t come.";
   const when = whenLine(parts, event.kind === "trip");
   const nonveg = Math.max(0, ...reply.map((r) => r.nonveg));
-  return `${most === 1 ? "1 person" : `${most} of you`}${when ? `, ${when.replace(/^All/, "all")}` : ""}.${functions.some((f) => f.asksVeg) ? ` ${nonveg || "No"} non-veg.` : ""}`;
+  return `${event.inviteFor === "person" ? "You’re coming" : most === 1 ? "1 person" : `${most} of you`}${when ? `, ${when.replace(/^All/, "all")}` : ""}.${functions.some((f) => f.asksVeg) ? event.inviteFor === "person" ? (nonveg ? " Non-veg." : " Veg.") : ` ${nonveg || "No"} non-veg.` : ""}`;
 }
 
 export default async function FriendEventPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -34,6 +34,9 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
   const [heads, members, base] = await Promise.all([event.access.list ? headsPerFunction(friend) : null, listMembers(event.id, household.id), publicBaseUrl()]);
   const venues = new Set(functions.map((f) => f.venue ?? ""));
   const one = functions.length > 0 && venues.size === 1 ? functions[0] : null;
+  // Each invitation is for one person: nobody else at home joins from it.
+  const mine = event.inviteFor === "person";
+  const inNow = members.filter((m) => m.status === "in");
   const share = `This is our family’s link for ${event.name}: ${base}/join/${household.token}\n\nSign in with Google or a code by email, and I’ll let you in.`;
 
   return (
@@ -79,7 +82,7 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
           <h2 className={H2}>Your reply</h2>
           <p>{replyLine(friend)}</p>
           <a href={`/r/${household.token}`} className={outline}>
-            Change our reply
+            Change {mine ? "my" : "our"} reply
           </a>
         </section>
       ) : (
@@ -91,10 +94,10 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
         </section>
       )}
 
-      <section className={`${box} flex flex-col gap-2.5`}>
-        <h2 className={H2}>In your family</h2>
+      {(!mine || members.length > 1) && <section className={`${box} flex flex-col gap-2.5`}>
+        <h2 className={H2}>{mine ? "On this invitation" : "In your family"}</h2>
         <ul className="flex flex-col gap-1">
-          {members.filter((m) => m.status === "in").map((m) => (
+          {inNow.map((m) => (
             <li key={m.id} className="wrap-names font-semibold">
               {m.name}
               {m.id === friend.memberId && " (you)"}
@@ -102,7 +105,7 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
           ))}
         </ul>
         <FamilyAsks slug={slug} asking={members.filter((m) => m.status === "asking").map((m) => ({ id: m.id, name: m.name }))} />
-        {members.filter((m) => m.status === "in").length < 2 && (
+        {inNow.length < 2 && !mine && (
           <>
             <p className={small}>Someone else at home can join too. Send them your link and say yes when they ask.</p>
             <a href={chatLink(null, share)} target="_blank" rel="noopener noreferrer" className={quiet}>
@@ -110,7 +113,7 @@ export default async function FriendEventPage({ params }: { params: Promise<{ sl
             </a>
           </>
         )}
-      </section>
+      </section>}
     </FriendShell>
   );
 }

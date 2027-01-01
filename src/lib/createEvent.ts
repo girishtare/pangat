@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { istInputToIso, makeSlug } from "./events";
 import { languagesFor } from "./languages";
+import { asksFor, isInviteFor } from "./inviteFor";
 import { checkNewEvent, defaultName, isNewKind, KIND_SETUP, type NewEventInput } from "./newEvent";
 import { createEvent, MAX_OWNED_EVENTS, ownedEventCount, ownsEvent, slugTaken } from "./store/admin";
 import { todayIst } from "./todo";
@@ -27,6 +28,8 @@ export interface NewEventForm {
   plans: Record<string, string>;
   groups: string[];
   askArrival: boolean;
+  /** Get-togethers and trips. Left out by apps older than the question: saved as not chosen. */
+  inviteFor?: string;
 }
 
 export type Created = { ok: true; slug: string } | { ok: false; errors: string[]; fields: string[] };
@@ -65,6 +68,7 @@ export async function makeEvent(userId: string, form: NewEventForm, mark?: strin
         })
       : form.functions.map((f) => ({ ...f, mr: second(f.mr) })),
     groups: kind === "wedding" ? [] : form.groups,
+    inviteFor: form.inviteFor,
   };
   const checked = checkNewEvent(input, todayIst());
   if (checked.errors.length) return { ok: false, ...checked };
@@ -95,6 +99,7 @@ export async function makeEvent(userId: string, form: NewEventForm, mark?: strin
       kind,
       secondLang,
       groups: input.groups.map((en, i) => ({ nameEn: en, nameMr: marathi.get(en) ?? null, sortOrder: i + 1 })),
+      inviteFor: asksFor(kind) && isInviteFor(form.inviteFor) ? form.inviteFor : null,
       // Slips and caterer numbers are for weddings until their stages; children is stage 3.
       switches: { askArrival: !trip && form.askArrival, useSlips: wedding, useNumbers: wedding, useExpenses: true },
     });

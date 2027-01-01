@@ -2,7 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { breakdown, METHOD_LABEL, pctText } from "./expenses";
 import { DATE_FORMAT, day, RUPEE_FORMAT, rupees, styleHeader } from "./exportExpenses";
-import { advanceFrom, balances, dueOf, paidOf, SHARED_CATEGORY_LABEL, SPLIT_SHORT, whoPaysWhom, type SharedBook } from "./sharedExpenses";
+import { advanceFrom, balances, dueOf, paidOf, SHARED_CATEGORY_LABEL, splitShort, whoPaysWhom, type SharedBook } from "./sharedExpenses";
 
 /**
  * Expenses of an event that isn't a wedding, as an Excel file: Expenses and
@@ -50,7 +50,7 @@ export async function buildSharedExport({ functions, book }: { functions: { id: 
       gst: rupees(b.gst),
       gstMode: rate == null ? "" : e.pricing?.gstIncluded ? "Included" : "Extra",
       amount: rupees(e.amount),
-      split: SPLIT_SHORT[e.split],
+      split: splitShort(e, book.one),
       paid: rupees(paidOf(e)),
       due: rupees(dueOf(e)),
       dueDate: dueOf(e) > 0 ? day(e.dueDate) : null,
@@ -82,14 +82,14 @@ export async function buildSharedExport({ functions, book }: { functions: { id: 
   for (const e of book.expenses.filter((x) => x.split !== "none")) {
     sh.addRow({ title: e.title, ...Object.fromEntries(e.shares.map((s) => [s.person, rupees(s.share)])) });
   }
-  if (people.some((p) => p.kept)) sh.addRow({ title: "Kept from families who dropped out", ...Object.fromEntries(people.map((p) => [p.id, rupees(b.get(p.id)!.full - sharesTotal(book, p.id))])) });
+  if (people.some((p) => p.kept)) sh.addRow({ title: `Kept from ${book.one ? "guests" : "families"} who dropped out`, ...Object.fromEntries(people.map((p) => [p.id, rupees(b.get(p.id)!.full - sharesTotal(book, p.id))])) });
   sh.addRow({ title: "Total", ...Object.fromEntries(people.map((p) => [p.id, rupees(b.get(p.id)!.full)])) }).font = { bold: true };
   styleHeader(sh);
 
   const st = wb.addWorksheet("Settle up");
   st.columns = [
-    { header: "Family", key: "name", width: 28 },
-    { header: "People", key: "size", width: 10 },
+    { header: book.one ? "Guest" : "Family", key: "name", width: 28 },
+    ...(book.one ? [] : [{ header: "People", key: "size", width: 10 }]),
     { header: "Share of what's paid", key: "share", width: 20, style: money },
     { header: "Paid on bills", key: "paid", width: 16, style: money },
     { header: "Advance given", key: "advance", width: 16, style: money },

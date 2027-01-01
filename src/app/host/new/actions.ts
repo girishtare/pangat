@@ -36,6 +36,7 @@ export async function createEventAction(_prev: NewEventState, fd: FormData): Pro
     plans: starting(fd, "plan_"),
     groups: fd.getAll("group").map(text),
     askArrival: fd.get("askArrival") === "on",
+    inviteFor: text(fd.get("inviteFor")),
   });
   if (!r.ok) return { errors: r.errors, fields: r.fields };
   redirect(kind === "wedding" ? `/host/e/${r.slug}/settings` : `/host/e/${r.slug}`);

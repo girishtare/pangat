@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     file = await buildExpenseExport({ functions, expenses, settlements });
   } else {
     const [book, name] = await Promise.all([loadBook(host.client, host.event.id), loadOwnerName(host.event.id, host.userId)]);
-    file = await buildSharedExport({ functions, book: withReplies(book, [], name) });
+    file = await buildSharedExport({ functions, book: withReplies(book, [], name, gate.host.event.inviteFor === "person") });
   }
   const day = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   return new Response(new Uint8Array(file), {

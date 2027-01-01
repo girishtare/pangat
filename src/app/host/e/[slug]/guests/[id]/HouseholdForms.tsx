@@ -1,6 +1,7 @@
 "use client";
 
 import InviteByField from "../InviteByField";
+import FoodChoice from "./FoodChoice";
 import EmailField from "../EmailField";
 import GroupPicker, { type GroupChoice } from "../GroupPicker";
 import PhoneInput from "../../../../../ui/PhoneInput";
@@ -65,11 +66,11 @@ export interface ReplyFn {
   current: { status: "yes" | "no"; heads: number; veg: number; arrivalSlot: string | null } | null;
 }
 
-function ReplyRow({ f }: { f: ReplyFn }) {
+function ReplyRow({ f, one }: { f: ReplyFn; one: boolean }) {
   const [coming, setComing] = useState<"yes" | "no" | "">(f.current?.status ?? "");
-  const [heads, setHeads] = useState(f.current?.status === "yes" ? f.current.heads : 2);
+  const [heads, setHeads] = useState(f.current?.status === "yes" ? f.current.heads : one ? 1 : 2);
   // A new reply starts at 0 non-veg (everyone veg), as on the guest page (owner, 20 Nov).
-  const [veg, setVeg] = useState(f.current?.status === "yes" ? f.current.veg : 2);
+  const [veg, setVeg] = useState(f.current?.status === "yes" ? f.current.veg : one ? 1 : 2);
   const titleId = useId();
   const num = "input min-h-12 w-full min-w-0 px-3 text-base font-bold tabular-nums sm:w-20";
   return (
@@ -93,7 +94,14 @@ function ReplyRow({ f }: { f: ReplyFn }) {
       </div>
       {coming === "yes" && (
         <div className="mt-3 space-y-3">
-          <div className="grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap sm:gap-x-6">
+          {one && (
+            <>
+              <input type="hidden" name={`heads_${f.id}`} value={1} />
+              <input type="hidden" name={`veg_${f.id}`} value={veg} />
+              {f.catered && !f.vegOnly && <FoodChoice name={`food_${f.id}`} nonveg={veg === 0} onChange={(v) => setVeg(v ? 0 : 1)} />}
+            </>
+          )}
+          {!one && <div className="grid grid-cols-2 items-center gap-3 sm:flex sm:flex-wrap sm:gap-x-6">
             <label className="flex min-w-0 items-center gap-2.5">
               <span className="text-ink-soft">People</span>
               <input
@@ -130,9 +138,9 @@ function ReplyRow({ f }: { f: ReplyFn }) {
                 <span className="hidden text-sm text-ink-soft sm:inline">veg {veg}</span>
               </label>
             )}
-          </div>
-          {f.catered && !f.vegOnly && <p className="text-sm text-ink-soft sm:hidden">Veg: {veg}</p>}
-          {f.catered && f.vegOnly && <p className="text-sm text-ink-soft">Veg only: everyone counts as veg.</p>}
+          </div>}
+          {!one && f.catered && !f.vegOnly && <p className="text-sm text-ink-soft sm:hidden">Veg: {veg}</p>}
+          {f.catered && f.vegOnly && <p className="text-sm text-ink-soft">{one ? "Veg only." : "Veg only: everyone counts as veg."}</p>}
           <fieldset className="grid grid-cols-3 items-center gap-2 sm:flex sm:flex-wrap">
             <legend className="sr-only">Arrival</legend>
             <span className="col-span-3 text-ink-soft sm:mr-1" aria-hidden="true">
@@ -157,7 +165,7 @@ function ReplyRow({ f }: { f: ReplyFn }) {
   );
 }
 
-export function ReplyForm({ slug, id, functions }: { slug: string; id: string; functions: ReplyFn[] }) {
+export function ReplyForm({ slug, id, functions, one = false }: { slug: string; id: string; functions: ReplyFn[]; /** The invitation is only for one person. */ one?: boolean }) {
   const [state, action, pending] = useFormAction(recordReply.bind(null, slug, id), { keep: true });
   useAfterSave(slug, state);
   // React resets a form after its action runs, which would put the radios back to
@@ -168,7 +176,7 @@ export function ReplyForm({ slug, id, functions }: { slug: string; id: string; f
     <form onSubmit={action} className="space-y-4">
       <div key={saved} className="space-y-4">
         {functions.map((f) => (
-          <ReplyRow key={f.id} f={f} />
+          <ReplyRow key={f.id} f={f} one={one} />
         ))}
       </div>
       <Message state={state} />
@@ -185,7 +193,7 @@ export function DetailsForm(props: {
   hostSide: Side | null;
   side: Side | null;
   /** Set for events without sides: groups instead, and no "send the invitation by". */
-  party?: { groups: GroupChoice[]; selected: string | null; person: boolean };
+  party?: { groups: GroupChoice[]; selected: string | null; person: boolean; one: boolean };
   nameEn: string;
   nameMr: string | null;
   mobile: string | null;
@@ -395,13 +403,13 @@ export function DetailsForm(props: {
         {props.functions.some((f) => f.replied) && <p className="hint mt-1">Functions they have replied to stay ticked.</p>}
       </fieldset>
 
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <label className="block">
+      <div className={`grid gap-x-4 gap-y-3 ${props.party?.one ? "" : "sm:grid-cols-[10rem_minmax(0,1fr)]"}`}>
+        {!props.party?.one && <label className="block">
           <span className="label">
             Guest Count <span className="font-normal text-ink-soft">(optional)</span>
           </span>
           <input name="cap" type="number" min={1} max={30} defaultValue={props.softCap ?? ""} className="input" />
-        </label>
+        </label>}
         <label className="block min-w-0">
           <span className="label">
             Comments / Notes <span className="font-normal text-ink-soft">(optional)</span>

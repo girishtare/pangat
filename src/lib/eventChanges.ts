@@ -6,7 +6,8 @@ import { isFunctionIcon } from "./functionIcons";
 import { normaliseMobile } from "./guestlist";
 import type { HostContext } from "./host";
 import { sendCardMail } from "./mail";
-import { whatsappLink } from "./outreach";
+import { asksFor, CHOOSE_FOR, forMessage, isInviteFor, toOnePerson, type ForChange } from "./inviteFor";
+import { guestLink, shortLink, whatsappLink } from "./outreach";
 import { SIDE_IN_TEXT, sideName } from "./sides";
 import { publicBaseUrl } from "./site";
 import {
@@ -18,9 +19,11 @@ import {
   functionUsage,
   hostTaskCount,
   listHosts,
+  loadToTell,
   MAX_CO_OWNERS_PER_SIDE,
   removeHost,
   resendInvite,
+  saveInviteFor,
   saveTripDetails,
   updateEvent,
   updateFunction,
@@ -29,6 +32,7 @@ import {
 } from "./store/admin";
 import { letIn, listMembers, putOut, saveAccess } from "./store/friends";
 import { clearReply } from "./store/replies";
+import { loadDashboard, loadHouseholdKeys } from "./store/supabase";
 import { dateOf, MAX_PLAN, tripDates, tripDay, tripLength, tripRange } from "./trip";
 import type { Side } from "./types";
 import { dayMonth } from "./when";
@@ -430,4 +434,48 @@ export async function clearAReply(host: HostContext, householdId: string): Promi
   }
   if (!result) return gone;
   return done(result.removed === 0 ? `${result.name} had no reply to clear.` : `Cleared ${result.name}'s reply. They are back to waiting and can reply again.`);
+}
+
+/* ---------- Who each invitation is for (owner, 1 Jan 2027) ---------- */
+
+/** What the change would do to the replies so far; null when nobody's is touched. */
+export async function inviteForPreview(host: HostContext, to: string): Promise<{ ok: true; change: ForChange | null } | { ok: false; message: string }> {
+  if (!asksFor(host.event.kind)) return { ok: false, message: "This kind of event doesn't ask that." };
+  if (!isInviteFor(to)) return { ok: false, message: CHOOSE_FOR };
+  // Never chosen counts as the whole family already.
+  if ((host.event.inviteFor ?? "family") === to) return { ok: true, change: null };
+  const [data, keys] = await Promise.all([loadDashboard(host.client, host.event.slug), loadHouseholdKeys(host.event.id)]);
+  if (!data) return { ok: false, message: "Couldn't read the replies. Please try again." };
+  return {
+    ok: true,
+    change: toOnePerson({
+      kind: host.event.kind,
+      functions: data.functions.map((f) => ({ ...f, name: f.name.en })),
+      facts: data.facts,
+      names: new Map(keys.map((k) => [k.id, k.nameEn])),
+      rates: { yesShowRate: data.event.yesShowRate, pendingShowRate: data.event.pendingShowRate },
+    }),
+  };
+}
+
+export async function changeInviteFor(host: HostContext, to: string): Promise<Done> {
+  const before = await inviteForPreview(host, to);
+  if (!before.ok) return no(before.message);
+  if (!isInviteFor(to)) return no(CHOOSE_FOR);
+  await saveInviteFor(host.event.id, to, host.userId);
+  if (host.event.inviteFor === null && to === "family") return done("Saved. Guests now see that their family is invited too.");
+  return done(before.change ? "Saved. Guests see it on their link now." : "Saved. Nobody has replied yet, so nothing else changes.");
+}
+
+/** Those a change touched who haven't answered since, each with the message to send. */
+export async function peopleToTell(host: HostContext): Promise<{ id: string; name: string; said: number; href: string | null }[]> {
+  const to = host.event.inviteFor;
+  if (!to) return [];
+  const [rows, base] = await Promise.all([loadToTell(host.event.id), publicBaseUrl()]);
+  return rows.map((h) => ({
+    id: h.id,
+    name: h.name,
+    said: h.said,
+    href: whatsappLink(h.mobile, forMessage({ name: h.name, event: host.event.name.en, to, link: h.linkCode ? shortLink(base, h.linkCode) : guestLink(base, h.token, "link") })),
+  }));
 }

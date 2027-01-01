@@ -5,6 +5,7 @@ import { normaliseMobile } from "@/lib/guestlist";
 import { getStore, isDemo } from "@/lib/store";
 import { cardFileName, cardLines, cardTypeOf, type CardLang, type NameLayout } from "@/lib/cardName";
 import { cardSignedUrl, createLookupRequest, namedCardForGuest, readyNamedCard } from "@/lib/store/admin";
+import { settleChange } from "@/lib/store/supabase";
 import { isPlausibleToken } from "@/lib/token";
 import { normalise, submissionSchema } from "@/lib/validate";
 
@@ -19,11 +20,12 @@ export async function submitReply(input: unknown): Promise<SubmitResult> {
   if (!view) return { ok: false, error: "not_found" };
   if (Date.now() > new Date(view.event.cutoffAt).getTime()) return { ok: false, error: "closed" };
 
-  const result = normalise(parsed.data.answers, view.functions);
+  const result = normalise(parsed.data.answers, view.functions, view.party?.inviteFor === "person");
   if (!result.ok) return { ok: false, error: result.error === "missing_function" ? "incomplete" : "invalid" };
 
   try {
     await store.saveResponses(view.household.id, result.answers, parsed.data.source);
+    if (view.saidBefore) await settleChange(view.household.id);
   } catch (err) {
     console.error("submitReply failed", err);
     return { ok: false, error: "failed" };

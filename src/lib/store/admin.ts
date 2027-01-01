@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "../supabase/config";
 import type { MessageKind } from "../outreach";
 import type { FunctionNumbers } from "../pilot";
-import type { Side } from "../types";
+import type { InviteFor, Side } from "../types";
 import { cardFileName, cardLines, readLayouts, readPlaces, type CardKey, type NameLayout } from "../cardName";
 import { coOwnerInviteCard } from "../emailDesign";
 import { onlyChangedReplies } from "./changed";
@@ -61,6 +61,7 @@ export async function createEvent(input: {
   kind: string;
   secondLang: "mr" | "hi" | null;
   groups: { nameEn: string; nameMr: string | null; sortOrder: number }[];
+  inviteFor: InviteFor | null;
   switches: { askArrival: boolean; useSlips: boolean; useNumbers: boolean; useExpenses: boolean };
 }): Promise<void> {
   const { error } = await admin().rpc("create_event", {
@@ -88,9 +89,23 @@ export async function createEvent(input: {
       use_slips: input.switches.useSlips,
       use_numbers: input.switches.useNumbers,
       use_expenses: input.switches.useExpenses,
+      invite_for: input.inviteFor,
     },
   });
   if (error) throw new Error(`create event failed: ${error.message}`);
+}
+
+/** Changes who each invitation is for, and the replies with it, in one go. */
+export async function saveInviteFor(eventId: string, to: InviteFor, userId: string): Promise<void> {
+  const { error } = await admin().rpc("change_invite_for", { p_event: eventId, p_for: to, p_by: userId });
+  if (error) throw new Error(`changing who it is for failed: ${error.message}`);
+}
+
+/** Who the last change touched and who hasn’t answered since, by name. */
+export async function loadToTell(eventId: string): Promise<{ id: string; name: string; mobile: string | null; token: string; linkCode: string | null; said: number }[]> {
+  const { data, error } = await admin().from("households").select("id, name_en, mobile, token, link_code, said_before").eq("event_id", eventId).not("said_before", "is", null).order("name_en");
+  if (error) throw new Error(`lookup of who to tell failed: ${error.message}`);
+  return (data ?? []).map((h) => ({ id: h.id, name: h.name_en, mobile: h.mobile, token: h.token, linkCode: h.link_code, said: h.said_before }));
 }
 
 export async function updateEvent(
@@ -538,6 +553,8 @@ export interface HouseholdDetail {
   /** The short key for /i/ links (migration 0032). */
   linkCode: string | null;
   softCap: number | null;
+  /** Still to answer again since the host changed who the invitation is for. */
+  saidBefore: number | null;
   location: string | null;
   notes: string | null;
   emails: string[];
@@ -559,7 +576,7 @@ export interface HouseholdDetail {
 export async function loadHousehold(eventId: string, householdId: string): Promise<HouseholdDetail | null> {
   const { data, error } = await admin()
     .from("households")
-    .select("id, event_id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, location, notes, emails, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
+    .select("id, event_id, side, group_id, name_en, name_mr, mobile, short_code, token, link_code, soft_cap, said_before, location, notes, emails, slip_lang, invite_by_card, invite_by_wa, invites(function_id), responses(*)")
     .eq("id", householdId)
     .eq("event_id", eventId)
     .maybeSingle();
@@ -579,6 +596,7 @@ export async function loadHousehold(eventId: string, householdId: string): Promi
     token: r.token,
     linkCode: r.link_code ?? null,
     softCap: r.soft_cap,
+    saidBefore: r.said_before,
     location: r.location ?? null,
     notes: r.notes ?? null,
     emails: r.emails ?? [],

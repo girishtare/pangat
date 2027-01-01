@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatRupees as rs } from "@/lib/expenses";
 import { normaliseMobile } from "@/lib/guestlist";
+import { entries } from "@/lib/inviteFor";
 import { expensesWith, hasMoney, MAX_FAMILY, type Family, type Person, type SharerDraft } from "@/lib/sharedExpenses";
 import Modal, { ModalBody, ModalFooter } from "../../../../../ui/Modal";
 import { contactsToShare, saveSharersAction, stopSplittingAction, type SharerContact } from "../sharedActions";
@@ -17,12 +18,12 @@ interface Row extends SharerDraft {
   replied: boolean;
 }
 
-function startRows(people: Person[], families: Family[]): Row[] {
+function startRows(people: Person[], families: Family[], one: boolean): Row[] {
   const byId = new Map(families.map((f) => [f.id, f]));
   const known = new Set(people.map((p) => p.householdId));
   // The first time, everyone who said yes is ticked.
   const first = people.every((p) => p.host);
-  const reply = (f: Family) => (f.coming ? `Replied ${f.size}` : "Can’t come");
+  const reply = (f: Family) => (f.coming ? (one ? "Coming" : `Replied ${f.size}`) : "Can’t come");
   return [
     ...people.map((p): Row => {
       const f = p.householdId ? byId.get(p.householdId) : undefined;
@@ -45,7 +46,8 @@ export default function WhoDialog({
   onDone,
   onOut,
 }: Page & { families: Family[]; onClose: () => void; onDone: (m: string) => void; onOut: (p: Person) => void }) {
-  const [rows, setRows] = useState(() => startRows(book.people, families));
+  const one = !!book.one;
+  const [rows, setRows] = useState(() => startRows(book.people, families, one));
   const [changed, setChanged] = useState(false);
   const old = book.expenses.filter((e) => e.split === "none");
   const [shareOld, setShareOld] = useState(book.people.every((p) => p.host));
@@ -90,7 +92,7 @@ export default function WhoDialog({
   return (
     <Modal title={book.splitting ? "Who’s sharing the cost" : "Split the cost"} onClose={onClose}>
       <ModalBody>
-        <p className="text-ink-soft">Families who said yes are ticked. Family sizes come from their replies.</p>
+        <p className="text-ink-soft">{one ? "Guests who said yes are ticked. Each counts as one." : "Families who said yes are ticked. Family sizes come from their replies."}</p>
         <Rows label="Who’s sharing">
           {rows.map((r) => {
             const money = book.splitting && !!r.person && !r.person.out && hasMoney(book, r.person.id);
@@ -118,7 +120,7 @@ export default function WhoDialog({
                     Can’t come
                   </button>
                 )}
-                {r.sharing && (
+                {r.sharing && !one && (
                   <Counter
                     value={r.size}
                     least={1}
@@ -131,8 +133,10 @@ export default function WhoDialog({
                 {/* A reply says how many eat non-veg; for anyone without one, the host does. */}
                 {r.sharing && asksVeg && !r.replied && (
                   <div className="flex w-full items-center justify-between gap-3 pl-[34px]">
-                    <span className="text-sm text-ink-soft">of them eat non-veg</span>
-                    <Counter value={r.nonveg} least={0} most={r.size} onChange={(nonveg) => set(r.key, { nonveg })} less={`One fewer eats non-veg in ${r.name}’s family`} more={`One more eats non-veg in ${r.name}’s family`} />
+                    <span className="text-sm text-ink-soft">{one ? "Eats non-veg" : "of them eat non-veg"}</span>
+                    {one ? (
+                      <input type="checkbox" className={tick} aria-label={`${r.name} eats non-veg`} checked={r.nonveg > 0} onChange={(e) => set(r.key, { nonveg: e.target.checked ? 1 : 0 })} />
+                    ) : <Counter value={r.nonveg} least={0} most={r.size} onChange={(nonveg) => set(r.key, { nonveg })} less={`One fewer eats non-veg in ${r.name}’s family`} more={`One more eats non-veg in ${r.name}’s family`} />}
                   </div>
                 )}
               </div>
@@ -140,7 +144,7 @@ export default function WhoDialog({
           })}
         </Rows>
         {adding ? (
-          <AddSomeone slug={slug} rows={rows} onRows={edit} onClose={() => setAdding(false)} />
+          <AddSomeone one={one} slug={slug} rows={rows} onRows={edit} onClose={() => setAdding(false)} />
         ) : (
           <button type="button" onClick={() => setAdding(true)} className="btn btn-secondary self-start">
             Add someone else
@@ -155,7 +159,7 @@ export default function WhoDialog({
       </ModalBody>
       <ModalFooter error={error}>
         <p role="status" className="font-semibold max-sm:basis-full sm:flex-1">
-          {many(on.length, "family", "families")}, {many(on.reduce((n, r) => n + r.size, 0), "person", "people")}
+          {entries(on.length, one)}{!one && `, ${many(on.reduce((n, r) => n + r.size, 0), "person", "people")}`}
         </p>
         {book.splitting ? (
           <>
@@ -171,7 +175,7 @@ export default function WhoDialog({
             <button type="button" onClick={onClose} className="btn btn-secondary">
               Not now
             </button>
-            <button type="button" disabled={busy || on.length < 2} onClick={() => save(true, () => onDone(`The cost is now split between ${many(on.length, "family", "families")}.`))} className="btn btn-primary">
+            <button type="button" disabled={busy || on.length < 2} onClick={() => save(true, () => onDone(`The cost is now split between ${entries(on.length, one)}.`))} className="btn btn-primary">
               {busy ? "Saving…" : "Start splitting"}
             </button>
           </>
@@ -181,7 +185,7 @@ export default function WhoDialog({
   );
 }
 
-function AddSomeone({ slug, rows, onRows, onClose }: { slug: string; rows: Row[]; onRows: (r: Row[]) => void; onClose: () => void }) {
+function AddSomeone({ one, slug, rows, onRows, onClose }: { one: boolean; slug: string; rows: Row[]; onRows: (r: Row[]) => void; onClose: () => void }) {
   const [from, setFrom] = useState<"contacts" | "name">("contacts");
   const [list, setList] = useState<{ contacts: SharerContact[]; groups: { id: string; name: string }[] } | null>(null);
   const [group, setGroup] = useState("");
@@ -263,12 +267,12 @@ function AddSomeone({ slug, rows, onRows, onClose }: { slug: string; rows: Row[]
                       checked={!!mine || there}
                       disabled={there}
                       onChange={() =>
-                        onRows(mine ? rows.filter((r) => r !== mine) : [...rows, { key: c.id, contactId: c.id, name: c.name, mobile: c.mobile ?? undefined, size: c.count ?? 1, nonveg: 0, sharing: true, sub: "From contacts", replied: false }])
+                        onRows(mine ? rows.filter((r) => r !== mine) : [...rows, { key: c.id, contactId: c.id, name: c.name, mobile: c.mobile ?? undefined, size: one ? 1 : (c.count ?? 1), nonveg: 0, sharing: true, sub: "From contacts", replied: false }])
                       }
                     />
                     <span className="min-w-0">
                       <span className="wrap-names block font-semibold">{c.name}</span>
-                      <span className="hint block">{there ? "Already on this list" : [c.location, c.count && `usually ${c.count}`].filter(Boolean).join(" · ")}</span>
+                      <span className="hint block">{there ? "Already on this list" : [c.location, !one && c.count && `usually ${c.count}`].filter(Boolean).join(" · ")}</span>
                     </span>
                   </label>
                 );
@@ -292,10 +296,10 @@ function AddSomeone({ slug, rows, onRows, onClose }: { slug: string; rows: Row[]
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-3">
+            {!one && <span className="flex items-center gap-3">
               <span className="text-sm font-semibold">Family size</span>
               <Counter value={size} least={1} most={MAX_FAMILY} onChange={setSize} less="One fewer in this family" more="One more in this family" />
-            </span>
+            </span>}
             <button type="button" onClick={add} className="btn btn-secondary">
               Add them
             </button>

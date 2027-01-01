@@ -9,6 +9,7 @@ import type { FamilyDays } from "./ExpenseDialog";
 
 /** Who pays what: every share can be typed over, and the others share the rest (owner, 31 Dec). */
 export default function ShareRows({
+  one,
   split,
   total,
   list,
@@ -19,6 +20,8 @@ export default function ShareRows({
   onTick,
   onChange,
 }: {
+  /** Each invitation is for one person: counts show only where an older expense has more. */
+  one: boolean;
   split: SharedSplit;
   total: number;
   list: Person[];
@@ -31,10 +34,10 @@ export default function ShareRows({
 }) {
   // The box being typed in shows what was typed, even when that is nothing.
   const [typing, setTyping] = useState<string | null>(null);
-  const counted = split === "size" || split === "veg";
+  const counted = (split === "size" || split === "veg") && (!one || shares.some((s) => s.weight > 1));
   const exact = split === "exact";
   const { heads, set } = changes;
-  const moved = (p: Person) => counted && heads[p.id] !== undefined && heads[p.id] !== usualCount(split, p);
+  const moved = (p: Person) => counted && !one && heads[p.id] !== undefined && heads[p.id] !== usualCount(split, p);
   const isSet = (id: string) => !exact && !!set[id]?.trim();
   const changed = !exact && list.some((p) => shares.some((s) => s.person === p.id) && (isSet(p.id) || moved(p)));
   const wrong = rowsProblem(split, total, shares, set);
@@ -71,7 +74,7 @@ export default function ShareRows({
                 <span className="min-w-0">
                   <span className="wrap-names font-semibold">{p.host && p.name !== "You" ? `${p.name} (you)` : p.name}</span>
                   {days && <span className="block text-[0.8125rem] text-ink-soft">{days}</span>}
-                  {part && !counted && <span className="block text-[0.8125rem] text-ink-soft">{many(p.size, "person", "people")}</span>}
+                  {part && !counted && !one && <span className="block text-[0.8125rem] text-ink-soft">{many(p.size, "person", "people")}</span>}
                   {part && moved(p) && <span className="block text-[0.8125rem] font-semibold text-haldi-deep">{note(p)}</span>}
                 </span>
               </label>

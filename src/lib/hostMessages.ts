@@ -25,7 +25,7 @@ interface Recipient {
 export function householdMessage(host: HostContext, base: string, g: Recipient, kind: MessageKind): string {
   const name: Bilingual = host.event.name;
   const lang = g.slipLang ?? "both";
-  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, host.event.secondLang);
+  const template = host.event.messageText[kind] ?? defaultText(kind, host.event.kind, host.event.secondLang, host.event.inviteFor);
   const cards = cardLinks(host, base, g);
   const starts = host.functions.map((f) => f.startsAt);
   return fillMessage(textForLanguage(template, lang), {

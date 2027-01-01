@@ -2,6 +2,7 @@
 // additional-features 1.3 and 2.2). Used by the form and by the server's check.
 
 import { isValidDate, shiftDate } from "./events";
+import { asksFor, CHOOSE_FOR, isInviteFor } from "./inviteFor";
 import { MAX_PLAN, tripLength } from "./trip";
 
 export const NEW_KINDS = ["wedding", "birthday", "housewarming", "get_together", "trip"] as const;
@@ -191,6 +192,8 @@ export interface NewEventInput {
   cutoff: string;
   functions: { en: string; mr: string; date: string; time: string; food: string; plan?: string }[];
   groups: string[];
+  /** Who each invitation is for; undefined when the form doesn’t ask. */
+  inviteFor?: string;
 }
 
 /** Everything that is wrong, together, with the boxes to outline. */
@@ -203,6 +206,7 @@ export function checkNewEvent(input: NewEventInput, today: string): { errors: st
   };
   const setup = KIND_SETUP[input.kind];
 
+  if (input.inviteFor !== undefined && asksFor(input.kind) && !isInviteFor(input.inviteFor)) bad("inviteFor", CHOOSE_FOR);
   const empty = setup.questions.filter((q) => q.required && !input.answers[q.key]?.trim());
   if (empty.length) {
     empty.forEach((q) => bad(q.key));

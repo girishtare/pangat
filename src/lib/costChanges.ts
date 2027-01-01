@@ -4,6 +4,7 @@ import { isValidDate } from "./events";
 import { formatRupees as rs, METHODS, type Method } from "./expenses";
 import { arrivedText, canChange, expenseChange, friendDraft, MAX_FRIEND_TITLE, mid, nameIn, removedText, type FriendAccess, type FriendExpense } from "./friends";
 import { costsFor } from "./guest";
+import { entries } from "./inviteFor";
 import { normaliseMobile } from "./guestlist";
 import type { HostContext } from "./host";
 import {
@@ -76,7 +77,7 @@ export async function hostBook(host: HostContext): Promise<HostBook | string> {
   const name = await store.loadOwnerName(host.event.id, host.userId);
   const hostId = await store.ensureHost(host.event.id, name);
   const [book, families] = await Promise.all([store.loadBook(host.client, host.event.id), store.loadFamilies(host.client, host.event.id)]);
-  return { host, book: withReplies(book, families, name), families, hostId };
+  return { host, book: withReplies(book, families, name, host.event.inviteFor === "person"), families, hostId };
 }
 
 /* ---------- Expenses ---------- */
@@ -114,10 +115,13 @@ export async function deleteExpense({ host, book }: HostBook, id: string): Promi
 /** Saves who shares the cost. `start` also turns splitting on; `shareOld` shares what is already entered. */
 export async function saveSharers({ host, book, families, hostId }: HostBook, sent: SharerDraft[], start: boolean, shareOld: boolean): Promise<Outcome> {
   if (!Array.isArray(sent) || sent.length > MAX_SHARERS * 3) return STALE;
-  const people = new Map<string, store.PersonRow>(book.people.map((p) => [p.id, p]));
+  const people = new Map<string, store.PersonRow>(book.people.map((p) => [p.id, { ...p, ...p.was }]));
+  // For one person each, the sizes typed before are kept, and everybody counts as one.
+  const one = !!book.one;
+  const sizeOf = (p: { size: number }) => (one ? 1 : p.size);
   const contacts = sent.some((r) => !r.id && r.contactId) ? (await loadContacts(host.client)).contacts : [];
   for (const r of sent) {
-    const counts = { size: whole(r.size, 1), nonveg: whole(r.nonveg, 0), sharing: r.sharing === true };
+    const counts = { size: one ? 1 : whole(r.size, 1), nonveg: whole(r.nonveg, 0), sharing: r.sharing === true };
     const id = r.id === NEW_HOST ? hostId : r.id;
     const known = id
       ? people.get(id)
@@ -128,7 +132,10 @@ export async function saveSharers({ host, book, families, hostId }: HostBook, se
       // A size follows the family's reply until the host picks another one.
       const reply = families.find((f) => f.id === known.householdId);
       const sizeOwn = reply ? counts.size !== reply.size : known.sizeOwn || counts.size !== known.size;
-      people.set(known.id, { ...known, ...counts, sizeOwn, sharing });
+      people.set(
+        known.id,
+        one ? { ...known, nonveg: reply?.coming || counts.nonveg === Math.min(1, known.nonveg) ? known.nonveg : Math.min(1, counts.nonveg), sharing } : { ...known, ...counts, sizeOwn, sharing },
+      );
     } else if (id) return STALE;
     else if (!counts.sharing) continue;
     else {
@@ -139,24 +146,24 @@ export async function saveSharers({ host, book, families, hostId }: HostBook, se
       if (mobile && typeof mobile === "object" && !mobile.ok) return `The mobile for ${text(r.name, 120)} doesn’t look right.`;
       const name = family?.name ?? contact?.nameEn ?? text(r.name, 120);
       if (!name) return "Type a name.";
-      const row = { id: randomUUID(), householdId: family?.id ?? null, contactId: contact?.id ?? null, name, mobile: typeof mobile === "object" ? (mobile?.value ?? null) : mobile, ...counts, sizeOwn: !!family && counts.size !== family.size };
+      const row = { id: randomUUID(), householdId: family?.id ?? null, contactId: contact?.id ?? null, name, mobile: typeof mobile === "object" ? (mobile?.value ?? null) : mobile, ...counts, sizeOwn: !one && !!family && counts.size !== family.size };
       people.set(row.id, row);
     }
   }
   // Someone unticked before any money was involved is simply off the list.
   const rows = [...people.values()].filter((p) => p.id === hostId || p.sharing || hasMoney(book, p.id) || book.people.some((x) => x.id === p.id && x.out));
   const sharing = rows.filter((p) => p.sharing).sort((a, b) => Number(b.id === hostId) - Number(a.id === hostId) || a.name.localeCompare(b.name));
-  if (sharing.length > MAX_SHARERS) return `At most ${MAX_SHARERS} families can share the cost.`;
-  if (start && sharing.length < 2) return "Tick at least one more family.";
+  if (sharing.length > MAX_SHARERS) return `At most ${MAX_SHARERS} can share the cost.`;
+  if (start && sharing.length < 2) return "Tick at least one more name.";
   const share = !start || !shareOld ? [] : book.expenses.filter((e) => e.split === "none").map((e) => {
-    const parts = shareOut(e.amount, sharing.map((p) => p.size));
-    return { id: e.id, version: e.version, shares: sharing.map((p, i) => ({ person: p.id, weight: p.size, share: parts[i] })) };
+    const parts = shareOut(e.amount, sharing.map(sizeOf));
+    return { id: e.id, version: e.version, shares: sharing.map((p, i) => ({ person: p.id, weight: sizeOf(p), share: parts[i] })) };
   });
   if (!(await store.savePeople(host.event.id, rows, start, share))) return STALE;
-  if (start) await store.logChange(host.event.id, store.THE_HOST, `split the costs between ${sharing.length} families`);
+  if (start) await store.logChange(host.event.id, store.THE_HOST, `split the costs between ${entries(sharing.length, one)}`);
   else {
     const before = new Map(book.people.filter((p) => p.sharing).map((p) => [p.id, p.size]));
-    if (before.size !== sharing.length || sharing.some((p) => before.get(p.id) !== p.size)) await store.logChange(host.event.id, store.THE_HOST, "changed who shares the costs");
+    if (before.size !== sharing.length || sharing.some((p) => before.get(p.id) !== sizeOf(p))) await store.logChange(host.event.id, store.THE_HOST, "changed who shares the costs");
   }
 }
 
@@ -179,7 +186,7 @@ export async function saveAsk({ host, book }: HostBook, d: AskDraft, check?: (as
   const own = d.people.map((p) => ({ id: p.id, amount: d.mode === "own" ? wholeRupees(p.amount) : null }));
   if (d.mode === "own" && d.people.some((p, i) => p.amount.trim() && own[i].amount === null)) return "Enter the amount in whole rupees.";
   const asked = own.filter((p) => (d.mode !== "own" || p.amount) && book.people.some((x) => x.id === p.id && !x.host && x.sharing));
-  if ((d.mode !== "own" && !rate) || !asked.length) return asked.length || d.mode === "own" ? "Enter the amount in whole rupees." : "Tick at least one family.";
+  if ((d.mode !== "own" && !rate) || !asked.length) return asked.length || d.mode === "own" ? "Enter the amount in whole rupees." : "Tick at least one name.";
   if (d.by && !isValidDate(d.by)) return "Enter the date it is needed by, or leave it blank.";
   // Asking after the event: stay on advances, which would otherwise have closed by themselves.
   const settling = isCollecting({ ...book, settling: null, ask: { mode: d.mode, rate, by: null, why: null, upi: null } }, lastDay(host), todayIst()) ? null : false;

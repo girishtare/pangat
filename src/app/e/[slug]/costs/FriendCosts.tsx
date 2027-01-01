@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { formatRupees as rs } from "@/lib/expenses";
 import { addsUp, canChange, MAX_FRIEND_TITLE, mid, type SumLine } from "@/lib/friends";
-import { advanceFrom, askOf, balances, chatLink, draftShares, keptChanges, paidOf, perHead, shareProblem, shareSummary, whoPaysWhom, wholeRupees, type SharedBook, type SharedExpense, type Transfer } from "@/lib/sharedExpenses";
+import { advanceFrom, askOf, balances, chatLink, draftShares, keptChanges, paidOf, perHead, shareProblem, shareSummary, allOne, splitName, whoPaysWhom, wholeRupees, type SharedBook, type SharedExpense, type Transfer } from "@/lib/sharedExpenses";
 import { dayMonth, shortDay, shortTime } from "@/lib/when";
 import { box, danger, field, fieldLabel, H1, H2, outline, primary, Problem, quiet, small } from "../../../friends/kit";
 import { ACCEPT, billFileProblem, sendBill } from "../../../host/e/[slug]/expenses/BillBox";
@@ -140,7 +140,7 @@ export default function FriendCosts(props: Props) {
               ? `You’re not sharing these costs, so you can look but not add. Ask ${mid(host.name)} to add you if that’s wrong.`
               : advances
                 ? asked > sent
-                  ? [ask!.by || ask!.why ? `${[ask!.by && `By ${dayMonth(ask!.by)}`, ask!.why].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "", ask!.mode === "person" ? `${rs(ask!.rate ?? 0)} a person, and there ${self!.size === 1 ? "is 1" : `are ${self!.size}`} of you.` : ""].filter(Boolean).join(" ")
+                  ? [ask!.by || ask!.why ? `${[ask!.by && `By ${dayMonth(ask!.by)}`, ask!.why].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "", ask!.mode === "person" && !book.one ? `${rs(ask!.rate ?? 0)} a person, and there ${self!.size === 1 ? "is 1" : `are ${self!.size}`} of you.` : ""].filter(Boolean).join(" ")
                   : "Settling up starts after the event."
                 : `${mine.balance + mine.share >= 0 ? `You’ve paid ${rs(mine.balance + mine.share)}` : `You’ve been sent ${rs(-mine.balance - mine.share)}`}. Your share is ${rs(mine.share)}.`}
           </p>
@@ -262,7 +262,7 @@ function Balances({ book, name }: Ui) {
     <>
       <section className={`${box} !pb-1.5`}>
         <h2 className={H2}>Everyone</h2>
-        <p className={small}>Tap a family to see how it adds up.</p>
+        <p className={small}>Tap a {book.one ? "name" : "family"} to see how it adds up.</p>
         <ul className="mt-1.5 divide-y divide-line">
           {rows.map((p) => {
             const x = b.get(p.id)!;
@@ -338,7 +338,7 @@ function Advances({ book, name }: Ui) {
             return (
               <li key={p.id} className={`${row} min-h-14 py-2.5`}>
                 <span className="wrap-names min-w-0">
-                  <strong className="font-semibold">{name(p.id)}</strong> <span className={`whitespace-nowrap ${small}`}>{many(p.size, "person", "people")}</span>
+                  <strong className="font-semibold">{name(p.id)}</strong> {!book.one && <span className={`whitespace-nowrap ${small}`}>{many(p.size, "person", "people")}</span>}
                 </span>
                 <span className="shrink-0 text-right tabular-nums">
                   {mine > 0 && <span className={`block ${gets}`}>{rs(mine)} in</span>}
@@ -421,7 +421,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
           ? `${who(e.payments[0].by)} paid on ${dayMonth(e.payments[0].paidOn)}. `
           : e.payments.map((p) => `${who(p.by)} paid ${rs(p.amount)} on ${dayMonth(p.paidOn)}. `).join("")}
         {left > 0 && `${rs(left)} is still to be paid. `}
-        {HOW[e.split]}
+        {book.one && e.split === "size" && allOne(e) ? "Split equally" : HOW[e.split]}
         {per && !set && `, ${per.each} each.`}
         {e.split !== "exact" && e.split !== "none" && (!per || set > 0) && "."}
         {set > 0 && ` ${host.name} changed ${set === 1 ? "one share" : `${set} shares`}.`}
@@ -433,7 +433,7 @@ function Detail({ slug, eventName, host, book, me, canAdd, name, go, back, expen
             {e.shares.map((s) => (
               <li key={s.person} className={`${row} py-2.5`}>
                 <span className="wrap-names min-w-0">
-                  <strong className="font-semibold">{name(s.person)}</strong> {e.split === "size" && <span className={`whitespace-nowrap ${small}`}>{many(s.weight, "person", "people")}</span>}
+                  <strong className="font-semibold">{name(s.person)}</strong> {e.split === "size" && !(book.one && s.weight === 1) && <span className={`whitespace-nowrap ${small}`}>{many(s.weight, "person", "people")}</span>}
                   {e.split === "veg" && <span className={`whitespace-nowrap ${small}`}>{s.weight} non-veg</span>}
                   {s.set && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {mid(host.name)}</span>}
                 </span>
@@ -508,7 +508,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
     if (savedAs) return run(async () => ({ ok: true, id: savedAs }), (id) => attach(id!));
     if (!title.trim()) return setProblem("Say what it was for.");
     if (!paise) return setProblem("Type the amount in rupees.");
-    if (!who.length) return setProblem("Tick at least one family.");
+    if (!who.length) return setProblem("Tick at least one name.");
     if (wrong) return setProblem(`${wrong} Ask ${mid(host.name)}, who set some of the shares.`);
     run(() => saveFriendExpense(slug, { id: expense?.id ?? null, version: expense?.version ?? 0, title, amount, split, who }), (id) => attach(id!));
   };
@@ -539,10 +539,10 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  ["size", "Equally per person"],
+                  ["size", splitName("size", book.one && allOne(expense))],
                   ["equal", "Equally per family"],
                 ] as const
-              ).map(([key, label]) => (
+              ).filter(([key]) => key !== "equal" || !book.one || expense?.split === "equal").map(([key, label]) => (
                 <label key={key} className="choice choice-check min-h-[3.125rem] text-base">
                   <input type="radio" name="split" checked={split === key} disabled={anySet && split !== key} onChange={() => setSplit(key)} />
                   {label}
@@ -557,7 +557,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
                   <label key={p.id} className="flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2">
                     <input type="checkbox" className="h-6 w-6 shrink-0 accent-kumkum" checked={at >= 0} disabled={isSet(p.id)} onChange={() => setOut(at >= 0 ? [...out, p.id] : out.filter((x) => x !== p.id))} />
                     <span className="wrap-names min-w-0 flex-1">
-                      <strong className="font-semibold">{name(p.id)}</strong> <span className={`whitespace-nowrap ${small}`}>{many(size, "person", "people")}</span>
+                      <strong className="font-semibold">{name(p.id)}</strong> {!(book.one && size === 1) && <span className={`whitespace-nowrap ${small}`}>{many(size, "person", "people")}</span>}
                       {isSet(p.id) && <span className="block text-[0.9375rem] font-semibold text-haldi-deep">Set by {mid(host.name)}</span>}
                     </span>
                     <strong className="whitespace-nowrap font-semibold tabular-nums">{at >= 0 && paise ? rs(shares[at].share) : ""}</strong>
@@ -597,7 +597,7 @@ function Form({ slug, book, me, host, busy, error, run, finish, name, back, expe
             Leave the photo out
           </button>
         ) : (
-          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it. Is a number of people wrong, or should someone pay more or less? Ask {mid(host.name)}, who can change it.</p>
+          <p className={small}>It counts straight away, and everyone sees that you {expense ? "changed" : "added"} it. {book.one ? "Should" : "Is a number of people wrong, or should"} someone pay more or less? Ask {mid(host.name)}, who can change it.</p>
         )}
       </form>
     </>

@@ -35,6 +35,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
   ]);
   if (!hh || (host.side && host.side !== hh.side)) notFound();
   const party = host.event.kind !== "wedding";
+  const one = host.event.inviteFor === "person";
   const trip = host.event.kind === "trip";
   const groupName = party ? host.event.groups.find((g) => g.id === hh.groupId)?.name.en : null;
   const places = [...new Set((placeRows.data ?? []).map((r) => String(r.location ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -46,7 +47,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
   const closed = Date.now() > new Date(host.event.cutoffAt).getTime();
   // More people than the card's guest count (a guide only: guests aren't stopped).
   const coming = Math.max(0, ...hh.responses.map((r) => (r.status === "yes" ? r.heads : 0)));
-  const over = hh.softCap !== null && coming > hh.softCap;
+  const over = !one && hh.softCap !== null && coming > hh.softCap;
 
   return (
     <EventShell host={host} current="guests">
@@ -131,13 +132,15 @@ export default async function Household({ params }: { params: Promise<{ slug: st
             <TripReplyForm
               slug={slug}
               id={hh.id}
-              usual={hh.softCap ?? 2}
+              one={one}
+              usual={one ? 1 : (hh.softCap ?? 2)}
               days={invited.map((f) => ({ id: f.id, name: f.name.en, plan: f.plan }))}
               asksVeg={invited[0].catered && !invited[0].vegOnly}
               replies={hh.responses}
             />
           ) : (
             <ReplyForm
+              one={one}
               slug={slug}
               id={hh.id}
               functions={invited.map((f) => {
@@ -180,7 +183,7 @@ export default async function Household({ params }: { params: Promise<{ slug: st
               places={places}
               placesMr={host.event.placeNamesMr}
               isOwner={host.canManage}
-              party={party ? { groups: host.event.groups.map((g) => ({ id: g.id, name: g.name.en })), selected: hh.groupId ?? null, person: host.event.kind === "get_together" || trip } : undefined}
+              party={party ? { groups: host.event.groups.map((g) => ({ id: g.id, name: g.name.en })), selected: hh.groupId ?? null, person: host.event.kind === "get_together" || trip, one } : undefined}
             />
           </Section>
           <DeleteHousehold slug={slug} id={hh.id} name={hh.nameEn} replied={hh.responses.length > 0} party={party} />

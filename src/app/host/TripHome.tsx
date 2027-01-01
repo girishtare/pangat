@@ -3,6 +3,7 @@ import { BedDouble } from "lucide-react";
 import { formatRupees } from "@/lib/expenses";
 import { forecast } from "@/lib/forecast";
 import type { HostContext } from "@/lib/host";
+import { entryWords } from "@/lib/inviteFor";
 import { formatDay } from "@/lib/i18n";
 import { waitingFamilies } from "@/lib/party";
 import { dueOf, type SharedExpense } from "@/lib/sharedExpenses";
@@ -37,6 +38,8 @@ export default function TripHome({
   expenses: SharedExpense[];
 }) {
   const root = `/host/e/${host.event.slug}`;
+  const one = host.event.inviteFor === "person";
+  const [entry, entries] = entryWords(one);
   const closed = Date.now() > new Date(host.event.cutoffAt).getTime();
   const days = data.functions;
   const replies = `replies ${closed ? "closed" : "close"} on ${formatDay(host.event.cutoffAt, "en")}`;
@@ -44,12 +47,12 @@ export default function TripHome({
   if (guests.length === 0 || days.length === 0) {
     return (
       <>
-        <PageHeader title={`${host.event.name.en} is ready`} subtitle="A headcount for each day fills up here as families reply." />
+        <PageHeader title={`${host.event.name.en} is ready`} subtitle={`A headcount for each day fills up here as ${entries} reply.`} />
         <FirstSteps
           steps={[
             { title: "Trip created", detail: `${tripRange(days.map((d) => d.startsAt)) ?? "No days yet"}.`, done: true },
-            { title: "Add your guests", detail: "One entry per family. Type them in or bring an Excel file.", href: `${root}/guests`, action: "Add guests" },
-            { title: "Send the invitations", detail: "Each family gets their own WhatsApp link, and picks their days.", href: `${root}/whatsapp`, action: "See invitations" },
+            { title: "Add your guests", detail: one ? "Add one entry per person. Each gets their own link, and each counts as one." : "One entry per family. Type them in or bring an Excel file.", href: `${root}/guests`, action: "Add guests" },
+            { title: "Send the invitations", detail: `Each ${entry} gets their own WhatsApp link, and picks their days.`, href: `${root}/whatsapp`, action: "See invitations" },
             ...(host.canManage
               ? [{ title: "Share the work", detail: "Invite up to 3 co-owners to help with the list.", href: `${root}/settings`, action: "Invite a co-owner" }]
               : []),
@@ -134,7 +137,7 @@ export default function TripHome({
               <thead>
                 <tr className="text-[0.8125rem] text-ink-soft">
                   <th scope="col" className="border-b border-line py-2 pr-2 text-left font-semibold">
-                    Family
+                    {one ? "Guest" : "Family"}
                   </th>
                   {days.map((d) => (
                     <th key={d.id} scope="col" className="whitespace-nowrap border-b border-line px-1.5 py-2 text-center font-semibold">
@@ -155,7 +158,7 @@ export default function TripHome({
                       heads.map((h, i) => (
                         <td key={days[i].id} className={`h-12 ${cell}`}>
                           {h ? (
-                            <span className="inline-block min-w-[34px] rounded-[10px] bg-kumkum-soft py-1 font-semibold text-kumkum">{h}</span>
+                            <span className="inline-block min-w-[34px] rounded-[10px] bg-kumkum-soft py-1 font-semibold text-kumkum">{one ? <span aria-label="there">✓</span> : h}</span>
                           ) : h === null ? (
                             <span className="text-haldi-deep">
                               ?<span className="sr-only"> not answered</span>
@@ -169,7 +172,7 @@ export default function TripHome({
                       ))
                     ) : (
                       <td colSpan={days.length} className={`h-12 text-sm ${cell} ${state === "no" ? "text-ink-soft" : "font-semibold text-haldi-deep"}`}>
-                        {state === "no" ? "Can’t come" : `Still to reply${g.softCap === null ? "" : `, ${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`}`}
+                        {state === "no" ? "Can’t come" : `Still to reply${one || g.softCap === null ? "" : `, ${n(g.softCap)} ${g.softCap === 1 ? "person" : "people"}`}`}
                       </td>
                     )}
                   </tr>
@@ -207,7 +210,7 @@ export default function TripHome({
           <section className="card bg-sand-soft px-5 py-[18px]">
             <h2 className="mb-1 text-base font-bold">How expected is worked out</h2>
             <p className="text-[0.9375rem]">
-              For each day: {pct(rates.yesShowRate)} of the people who said yes, plus {pct(rates.pendingShowRate)} of those still to reply.
+              For each day: {pct(rates.yesShowRate)} of the {one ? "guests" : "people"} who said yes, plus {pct(rates.pendingShowRate)} of those still to reply.
             </p>
             {host.canManage && (
               <Link href={`${root}/settings`} className="mt-1 inline-flex min-h-11 items-center font-bold text-kumkum underline underline-offset-2">

@@ -76,7 +76,7 @@ export const supabaseStore = {
   async getHouseholdByToken(token: string): Promise<HouseholdView | null> {
     const { data, error } = await db()
       .from("households")
-      .select("id, side, name_en, name_mr, soft_cap, slip_lang, events(*), invites(functions(*)), responses(*)")
+      .select("id, side, name_en, name_mr, soft_cap, slip_lang, said_before, events(*), invites(functions(*)), responses(*)")
       .eq("token", token)
       .maybeSingle();
     if (error) throw new Error(`households lookup failed: ${error.message}`);
@@ -93,12 +93,13 @@ export const supabaseStore = {
         id: row.id,
         side: row.side,
         name: { en: row.name_en, mr: row.name_mr },
-        softCap: row.soft_cap,
+        // A count typed earlier is kept, but one person is one person.
+        softCap: row.events.invite_for === "person" ? 1 : row.soft_cap,
         lang: row.slip_lang === "en" || row.slip_lang === "mr" ? row.slip_lang : "both",
       },
       functions,
       responses: (row.responses ?? []).map(toResponse),
-      ...(row.events?.kind && row.events.kind !== "wedding" ? { party: { askArrival: row.events.ask_arrival !== false, trip: row.events.kind === "trip" } } : {}),
+      ...(row.events?.kind && row.events.kind !== "wedding" ? { party: { askArrival: row.events.ask_arrival !== false, trip: row.events.kind === "trip", inviteFor: row.events.invite_for }, saidBefore: row.said_before } : {}),
       friends: hasFriends(row.events?.kind ?? "") && row.events.guest_sign_in && (row.events.guest_list || row.events.guest_costs) ? { list: row.events.guest_list, costs: row.events.guest_costs } : null,
       contactPhone: (row.side === "groom" ? row.events?.contact_phone_groom : row.events?.contact_phone_bride) ?? null,
       cards: (["mr", "en"] as const).filter(
@@ -130,6 +131,13 @@ export const supabaseStore = {
     return loadDashboard(db(), eventSlug);
   },
 };
+
+/** They have answered since the host changed who the invitation is for. */
+export async function settleChange(householdId: string): Promise<void> {
+  const { error } = await db().from("households").update({ said_before: null }).eq("id", householdId);
+  // The reply itself is saved: at worst they are told about the change once more.
+  if (error) console.error("change not settled", error.message);
+}
 
 /** When each of a household's replies was last saved, as the person changing it saw them (function id → updated_at). */
 export type Seen = Record<string, string>;
@@ -196,7 +204,7 @@ export async function loadDashboard(client: SupabaseClient, eventSlug: string): 
         heads: r?.heads ?? 0,
         veg: vegOnly.has(inv.function_id) && r?.status === "yes" ? r.heads : (r?.veg ?? 0),
         nonveg: vegOnly.has(inv.function_id) ? 0 : (r?.nonveg ?? 0),
-        cap: h.soft_cap ?? null,
+        cap: ev.invite_for === "person" ? 1 : (h.soft_cap ?? null),
       });
     }
   }

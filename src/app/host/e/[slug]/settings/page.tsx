@@ -22,6 +22,9 @@ import { SIDE_NAME, sideBadge } from "@/lib/sides";
 import { ClearReplies } from "../admin/ClearReplies";
 import { replyRows } from "../admin/replyRows";
 import { hasFriends } from "@/lib/friends";
+import { asksFor } from "@/lib/inviteFor";
+import { peopleToTell } from "@/lib/eventChanges";
+import InviteForSection from "./InviteForSection";
 import FriendSettings from "./FriendSettings";
 import { friendRows } from "./friendRows";
 import { KIND_NAME } from "@/lib/newEvent";
@@ -87,7 +90,7 @@ export default async function EventSettings({
     const h = data?.[0];
     return h ? { nameEn: h.name_en as string, nameMr: (h.name_mr as string | null) ?? null, location: (h.location as string | null) ?? null } : null;
   };
-  const [usage, hosts, households, views, sampleBride, sampleGroom, replies, tripReplies, friends] = await Promise.all([
+  const [usage, hosts, households, views, sampleBride, sampleGroom, replies, tripReplies, friends, tell] = await Promise.all([
     Promise.all((trip ? [] : host.functions).map((f) => functionUsage(host.event.id, f.id))),
     listHosts(host.event.id),
     loadHouseholdKeys(host.event.id),
@@ -97,6 +100,7 @@ export default async function EventSettings({
     party ? replyRows(host) : null,
     trip ? tripFamilies(host) : null,
     hasFriends(host.event.kind) ? friendRows(host) : null,
+    asksFor(host.event.kind) ? peopleToTell(host) : null,
   ]);
   // Every place the households stay at, with how many households, for "Places in Marathi".
   const anyMarathiCard = !!(host.event.cards.bride.mr || host.event.cards.groom.mr);
@@ -219,6 +223,16 @@ export default async function EventSettings({
             party={party ? { kindName: KIND_NAME[host.event.kind] ?? "Other", askArrival: host.event.askArrival, trip } : undefined}
           />
         </Section>
+      )}
+
+      {tell && (
+        <InviteForSection
+          key={host.event.inviteFor ?? "none"}
+          slug={slug}
+          saved={host.event.inviteFor}
+          tell={tell}
+          ownText={!!(host.event.messageText.invite || host.event.messageText.reminder)}
+        />
       )}
 
       {!party && tab === "details" && (
@@ -392,7 +406,7 @@ export default async function EventSettings({
 
       {party && (
         <>
-          <Section className="mt-5" title="Put something right" subtitle="Clear a family's reply for test replies and mistakes. Their link keeps working, and they count as waiting again.">
+          <Section className="mt-5" title="Put something right" subtitle={`Clear a ${host.event.inviteFor === "person" ? "guest" : "family"}'s reply for test replies and mistakes. Their link keeps working, and they count as waiting again.`}>
             <ClearReplies slug={slug} rows={replies ?? []} party />
           </Section>
           {deleteBox}
